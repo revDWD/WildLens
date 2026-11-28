@@ -29,7 +29,8 @@ Per-system detail and tuning numbers are in [Systems.md](Systems.md).
 Scripts/
   Core/          WildLensGame (bootstrap, journal access), GameInput (both input backends), PlayerPresence
                  (noise/silhouette for awareness), MaterialLibrary (URP/Built-in materials), SceneQuery,
-                 TerrainUtil, PrimitiveMeshes, WildLensVersion
+                 TerrainUtil, PrimitiveMeshes, WildLensVersion, GameSettings (1.13: the player's options,
+                 PlayerPrefs keys, defaults, where each is applied)
   Player/        FirstPersonController (walk/sprint/crouch), PlayerCameraRig (bob, sway, breathing, pan lag,
                  raise roll; EnsureComponents wires the camera stack)
   Vehicles/      TrailBike (mount/park with R, kinematic terrain-following ride, rider look, engine noise to
@@ -47,7 +48,8 @@ Scripts/
                  PlaceholderAnimalBuilder + AnimalRig + ProceduralAnimalAnimator (placeholder bodies),
                  AnimalAnimatorBridge (drives Mecanim on authored prefabs), WildlifeSchedule (daily rhythms and, since 1.9,
                  weather habits: applies the decisions), WeatherHabitRules (1.9: the pure rules behind them),
-                 AnimalRetreat (1.11: puts a basking animal "away" and brings it back; only on species with `awayUnlessFair`)
+                 AnimalRetreat (1.11: puts a basking animal "away" and brings it back; only on species with `awayUnlessFair`),
+                 MaterialGuard (1.11.1: runtime safety net, gives any undrawable material a working one and logs it)
   Environment/   HabitatHotspot, ScenicViewpoint, EnvironmentFeature, TrailPath, FoliageSway, WildLensWind,
                  SliceInfo (build version marker), ReserveDestination (named place, residents, arrival note),
                  ReserveTrack (track polyline), ObservationBlind (concealment), ReserveInfoBoard (trailhead board + map),
@@ -56,16 +58,18 @@ Scripts/
                  DayCycle (clock, sun, sky, fog, grading), MistPatch (dawn mist), ScheduleAnchor (water/woodland/ridge),
                  WeatherCycle (four-day forecast, cloud cover, rain, overcast sky), WaterFlow (moving ripples),
                  Waterfall (spray, roar, spate after rain), ReserveDiscovery (hidden place), ReflectionRefresh,
-                 RainShelter (1.10: covered boxes at the blind, the Reserve Board and the Rock Shelter; the rain asks them)
+                 RainShelter (1.10: covered boxes at the blind, the Reserve Board and the Rock Shelter; the rain asks them),
+                 SignTextFont (1.12.1: keeps the sign text material pointed at the font's texture)
   Audio/         (1.10, the voices; the first four are pure C#, no UnityEngine) VoiceRecipe (data: notes, calls, when and how far),
                  VoiceSynth (notes to PCM, crickets, bee buzz), VoiceRules (scheduling as pure functions), VoiceBank (one recipe per
                  species: the tuning point), VoiceDirector (the one runtime manager: polls, rolls, plays, caches)
   Journal/       JournalService, JournalData (save + migration)
   UI/            HudController (owns views), ViewfinderView, PhotoPreviewView (prints, keeper), ShutterEffectView,
                  NoticeView (1.9: quiet notices, the hidden-place name), PromptView (1.9: context prompts), ControlsCardView (1.9:
-                 H, the controls card), UiStyle (1.9: the one look), JournalUI (two pages since 1.9), UIFactory
+                 H, the controls card; opens over the pause card since 1.13), PauseMenuView (1.13: Esc, the pause card and the settings
+                 page, keyboard driven, drawn in the controls card's style), UiStyle (1.9: the one look), JournalUI (two pages since 1.9), UIFactory
   Data/          SpeciesDefinition (all per-species tuning), SpeciesDefaults, SpeciesDatabase, AnimalActivity,
-                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9); thirty-one species since 1.11
+                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9); thirty-three species since 1.13
   Debugging/     CameraDiagnostics (F3 overlay, F4 zoom self-test)
 Editor/
   WildLensSliceBuilder (pipeline), WildLensBuilderWindow, SliceBuildSettings, TrailBuilder, PropBuilder,
@@ -83,7 +87,9 @@ Editor/
   AssetAudit (1.7: the report of what is in the user's packs), MacroPackSetup (1.7: small-life models to subjects),
   GeographyBuilder and HiddenPlacesBuilder (1.9: VegetationBuilder partials: the late geography step, Hemlock Ravine and
   four hidden places), SmallLifeShapes (1.9: the recipes of the generated small-life models, plain C#), SmallLifeGeometry
-  (their geometry, no UnityEngine), SmallLifeModels (1.9: turns them into meshes, materials and prefabs; ModelVersion)
+  (their geometry, no UnityEngine), SmallLifeModels (1.9: turns them into meshes, materials and prefabs; ModelVersion),
+  AssetAuditExtras (1.13: the audit's pack inventory, bridges and structures, icons and UI art, UI prefabs and scripts)
+Shaders/         WildLensSignText.shader (1.12.1: depth-tested sign lettering, "WildLens/Sign Text")
 Art~/            free, redistributable art: CC0 Poly Haven skies, terrain, surfaces, models, foliage cards (CREDITS.md)
 Documentation~/  Systems.md (systems and tuning), VisualRoadmap.md (assets, licensing, weaknesses),
                  ReserveExpansion.md (reserve design and next steps), WildlifeExpansion.md (species framework & roadmap),

@@ -51,8 +51,10 @@ the scene. Any migration has to work *through* the builder, or the next Rebuild 
    builder. 1.2 does the second (see §4, stage 6, for why not the first, yet).
 3. **URP is the primary target, with Built-in as a fallback; HDRP is not supported.** That rules out the best-known
    free Unity environments (Book of the Dead, Fontainebleau), which are HDRP-only.
-4. **No mixing of fidelities in the environment** ([Roadmap.md](Roadmap.md), "Not to build"; animals are exempt since 1.6). Stylised or low-poly packs beside photographic ground look worse than
-   either alone. Free stylised packs are rejected even when good.
+4. **A mixed look is welcome (1.13; before that, fidelities were not mixed).** The director, 2026-11-28: "keep them, i do not mind a mixed look, of
+   stylized and realistic, whichever model is better for the situation." The scanner no longer rejects style; it rejects the wrong place or thing
+   (palm, cactus, snow, autumn, fantasy, voxel, pixel, pots), bare and dead trees, and shaders URP cannot draw (judged by their passes). Between
+   packs for a role it ranks by the active pipeline's folder, a believable size, prefab, LODs, then triangles. See [Roadmap.md](Roadmap.md).
 5. **Package size.** `Art~` ships to every user (65 MB before 1.2), so CC0 additions must earn their megabytes.
 
 ## 3. Recommended free assets
@@ -90,7 +92,7 @@ Poly Haven **trees** remain unusable (2–17 million triangles each; Pine Tree 0
 |---|---|
 | **Book of the Dead: Environment** (Unity, free) | HDRP only; the URP conversion is a separate paid package. |
 | **Fontainebleau demo** (Unity) | HDRP only. |
-| **Fantasy Forest Environment – Free Demo**, low-poly and stylised free packs | Stylised: would mix fidelities. The scanner rejects stylised, low-poly and fantasy assets by name. |
+| **Fantasy Forest Environment – Free Demo**, low-poly and stylised free packs | Fantasy art is rejected (wrong thing for the place); stylised and low-poly packs are eligible since 1.13 (a mixed look is welcome), if their shaders can be drawn under URP. |
 | **Quixel Megascans / Fab** | No longer free, and not redistributable. Not CC0. |
 | **Poly Haven trees** | 2–17 M triangles each. |
 

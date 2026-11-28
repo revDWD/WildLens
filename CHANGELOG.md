@@ -1,5 +1,70 @@
 # Changelog
 
+## [1.13.0] Rooting Around
+A wild boar and a muskrat, a pause card with settings, and a change of mind about style: stylised scenery is welcome now. **None
+of 1.13 has run in Unity.** It compiles in five configurations.
+Thirty-three species in all, twenty-four with voices.
+
+### Two new species
+- **Wild boar** (in North America, the feral swine). A sounder of two or three in the old-growth woods, in a different woodland
+  from the black bear's den (at least 60 m away; failing that, the far side of the Old-Growth Grove). By day it keeps to cover;
+  at dawn and golden hour it is in the woods, at dusk at the meadow's edge. It stays in during rain and, once the ground is soft
+  afterwards, is out rooting for about three hours. Wary (notices you at 30 m, alerts at 20 m, flees at 9 m) but easily settled.
+  It grunts (a low "uh-uh-uh", rare) and gives one sharp woof when startled. Its model comes from your **Wild Boar** pack (the
+  URP or Mobile prefab); without it the boar has a placeholder body.
+- **Common muskrat.** One or two on a bank of **Cattail Pond** (off the turtles' log and the mallards' stretch) and one or two at the
+  **Hidden Pond**. Small (0.55 m with the tail), feeds on the bank at dawn and dusk and dozes at midday. It never steps into the
+  water. **Silent on purpose.** Its model is the Muskrat in your free **Quirky Series** pack; the same model also stands in, tinted,
+  for the groundhog, still a placeholder.
+- Existing animals keep their places and timing: the two new species use a third set of random streams and counters.
+
+### Pause card and settings (Esc)
+- **Esc** opens a pause card: **Resume, Controls, Settings, Journal.** W and S (or the arrow keys) choose, Enter or Space selects,
+  Esc resumes. The world is paused while it is open, on foot or on the bike.
+- **Settings** (A and D change a row, Enter toggles, Esc or Backspace goes back): master volume (0 to 100 in tens, default 100);
+  animal voices (off, then five steps, default 4); mouse sensitivity (1 to 10, default 5, today's feel); invert look (off);
+  graphics quality (the project's levels); fullscreen; and **Reset to defaults**. Everything is saved between sessions.
+- The controls card's Esc line now reads "Pause & settings".
+- It is built into WildLens, not taken from your settings-menu pack: a package cannot depend on code from a store pack that may not
+  be in the project. Every row has a hidden icon slot, so icons can be added later without rebuilding the card.
+
+### A mixed look is welcome
+You said: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is better for the situation." So:
+- The **Environment Kit** no longer rejects stylised, low-poly, toon or hand-painted scenery. It still rejects the wrong place or
+  thing (palms, cactus, snow, autumn, fantasy, voxel and pixel art, pots and vases), and **bare or dead trees**.
+- Between packs for one role it now picks by: the folder of your pipeline (a "URP" folder over "Built-in" or "HDRP"), a believable
+  size for the role, a prefab over a raw model, a model with levels of detail, then more triangles (within reason).
+- A shader URP cannot draw is rejected by its passes, not its name, so a pack's Built-in prefab is not drawn pink.
+- Kit trees and WildLens's own generated trees are still not mixed (the generated ones are the weakest).
+
+### Pack handling
+- Models for **your pipeline** are preferred (a URP folder over Built-in or HDRP). Very heavy variants (over 60,000 triangles)
+  come last.
+- **LOD prefabs are flattened to the best level**, so a model is not measured or drawn with all its copies.
+- **Fur-shell layers are removed**, not turned into a solid skin around the animal.
+- More colour and texture fallbacks for toon shaders.
+- A pack model can now **replace WildLens's own shipped stopgap model** of the same animal when it has at least as many animations.
+- The Quirky pack's sparrow never replaces the Living Birds songbirds.
+- Names that are not Willow Creek's (colobus, gecko, squid, pudu and so on) are never stand-ins.
+
+### Asset Audit
+New sections, so more of your packs can be seen: **Pack inventory (every kind of file)**, **Bridges and built structures**,
+**Icons and UI art**, **UI prefabs and scripts from packs**. **Your bridge, casual icon and settings-menu packs were not visible
+in the last audit.** Bridges and icons are **not used yet**; they wait for the next audit, which will show where they are.
+
+**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**. Then run **WildLens ▸ Asset
+Audit** again and paste the whole report.
+**What to look at and screenshot:**
+- The boar sounder under the old oaks at dawn or dusk, and in the day (is it in cover?). Is it the right size and facing?
+- The muskrat on the Cattail Pond bank, and at the Hidden Pond.
+- **Esc** on foot and on the bike: the pause card, then Settings. Change the mouse sensitivity and invert look and check that
+  they hold; quit and start again to check that they are remembered.
+- The Console lines that begin `[WildLens] Wildlife models` (what the boar and muskrat were given, any fur or LOD message).
+- Any scenery that now looks stylised. Does it sit well, or does it need to go?
+**Not yet verified:** everything above. In particular: the boar and muskrat models (size, facing, colours, animation), the grunt
+(judged only from a spectrogram), the pause card's layout at your screen size, that graphics quality and fullscreen apply, and
+the kit's new ranking. 1.12 and 1.12.1 were also unseen when this was written, and your last audit reported 1.11.1.
+
 ## [1.12.1] Signs you cannot read from behind
 From your screenshots: the **cardinal and blue jay now look right** (textured, no magenta), and **sign lettering could be read
 through the back of every sign**: the Reserve Board showed its other faces mirrored through the panel, and "LOOKOUT" through the

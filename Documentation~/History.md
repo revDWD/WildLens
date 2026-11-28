@@ -252,7 +252,7 @@ API that newer Unity turns into an error is invisible to the compile check. Befo
 does nothing, **ask for the Console's red lines first** (the same lesson as the Living Birds scripts in 1.8). It is not yet confirmed that
 1.10.1 compiles for the director.
 
-**1.11.0 On the Bank** (current). Four free models (a duck, a turtle, a skunk and a snake) had shipped with 1.10 and waited. 1.11 gives each
+**1.11.0 On the Bank**. Four free models (a duck, a turtle, a skunk and a snake) had shipped with 1.10 and waited. 1.11 gives each
 a species and a place it would really live: **mallards** on the dry banks of Cattail Pond and the Hidden Pond, **painted turtles** beside a
 new Basking Log and at the Hidden Pond's Sunken Log, **one striped skunk** denned at the Old Cabin Ruins, and **garter snakes** on the warm
 rock by the Rock Shelter (each with a fallback place if the hidden places are off). Thirty-one species. With them came a new natural event,
@@ -267,3 +267,20 @@ every old one** (a shared counter or random stream): the four use late-stream co
 of the player). Left honest: nothing in 1.11 has run in Unity; the turtle is a generic tortoise shape in its own colours, the snake and skunk
 rely on textures inside their model files, the duck has no run or look clip, the skunk walks through the cabin's low walls, and the 1.10
 checks (magenta birds, voices, the new fox, rabbit and squirrel, the three unidentified things) are still waiting for the director.
+
+**1.11.1 to 1.12.1** (the magenta fix, insects, sign text). The director's Asset Audit showed why five birds stayed magenta through three
+releases: they pointed at a material file that no longer existed, and every rebuild traced them to the wrong source and skipped them. Rebuilds
+now start from the real source, a damaged model is always rebuilt, and `MaterialGuard` repairs one at runtime. 1.12 brought insects from the
+BugPack and Patchmesh packs the second audit had listed. 1.12.1 fixed sign lettering that showed through boards (Unity's default text
+material ignores depth). *Lessons:* **never let a step skip a damaged thing silently**; and the audit, not guessing, said which packs existed.
+
+**1.13.0 Rooting Around** (current). A **wild boar** and a **muskrat** (thirty-three species), a **pause card with settings** on Esc, and a change
+of mind. The director, looking at stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and
+realistic, whichever model is better for the situation." The rule "don't mix fidelities" had already proved wrong for animals (1.6); now it was
+wrong for scenery too, so the Kit rejects by place and by what URP can draw, never by style, and ranks by pipeline folder, size, prefab and LODs.
+Pack handling grew the same way (pipeline folder first, heavy models last, LOD prefabs flattened, fur shells removed rather than turned solid).
+The settings card is built into WildLens, not from the director's settings-menu pack: a package cannot depend on a store pack's code. The
+director's bridge, icon and menu packs were **not visible** in the last audit, so bridges and icons are unused and the audit gained sections
+for every kind of file. *Lessons:* **ask for the audit before assuming a pack is imported** (and before building on it); **a rule must be
+re-asked when the director's taste says otherwise**; and a third late stream keeps older animals in place. Left honest: nothing in 1.13 has
+run in Unity.

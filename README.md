@@ -2,7 +2,7 @@
 
 A quiet, first-person wildlife photography game set in a nature reserve. Walk the Meadow Loop or ride the trail bike
 along the Reserve Road to a ridge overlook, a reedy pond, an old-growth grove and a meadow blind; learn where and
-*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its thirty-one species are; approach without spooking them; and take photographs
+*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its thirty-three species are; approach without spooking them; and take photographs
 worth keeping. The reserve changes from dawn mist to golden hour to dusk, and its wildlife keeps hours and answers the
 weather: deer shelter from rain and step out in the first sun, songbirds bathe after it, fireflies rise on fair evenings. Since 1.10
 the reserve has **sound**: bird song and a dawn chorus, frogs and crickets at dusk, all made in code and heard from the animal itself.
@@ -70,7 +70,7 @@ materials) are written to your project's `Assets/WildLens/` folder, because the 
 | **M** | Macro lens (camera raised, a small subject near) |
 | **A / D** (in the journal) | Switch pages: Wildlife and Field notebook |
 | F3 / F4 | Camera diagnostics overlay / zoom self-test |
-| Esc | Release mouse / close journal |
+| Esc | Pause & settings (Resume, Controls, Settings, Journal); closes the journal and cards |
 
 **Finding and approaching wildlife:** deer graze in flower meadows, rabbits and foxes stay near brush piles,
 squirrels live around big old trees, and hawks perch on dead snags at meadow edges. Raise the camera and hold an
@@ -121,13 +121,24 @@ database, builder settings) and `Assets/WildLens/Generated/` (meshes, materials,
 
 ### Small life for the macro lens (1.7, generated since 1.9)
 Press **M** with the camera raised to photograph small subjects at your feet; the journal keeps a **Field notebook** page
-(A / D) of what you found, never a total. **29 subjects** (butterflies, a moth, a dragonfly and damselfly, two bees, a firefly,
-a lady beetle, a mantis, three frogs, two salamanders, a snail, three fungi, wildflowers, a fern, a moss and a cattail). Since
-1.9 **26 of them have stylised models that WildLens generates**, so they appear with nothing imported (builder setting
+(A / D) of what you found, never a total. **33 subjects** (butterflies, a moth, a dragonfly and damselfly, two bees, a firefly,
+lady beetles, an ant, a caterpillar, a spider, a mantis, three frogs, two salamanders, a snail, three fungi, wildflowers, a fern, a moss and a cattail). Since
+1.9 **most of them have stylised models that WildLens generates**, so they appear with nothing imported (builder setting
 *Generated Small Life*); a model of your own from **WildLens ▸ Macro Subjects From Packs** always wins. They sit where they
 would live (flowers, trunks, boulders, the water's edge, logs, the woodland floor) and come out for the conditions: butterflies
 and bees in sunshine (more after a shower), dragonflies on warm days, fireflies on fair evenings, frogs after rain and at dusk,
 treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/Systems.md).
+
+### What's new in 1.13 ("Rooting Around")
+- **Two new species** (thirty-three in all): a **wild boar** sounder in the old-growth woods (from your Wild Boar pack; a placeholder
+  body without it) and **muskrats** on the banks of Cattail Pond and the Hidden Pond (from the free Quirky Series pack).
+- **Press Esc for a pause card** (Resume, Controls, Settings, Journal). Settings: master volume, animal voices, mouse sensitivity,
+  invert look, graphics quality, fullscreen and reset; W / S choose, A / D change, Enter toggles. They are remembered between sessions.
+- **A mixed look is welcome:** the Environment Kit now accepts stylised and low-poly scenery as well as realistic, choosing the better
+  model for the place.
+- The **Asset Audit Report** has new sections (every kind of file, bridges, icons and UI art, UI prefabs) so more of your packs show.
+- Update the package, check the Console has no red errors (if it has, send them), then **Rebuild** and run the Asset Audit again.
+  Nothing in 1.13 has been seen in Unity yet: screenshots, please.
 
 ### What's new in 1.11 ("On the Bank")
 - **Four new species** (thirty-one in all): **mallards** on the bank at Cattail Pond and the Hidden Pond, **painted turtles** on a new
@@ -147,7 +158,7 @@ treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/S
   quieter and duller. (F3 shows a `shelter` line.)
 - **Fixes from your first 1.9 screenshots**: pack birds that rendered magenta, a turkey that was almost black, and a flood of
   animation-event errors. After updating, **Rebuild** (required), then run **WildLens ▸ Asset Audit Report** and paste it.
-- Controls are unchanged. There is no on-screen volume setting yet (the settings are `wildlifeVoices` and `masterVolume`, kept as PlayerPrefs).
+- Controls are unchanged. (Since 1.13 the volume is a setting on the Esc pause card.)
 
 ### What's new in 1.9 ("After the Rain")
 - **The wildlife answers the weather** (never scripted): rain, the first sun after it, grey days and fair evenings change where

@@ -7,8 +7,8 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.12.1";
-        public const string ReleaseName = "Small Company";
+        public const string Package = "1.13.0";
+        public const string ReleaseName = "Rooting Around";
         public const string ReleaseDate = "November 2026";
 
         /// <summary>7: reserve destinations and tracks, trailhead kiosk, trail bike, open conifer tiers (0.7.0).
@@ -38,10 +38,11 @@ namespace WildLens.Core
         /// 22: rain shelters (RainShelter volumes at the Meadow Blind, the Reserve Board's eaves and the Rock Shelter) and small-life
         /// animators that ignore pack animation events (1.10).
         /// 23: the Basking Log and dry-bank residences at Cattail Pond, the Hidden Pond's duck and turtle and its Sunken Log lying in from the
+        /// bank, snakes by the Rock Shelter (or the ridge's outcrops), the skunk's den at the Old Cabin Ruins (or the blind meadow's edge) (1.11).
         /// 24: four more small-life subjects (carpenter ant, cabbageworm, wolf spider, and a fourteen-spotted lady beetle when a pack supplies it) (1.12).
         /// 25: sign lettering on a depth-tested material, so it no longer shows through boards (1.12.1).
-        /// bank, snakes by the Rock Shelter (or the ridge's outcrops), the skunk's den at the Old Cabin Ruins (or the blind meadow's edge) (1.11).</summary>
-        public const int Environment = 25;
+        /// 26: three new residences: the boar sounder in the woods away from the bear's den, muskrats on a bank of Cattail Pond and at the Hidden Pond (1.13).</summary>
+        public const int Environment = 26;
 
         /// <summary>What a visitor can do. Shown on the trailhead board.</summary>
         public static readonly string[] Features =
@@ -58,11 +59,13 @@ namespace WildLens.Core
             "Observation blind",
             "Trail signs & nature sounds",
             "Bird song, frogs & crickets",
+            "Pause card & settings",
         };
 
         /// <summary>Newest first; the board shows the first few.</summary>
         public static readonly string[] RecentChanges =
         {
+            "1.13  Rooting around: wild boar and muskrats, a pause card with settings (Esc), stylised scenery welcome",
             "1.12  Small company: ants, caterpillars and spiders; insects from your packs; damaged models always rebuilt",
             "1.11  On the bank: mallards, painted turtles, a skunk and a garter snake; turtles and snakes bask only in fair weather",
             "1.10  Voices: bird song, frogs and crickets; shelter from rain; magenta birds repaired",

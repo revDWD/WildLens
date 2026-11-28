@@ -8,14 +8,14 @@ documents. If you read nothing else, read §1, §5, §14 and §15.
 
 ## 1. Project Overview
 
-**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.12.1). You walk or
+**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.13.0). You walk or
 ride a small trail bike around a generated reserve (meadow loop, ridge overlook, Cattail Pond, old-growth grove,
 meadow blind, Willow Creek with its ford and falls, Reserve Road, footpaths, hidden places), notice animals,
 approach without spooking them, and photograph them with a telephoto or, since 1.5, a macro lens (small life from your packs since 1.7, generated small life since 1.9). The day turns, the
 weather follows a four-day forecast, and the wildlife keeps hours and **answers the weather** (since 1.9: deer shelter
 from rain and come out in the first sun, songbirds bathe after it, the hawk soars only in fair weather; fireflies, frogs
 and butterflies come out for their own conditions; since 1.11 turtles and snakes bask only in the sun). Since 1.10 the animals **have voices** (bird song, frogs, crickets, made
-in code, heard from the animal itself) and the blind, the Reserve Board and the Rock Shelter are dry. These are natural events: conditions, never scripts. **The place is
+in code, heard from the animal itself) and the blind, the Reserve Board and the Rock Shelter are dry. Since 1.13 **Esc opens a pause card** with settings, and the scenery may mix stylised and realistic art. These are natural events: conditions, never scripts. **The place is
 the product; photography is the reason to be there.**
 
 **How it's built:** a Unity UPM package (`com.revdwd.wildlens`, Unity 2021.3+, Unity 6 tested, URP or Built-in).
@@ -123,88 +123,61 @@ Left out on purpose. Don't add them unless the director asks:
 
 → The complete list, with what to build instead: [Documentation~/Roadmap.md](Documentation~/Roadmap.md).
 
-## 6. Current Project State (1.11.0, "On the Bank")
+## 6. Current Project State (1.13.0, "Rooting Around")
 
-**Proven in Unity** (the 1.7 audit, the 1.8 playtest, "a major success; the reserve immediately feels more alive", and the
-**first 1.9 screenshots** in real Unity, URP, Unity 6000.6): the automatic pack pipeline and the pack animals (deer, turkey as a
-tinted chicken, coyote as the shipped wolf, hawk as the shipped eagle, the songbirds and the black bear), the
-approach-and-photograph loop, camera feel, legible grading, **the 1.9 viewfinder (data row, brackets, grade word) and the keeper
-print**, **the generated wildflowers in the meadow**, the pull-off, the bike, **a distant waterfall**, named places with real
-elevation, the day cycle and four-day forecast, Willow Creek with its ford and falls, hidden places, the Reserve Road and
-footpaths, one sign standard and the three-sided Reserve Board. From the 1.8 playtest: the fox reads a bit like a dog (a tinted
-dog model) and the turkey like a chicken (a tinted chicken).
+**Proven in Unity** (the 1.7 audit, the 1.8 playtest "a major success", the 1.9 screenshots in URP on Unity 6000.6, and screenshots
+after 1.11.1): the automatic pack pipeline and the pack animals, the approach-and-photograph loop, camera feel, legible grading, the
+viewfinder and keeper print, the generated wildflowers, the bike, the distant waterfall, named places with real elevation, the day
+cycle and forecast, Willow Creek, hidden places, the Reserve Road and footpaths, one sign standard and the Reserve Board. **The
+magenta birds are fixed for the cardinal and blue jay** (director, 1.12.1 screenshots; 1.11.1 found the cause: five birds pointed at a
+deleted material and every rebuild skipped them; models with a missing or undrawable material are now always rebuilt, and
+`MaterialGuard` repairs one at runtime). Unity 6 compile of 1.10.1 onward is implied by those screenshots.
 
-**A compile failure, and what is still unconfirmed.** 1.10.0 **did not compile on Unity 6000.6**: the Asset Audit used one
-obsolete Unity member (`objectReferenceInstanceIDValue`) that Unity 6 turned into an error. The compile check uses 2021
-libraries and could not see it. 1.10.1 fixed it within the hour. **The director has not yet confirmed that 1.10.1 (or 1.11.0)
-compiles on Unity 6**, nor reported on the magenta-bird repair, the voices or the new fox, rabbit and squirrel models.
+**Written since and not yet run in Unity** (each compiles in five configurations; read [CHANGELOG.md](CHANGELOG.md) for detail):
+- **1.13.0:** two species (33 in all, 24 with voices): the **wild boar** (a sounder of 2 to 3 in the old-growth woods, away from the
+  bear; the user's Wild Boar pack, a placeholder without it) and the **common muskrat** (Cattail Pond and the Hidden Pond; silent;
+  the free Quirky Series model, also a tinted stand-in for the groundhog); the **pause card and settings** (Esc: Resume, Controls,
+  Settings, Journal; volume, voices, sensitivity, invert, quality, fullscreen, reset; saved); **a mixed look** (the Environment Kit
+  accepts stylised scenery and ranks by pipeline folder, size, prefab, LODs; §11); pack handling (pipeline folder first, heavy
+  models last, LOD prefabs flattened, fur shells removed, a pack model may replace a shipped stopgap); new **Asset Audit** sections
+  (pack inventory, bridges, icons and UI art, UI prefabs).
+- **1.12.0 and 1.12.1:** insects from the BugPack and Patchmesh packs, three new subjects (ant, cabbageworm, wolf spider), 33 subjects in
+  all; skunk and snake textures as files; **sign lettering on a depth-tested material** (`Shaders/WildLensSignText.shader`) so it no
+  longer shows through boards.
+- **1.11.x:** four species (mallard, painted turtle, striped skunk, garter snake), **basking** (turtles and snakes out only in fair
+  weather, `AnimalRetreat`), `maxStepDown` for bank dwellers; tints for the rabbit, fox, squirrel and turtle.
+- **1.10:** eight free animal models, **voices** (`VoiceBank`, judged only from spectrograms), **rain shelter** at three roofs, the material
+  repair. **1.9:** weather habits, 26 generated small-life models, the quieter screen, Hemlock Ravine and four hidden places.
 
-**What the 1.9 screenshots exposed** (fixed in 1.10, **fixes not yet seen**): the **Northern Cardinal rendered solid magenta**
-through the lens (a material URP cannot draw; expected for every Living Birds bird used untinted: cardinal, blue jay, crow, robin,
-chickadee, goldfinch, song sparrow); the **turkey was almost black at dusk** (the 1.9 tint was too dark); **Console errors**
-`AnimationEvent 'ResetHopInt' … has no receiver` (pack clips carry events for scripts WildLens removes).
-
-**Written in 1.11 and not yet run in Unity** (compiles in five configurations; nothing seen):
-- **Four new species** (thirty-one in all), each because a place was waiting and a model was already shipped: the **mallard**
-  (bank at Cattail Pond and the Hidden Pond), the **painted turtle** (a new Basking Log at Cattail Pond, the Hidden Pond's Sunken
-  Log), the **striped skunk** (one, at the Old Cabin Ruins, else the blind meadow's edge) and the **common garter snake** (by the
-  Rock Shelter, else the ridge's outcrops).
-- **Basking**, a natural event: turtles and snakes are out only in fair weather (`awayUnlessFair`, `fairFromHour`, an
-  `AnimalRetreat` on the animal) and otherwise simply not there. Bank dwellers also never step into water (`maxStepDown`).
-  The turtle model is a generic tortoise shape in its own colours (may need a tint); the snake and skunk rely on textures inside
-  their model files; the duck has no run or look clip; the skunk walks through the cabin's low walls.
-
-**Written in 1.10 and not yet run in Unity** (everything compiles in five configurations; nothing has been heard or seen):
-- **Eight free animated models** (a late addition, `Art~/Animals`, import version 8): a red fox (replaces the tinted dog), an
-  eastern cottontail, an eastern gray squirrel, a rat standing in for the opossum, and a duck, turtle, snake and skunk that wait for
-  species of their own. They swap in on the next Rebuild by the upgrade rule. **Size, facing and colours are all unproven.**
-- **Voices**: 22 species with generated calls, three frogs calling in chorus, a bee buzz, a cricket bed; from the animals
-  themselves (3D), sparse and budgeted, a dawn chorus, a burst in the first sun after rain, near-silence in rain, an alarm only
-  on the Alert transition; one tuning point, `VoiceBank`. **Judged only from spectrograms**; timbre is merely plausible for
-  several species. Night lasts about 11 real seconds, so night voices are in practice heard at dusk.
-- **Shelter from rain**: `RainShelter` volumes at the Meadow Blind, the Reserve Board's eaves and the Rock Shelter (rain removed
-  inside, a quieter and duller rain sound, an F3 `shelter` line).
-- **The material repair**: a structural test of what URP can draw, empty slots filled, existing models repaired, a Console
-  material summary per model and the Asset Audit's "WildLens animals as built" table. `FactoryVersion` 4; data version 5.
-
-**Written in 1.9 and still mostly unseen**: natural wildlife events (`WeatherHabitRules`, now thirty-one species, the upgrade
-rule), generated small life (26 models, 29 subjects; only the wildflowers have been seen), the quieter screen's other parts
-(prompts, controls card, field notebook), and the geography (Hemlock Ravine and Run, the cascade, four more hidden places).
+**The director's latest audit reported WildLens 1.11.1**, so 1.12.x may not have been installed when it was run. The director's Wild Boar and
+Quirky Series (muskrat), BugPack and Patchmesh packs are in the project. **The director's bridge, casual-icon and settings-menu packs were NOT visible in it**
+(wait for the next audit, now with sections for exactly these); bridges and icons are **not used yet**. The pause card was built into
+WildLens because a package cannot depend on a store pack's code.
 
 **Weakest, in order** (honest):
-1. **Five species are placeholder bodies** (heron, raccoon, owl, groundhog, sandpiper), **the turkey is still a tinted chicken**
-   and **the opossum is a stand-in rat**. The director relaxed the asset rule (§9: free and redistributable, no longer CC0 only);
-   the model search then **finished**: eight free models were added (see above: the fox, cottontail and squirrel now have real
-   bodies, unseen), but no free, redistributable model of a turkey, raccoon, owl, heron, groundhog or sandpiper was found. Of the
-   hosts, opengameart.org and quaternius.com answer; poly.pizza asks for a browser check, kenney.nl refuses, and Quaternius'
-   downloads sit on Google Drive, so the rest is a **browser job for the director**. The upgrade rule swaps a better model in. → [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md).
-2. **Voices are unheard.** Contours were checked on spectrograms (convincing for cardinal, chickadee, waterthrush, owl, coyote,
-   goldfinch, treefrog, leopard frog, hawk, kingfisher, crickets); timbre is only plausible for jay, crow, heron, turkey, squirrel,
-   deer, blackbird, sparrow, bluebird. Loudness, frequency and balance are untested. Ask for ears.
-3. **The magenta cause is unproven.** 1.10 replaces any material URP cannot draw and reports what every model has: **read the
-   audit's "animals as built" table and the Console's `materials:` lines first** if anything is still pink.
-4. **Three unidentified things from one wide screenshot (open, not fixed):** a tan flat block on top of a rock by a viewing
-   platform; a purple speck on distant rocks; trees that read as low-poly (possibly a low-poly tree pack pulled in by the
-   Environment Kit). Ask for close-ups and the `[WildLens] Environment Kit` Console line.
-5. **Trees** read as lollipops at distance: leaf cards lit like paper, no LODs or billboards. The Environment Kit can swap in
-   Unity's free SpeedTree trees, **never confirmed in Unity**. → [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md).
-6. **The generated small life is mostly unseen**, and the new geography: Willow Falls' curtain in its real place, the Rock
-   Shelter's crag and the cascade's ledges are the least proven shapes. The ravine exists only where the land falls far enough
-   toward the creek (it does on the default seed 7).
-7. **Grass** is flat billboards unless the kit supplies mesh grass.
-8. **Props are boxes** (with scanned wood). Sign text is unlit TextMesh in the built-in font.
-9. **Sky and water**: three HDRIs re-tinted, no night sky, no moving clouds; **rain still falls under tree canopy** (only three
-   roofs stop it); water has no refraction or foam.
-10. **The journal's Wildlife page still lists unseen species as "???" rows and "Species X of N".** That sits uneasily with "no
-    checklists" (§5); the Field notebook page does it right. A decision for the director.
-11. **Untested at scale on low-end hardware.** About 200 generated small-life instances, thirty-one species, schedules that move
-    groups, and ten pooled voices.
-12. **The authors of 0.7–1.11 never ran Unity.** Everything compiles in five configurations; everything visual was verified only
-    through screenshots, and sound only through spectrograms. Expect tuning.
+1. **Placeholder bodies:** heron, raccoon, owl and sandpiper; the **groundhog** has only a tinted muskrat stand-in (when the Quirky pack
+   is present); the **turkey is still a tinted chicken** and the opossum a stand-in rat. The model search is finished (no free,
+   redistributable model found for the rest on the hosts the build machine can reach; poly.pizza asks for a browser check, kenney.nl
+   refuses, Quaternius' downloads sit on Google Drive): a **browser job for the director**, and the upgrade rule swaps a better model in.
+   → [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md).
+2. **Voices are unheard** (spectrograms only; the boar's grunt is the newest). Ask for ears.
+3. **Unseen:** the boar and muskrat (size, facing, colour), the snake and skunk textures, the pause card at real screen sizes, the
+   generated small life beyond the wildflowers, Willow Falls' curtain, the Rock Shelter's crag and the cascade's ledges. **If anything is
+   pink, read the audit's "animals as built" table and the Console's `materials:` and `Material guard` lines first.**
+4. **Three unidentified things from one wide screenshot (open):** a tan flat block on a rock by a viewing platform; a purple speck on
+   distant rocks; trees that read as low-poly (the mixed-look decision now makes such trees acceptable). Ask for close-ups and the
+   `[WildLens] Environment Kit` Console line.
+5. **Trees** read as lollipops at distance (leaf cards, no LODs or billboards); the Kit's SpeedTree route was never confirmed. Grass is
+   flat billboards unless the kit supplies mesh grass. Props are boxes; sign text is unlit TextMesh. → [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md).
+6. **Sky and water:** three HDRIs re-tinted, no night sky, no moving clouds; rain falls under tree canopy (three roofs stop it); no
+   refraction or foam. A game night lasts about 11 real seconds, so night voices are heard at dusk.
+7. **The journal's Wildlife page lists unseen species as "???" rows,** which sits uneasily with "no checklists" (§5): a decision for the director.
+8. **Untested at scale on low-end hardware** (about 200 small-life instances, 33 species, ten pooled voices).
+9. **The authors of 0.7 to 1.13 never ran Unity.** Everything visual was verified only through screenshots, sound only through
+   spectrograms. Expect tuning.
 
-→ Per-system state and tuning: [Systems.md](Documentation~/Systems.md). Visual weaknesses and fixes:
-[VisualRoadmap.md](Documentation~/VisualRoadmap.md). The recommended next milestone, **2.0 "True to Life"**:
-[Roadmap.md](Documentation~/Roadmap.md).
+→ Per-system state and tuning: [Systems.md](Documentation~/Systems.md). Visual weaknesses: [VisualRoadmap.md](Documentation~/VisualRoadmap.md).
+The recommended next milestone, **2.0 "True to Life"**: [Roadmap.md](Documentation~/Roadmap.md).
 
 ## 7. Architecture Overview
 
@@ -227,12 +200,16 @@ rule), generated small life (26 models, 29 subjects; only the wildflowers have b
   calls in `VoiceBank` (one recipe per species, rendered once by `VoiceSynth`, scheduled by the pure `VoiceRules`; `Scripts/Audio/`),
   and `RainShelter` volumes (`Scripts/Environment/`) stop the rain and muffle its sound under three roofs. **Since 1.11:**
   `AnimalRetreat` (`Scripts/Wildlife/`) puts a basking animal "away" (renderers, colliders, `Photographable` and awareness off, the
-  brain stopped) when `WildlifeSchedule` says so; it exists only on species with `awayUnlessFair`.
+  brain stopped) when `WildlifeSchedule` says so; it exists only on species with `awayUnlessFair`. **Since 1.13:** `PauseMenuView` (Esc; Resume,
+  Controls, Settings, Journal; keyboard driven, paused through `WildLensGame.SetUiOpen`) draws the settings that `GameSettings` owns (defaults, clamping,
+  `PlayerPrefs` keys `WildLens.MasterVolume`, `.Voices`, `.VoiceVolume`, `.MouseSensitivity`, `.InvertY`, `.Quality`, `.Fullscreen`; loaded and applied in
+  `WildLensGame.Awake`); the look code reads `GameSettings.LookScale` and `YSign`.
 - **Data, not code, for content:** species are `SpeciesDefinition` assets (`SpeciesDefaults`), small subjects are
-  `NaturalistSubject` (`SubjectDefaults`, 29 since 1.9, 26 with generated models in `SmallLifeShapes`). Thirty-one species,
+  `NaturalistSubject` (`SubjectDefaults`, 33 since 1.12, most with generated models in `SmallLifeShapes`). Thirty-three species,
   each with optional `WeatherHabits` (natural events are data too; basking is `awayUnlessFair` and `fairFromHour`; a bank dweller has `maxStepDown`). Enums are serialized as integers: **append, never reorder.** Species
   assets and journal saves are versioned and migrated. A new species must be added to `WildlifeSpawner`'s own-stream set
-  and **late-stream set** (so existing animals keep their places and timing) and `WildlifePackSetup`'s name table (and given a real size in `AnimalPrefabFactory.RealSize`).
+  and to the **newest late-stream set** (three exist: 1.8 and earlier use none, 1.10's four use the first, 1.13's boar and muskrat the second;
+  so existing animals keep their places and timing) and `WildlifePackSetup`'s name table (and given a real size in `AnimalPrefabFactory.RealSize`).
 - **Store assets are found, not shipped:** the Environment Kit (scenery by ecological role), Animal Model Setup and
   Wildlife Pack Setup (animals), Macro Subjects From Packs (small life) and the Asset Audit use what the user imported
   into their own project.
@@ -253,7 +230,9 @@ rule), generated small life (26 models, 29 subjects; only the wildflowers have b
   exist in real Unity, not just in the compile-check stubs.
 - A species that should be **absent at times** (basking) → `awayUnlessFair` / `fairFromHour` in its `WeatherHabits` (the spawner
   gives it an `AnimalRetreat`), never a script. A **bank or ledge dweller** → `maxStepDown`.
-- A new species → also the spawner's **late-stream set**, so animals that already exist keep their places and timing.
+- A new species → also the spawner's **newest late-stream set** (a new set, with its own salts in `WildlifeSpawner` and `WildlifeSchedule`, if the
+  last one has shipped), so animals that already exist keep their places and timing.
+- A new setting → `GameSettings` (default, clamp, key, setter that applies and saves), then a row in `PauseMenuView`; keys keep the `WildLens.` prefix.
 - **Before release, grep new code for Unity APIs that Unity 6 rejects** (anything instance-ID: `objectReferenceInstanceIDValue`,
   `GetInstanceID`, `InstanceIDToObject`). The compile check uses 2021 libraries and cannot see them; reach such values by reflection.
 - New species habit → data in `SpeciesDefaults` (`WeatherHabits`, one hint sentence in the field notes), then
@@ -306,36 +285,37 @@ rule), generated small life (26 models, 29 subjects; only the wildflowers have b
 
 ## 10. Wildlife Direction
 
-Thirty-one species are in, each with a place first (a niche) and a body defined as data. **Since 1.9 each can also have
+Thirty-three species are in, each with a place first (a niche) and a body defined as data. **Since 1.9 each can also have
 weather habits** (`WeatherHabits`: where it goes in rain, after rain, in fair weather only; a livelier window after rain; a
 hint sentence in its field notes). Habits are data, the rules are `WeatherHabitRules`, and the day is the same every time.
 **The upgrade rule (1.9):** a model WildLens chose itself is replaced when a strictly better one is imported (a real Fox
 over the tinted dog); a model chosen by hand in a setup window is never touched. **From 1.6, animals do not
 need to be photorealistic or share one style.** Recognisable silhouette → animation → variety → consistency within a
 species → realism, in that order. A stylised owl is a fine barred owl; one tinted songbird model can be five species.
-Mixed packs are fine, and since 1.12.2 so is a mixed look in the scenery too (see §11): director, November 2026, about stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is better for the situation".
+Mixed packs are fine, and since 1.13 so is a mixed look in the scenery too (see §11): director, November 2026, about stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is better for the situation".
 
-**Since 1.10 they also have voices** (`VoiceBank`: 23 of the 31 species, the mallard being the newest; the fox, cottontail, raccoon, opossum, black bear and the turtle, skunk and snake are
+**Since 1.10 they also have voices** (`VoiceBank`: 24 of the 33 species, the wild boar being the newest; the fox, cottontail, raccoon, opossum, black bear, turtle, skunk, snake and muskrat are
 silent on purpose). A new species should get a voice, or a stated reason for silence.
 
 **Since 1.11 four more** (mallard, painted turtle, striped skunk, common garter snake) live on banks, a log, a den and a rock, and
 the turtle and snake **bask only in fair weather** (`awayUnlessFair`; when not out they are simply not there).
+**Since 1.13 two more:** the **wild boar** (a sounder of 2 to 3 in the old-growth woods away from the bear; in cover in rain, rooting afterwards; from the
+user's Wild Boar pack, a placeholder without it; a grunt voice) and the **common muskrat** (the banks of Cattail Pond and the Hidden Pond; silent; from the free
+Quirky Series pack).
 
-**Next:** first confirm that 1.10.1 and 1.11 compile on Unity 6, then playtest (the pack birds through the lens for any magenta; the
-voices by ear; the four new species and the basking windows; the habits through the day-3 shower and the day-4 dusk rain) and fix
-what the pictures and the director's ears show. Then **real models for the turkey** and the five species still on placeholder
-bodies (heron, raccoon, owl, groundhog, sandpiper), plus a truer opossum. The model search is finished: no free, redistributable
-model of those was found on the hosts the build machine can reach, so the director downloads them in a browser and the upgrade
-rule swaps a better model in when one is imported. Candidates that still wait for a model: goose, woodpecker, vulture, chipmunk, dove, bat,
-beaver. The plan in [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md) is filled in from the user's audit. New species still need a place they'd really live, never a count, an entry in
-`WildlifePackSetup`'s name table, a real size and a place in the spawner's own-stream and late-stream sets.
+**Next:** playtest 1.13 (the boar at dawn and dusk under the old oaks, the muskrat on the bank, the voices by ear, the pack birds and insects
+through the lens) and fix what the pictures and the director's ears show. Then **real models for the turkey** and the placeholders (heron,
+raccoon, owl, sandpiper, groundhog), plus a truer opossum: the model search is finished (see §6), the director downloads them in a browser and the
+upgrade rule swaps a better model in. Candidates still waiting for a model: goose, woodpecker, vulture, chipmunk, dove, bat, beaver. New
+species need a place they would really live, never a count, a voice or a stated silence, an entry in `WildlifePackSetup`'s name table, a real
+size and the spawner's own-stream set plus the **newest** late-stream set. The plan: [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md).
 → [WildlifeAssetStrategy.md](Documentation~/WildlifeAssetStrategy.md), [WildlifeExpansion.md](Documentation~/WildlifeExpansion.md).
 
 ## 11. Environment Direction
 
 **Grounded, and free to mix.** Scanned surfaces, real relief (landforms regenerate WildLens's own terrain each
 build), density that varies with habitat, water that connects places, light that changes through the day and the
-weather. Never flatten land to make placement easy. **A mixed look is welcome** (1.12.2: the old rule "the environment stays photographic, never mix stylised scenery" is withdrawn): use whichever model is better for the situation, stylised or realistic, low-poly or scanned. What still matters is that things belong in an eastern woodland reserve (no palms, cacti, snow or fantasy trees; the Environment Kit rejects by place, never by style), sit on the ground properly and read well through the lens. Ground every prop. The
+weather. Never flatten land to make placement easy. **A mixed look is welcome** (1.13: the old rule "the environment stays photographic, never mix stylised scenery" is withdrawn): use whichever model is better for the situation, stylised or realistic, low-poly or scanned. What still matters is that things belong in an eastern woodland reserve (no palms, cacti, snow or fantasy trees; the Environment Kit rejects by place, never by style), sit on the ground properly and read well through the lens. Ground every prop. The
 biggest open gain is **trees** (via the Environment Kit's SpeedTree route, unproven in Unity), then grass, props,
 night sky and wet weather. **Since 1.9 geography is a lever too:** Hemlock Ravine was carved in a **late** step that moves
 nothing built before it (measured on eight seeds first). The world is 900 m with about 26 to 30 m of relief and a mean slope
@@ -347,7 +327,7 @@ of about 4°, so more relief is the next lever, never more distance.
 Two lenses, one ritual. **Telephoto** (1–16×, FOV 50° → 3.34°) for wildlife at a distance, graded on frame fill,
 focus, behaviour and composition, with live brackets. **Macro** (M, since 1.5) for small life at your feet, graded on
 frame fill, focus within ~12% of distance, and centring, recorded in the journal's field notebook (its own page, A / D, since
-1.9: only what you found). 29 subjects since 1.9, 26 with models WildLens generates (a pack's model always wins); they come
+1.9: only what you found). 33 subjects since 1.12, most with models WildLens generates (a pack's model always wins); they come
 out for conditions (sun, sun after rain, warm hours, fair evenings, wet nights). Keep new modes
 *beside* the telephoto pipeline, not inside it. Grades stay words (Poor/Good/Excellent). The journal is the only
 record: no scores, no completion.
@@ -355,9 +335,9 @@ record: no scores, no completion.
 
 ## 13. Future Opportunities
 
-**Recommended next milestone: 2.0 "True to Life"** (detail in [Roadmap.md](Documentation~/Roadmap.md)), in order: **confirm that
-1.10.1 and 1.11 compile on Unity 6, then playtest** → **tuning from the screenshots and the director's sound feedback** (1.9, 1.10 and
-1.11 are all unproven; no new features) → **models** for the turkey and the five placeholders (a browser job for the director) →
+**Recommended next milestone: 2.0 "True to Life"** (detail in [Roadmap.md](Documentation~/Roadmap.md)), in order: **playtest
+1.13 and send the new Asset Audit** → **tuning from the screenshots and the director's sound feedback** (1.9 to 1.13 are largely unproven; no
+new features) → **bridges and icons** from the packs the audit finally shows (the settings card has hidden icon slots) → **models** for the turkey and the placeholders (a browser job for the director) →
 **more relief** and more hidden places → **trees** via the Environment Kit → **night** (a game night lasts about 11 real seconds, so
 night work must first decide whether nights should be playable) → the journal's "???" rows. After that: real prop shapes and lit sign
 text, bike bodywork, wet weather, a hand-authored free-licence terrain.
@@ -385,7 +365,7 @@ Each of these has cost at least one milestone. Details and stories in [History.m
 - **Guessing an inventory you cannot see.** The user's packs live in their project, not the repository (1.7): build the
   probe that reports them (the Asset Audit) instead of assuming what they contain.
 - **Building what's already there.** Players asked for species added a release earlier: check before building more.
-- **Applying a rule beyond its reason.** "Don't mix fidelities" was right for scenery and wrong for animals, and (1.12.2) wrong for scenery too: the director likes the mix. Reject by place and by what a pipeline can draw, not by style.
+- **Applying a rule beyond its reason.** "Don't mix fidelities" was right for scenery and wrong for animals, and (1.13) wrong for scenery too: the director likes the mix. Reject by place and by what a pipeline can draw, not by style.
 - **Sizes from proportions instead of real measurements** (1.8: every songbird came out 0.67 m): give a species its real size.
 - **Old pack scripts that do not compile block every update** (1.8: the Living Birds pack's `scripts` and `demo` folders on
   Unity 6; WildLens needs only its models and clips). If a pasted audit shows an older WildLens version than the one
@@ -411,6 +391,8 @@ Each of these has cost at least one milestone. Details and stories in [History.m
   nothing", ask the user for the Console's red lines first.
 - **Default text materials ignore depth** (1.12.1): `TextMesh` with the font's own material is drawn over everything, so sign
   lettering showed through boards. Sign text uses `SignKit.TextMaterial` ("WildLens/Sign Text"); never assign `font.material`.
+- **A package cannot depend on a store pack's code** (1.13): the director's settings-menu pack may not be in anyone's project, so the pause card is built into WildLens, with an icon hook for later.
+- **Assuming a pack is imported** (1.13): the director's bridge, icon and menu packs were not in the audit. Ask for the audit (it now lists every kind of file) before building on a pack.
 - **Committing store assets** (free ones included), secrets or generated `Assets/` content.
 
 ## 15. Recommended Reading Order For New Agents

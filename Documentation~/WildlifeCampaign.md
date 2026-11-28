@@ -6,7 +6,10 @@ to do it in, small life for the macro lens, the bike, and where everything belon
 (style), [WildlifeExpansion.md](WildlifeExpansion.md) (a species needs a place), [Roadmap.md](Roadmap.md) (what never
 to build).
 
-**Status, 1.11.** **Thirty-one species.** 1.11 gave the four models that waited in 1.10 (duck, turtle, skunk, snake) species of their
+**Status, 1.13.** **Thirty-three species.** 1.13 added the **wild boar** (a sounder of two or three in the old-growth woods; the director's Wild Boar
+pack, URP or Mobile prefab; a placeholder body without it; a grunt) and the **common muskrat** (Cattail Pond and the Hidden Pond; the free Quirky
+Series model; silent), and the Muskrat is also a tinted last-choice stand-in for the groundhog. Of the placeholders only **heron, raccoon, owl and
+sandpiper** remain (the groundhog is a muskrat when the Quirky pack is present). The 1.11 status follows, kept for its reasoning. **Thirty-one species at 1.11.** 1.11 gave the four models that waited in 1.10 (duck, turtle, skunk, snake) species of their
 own, each with a place: the **mallard**, **painted turtle**, **striped skunk** and **common garter snake** (see section 6 and
 [Systems.md](Systems.md) "On the Bank (1.11.0)"). None has been seen in Unity. **Five species are still placeholder bodies** (heron,
 raccoon, owl, groundhog, sandpiper) and the turkey is still a tinted chicken. Candidates still waiting for a model: goose, woodpecker,
@@ -71,7 +74,7 @@ have not run in Unity.**
 
 No butterflies, frogs, newts, snails or insects were found in any pack.
 
-### The 31 species and the model each uses today (the four 1.11 rows are last)
+### The 31 species of 1.11 and the model each uses today (the four 1.11 rows are last; the 1.13 boar and muskrat are described above)
 
 Exact = the real animal; stand-in = a look-alike; tinted = recoloured to the species. The pack-name column says what the
 automatic setup looks for (exact names; then stand-ins, closest first).
@@ -204,7 +207,7 @@ subject and placed in its habitat on the next rebuild (models over 3 m are ignor
 patience always works.
 
 **Since 1.9 small life no longer needs packs.** Twenty-six stylised models are **generated in code** (and saved in the user's
-project), so all 29 subjects appear with nothing imported; a pack model, if one is found, always wins; the builder setting
+project), so all 33 subjects (29 in 1.9, 33 since 1.12) appear with nothing imported; a pack model, if one is found, always wins; the builder setting
 `generatedSmallLife` turns the generated ones off. They are unseen in the engine. Subjects, hours and conditions are in
 [Systems.md](Systems.md) 1.9.0. **What the director's packs gave (1.8):** the mushrooms only; no butterflies, frogs, insects, newts
 or snails. The "no model in the packs yet" notes below describe packs, not the reserve.

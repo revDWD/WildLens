@@ -5,7 +5,7 @@ asset (behaviour, senses, habitat, daily rhythm, generic placeholder body), opti
 This document is the plan for growing the reserve's ecosystem without growing its mechanics. The candidate list
 still waiting for a model (chipmunk, goose, woodpecker, vulture, dove, bat, beaver; the duck, turtle, skunk and snake arrived in 1.11), each with its place and
 hours, is in [WildlifeCampaign.md](WildlifeCampaign.md) §2. Crow, robin, chickadee, goldfinch, song sparrow and black
-bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below), and **mallard, painted turtle, striped skunk and common garter snake in 1.11**: thirty-one species.
+bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below), and **mallard, painted turtle, striped skunk and common garter snake in 1.11**, and **wild boar and common muskrat in 1.13**: thirty-three species.
 
 ## Principles
 1. **Every species earns its place in the reserve's story.** It should live somewhere specific and be active at a

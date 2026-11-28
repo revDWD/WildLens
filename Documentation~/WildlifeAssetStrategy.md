@@ -12,13 +12,16 @@ photographic environment.
    ears, a fox's brush tail, an owl's round head, a heron's neck. If the outline is right, the style barely matters.
 2. **Animation.** A model that walks, grazes, looks up and flies sells life; a beautiful statue doesn't. Idle, walk,
    run, eat and look for mammals; perch, take-off, fly and land for birds.
-3. **Variety.** Thirty-one species that each look like *something* is the goal; two perfect ones is not.
+3. **Variety.** Thirty-three species that each look like *something* is the goal; two perfect ones is not.
 4. **Consistency within a species.** Every deer in the reserve uses the same model. Styles may differ *between*
    species, never *within* one.
 5. **Realism**, last.
 
-What this changes: the old rule "don't mix fidelities" now applies to the **environment** (scenery stays
-photographic and CC0 or kit-sourced). Animals are exempt: they can be stylised and come from several packs.
+What this changes: the old rule "don't mix fidelities" was dropped for animals in 1.6 and, in 1.13, for the **environment** too (the director welcomes a mixed look).
+Animals can be stylised and come from several packs. Since 1.13 the pack ranking prefers the active pipeline's folder, puts very heavy
+(over 60,000 triangle) variants last, flattens LOD prefabs, removes fur-shell layers, lets a pack model replace WildLens's own shipped stopgap of
+the same animal if it is at least as animated, and never lets the cartoon Quirky Series replace the Living Birds songbirds. The director's
+Wild Boar pack gives the boar; the Quirky Series' Muskrat gives the muskrat (and a stand-in groundhog).
 
 ## Step zero: run the audit (1.7)
 

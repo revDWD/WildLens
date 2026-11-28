@@ -6,30 +6,32 @@ the place feel more real?* and *why would a photographer come here?*
 
 ## Recommended next milestone: 2.0 "True to Life"
 
-1.9 made the place respond to the weather and filled the macro lens; 1.10 gave the animals voices and the blind a dry roof.
-The first 1.9 screenshots (real Unity) proved the viewfinder, the print and the generated wildflowers, and found magenta birds, a
-black turkey and event errors, all addressed in 1.10 but not yet seen. **The voices have never been heard**, most of 1.9 is
-still unseen, the turkey still reads as a chicken, five species are placeholder bodies, and the eight new models are unseen. 1.11 added four species on the banks, a log, a den and a rock (unseen too), and 1.10.0 failed to compile on Unity 6000.6 (fixed in 1.10.1; not yet confirmed). 2.0 is about
-making what exists true to life before adding more. In order:
+1.9 made the place respond to the weather; 1.10 gave the animals voices; 1.11 added four bank, log, den and rock species; 1.11.1 found and
+fixed the magenta birds (the director confirmed the cardinal and blue jay); 1.12 added insects from the director's packs and depth-tested
+sign text; **1.13 added a wild boar and a muskrat, a pause card with settings (Esc), a mixed look in the scenery and new Asset Audit
+sections.** **The voices have never been heard**, most of 1.9 to 1.13 is unseen, the turkey still reads as a chicken, and heron, raccoon,
+owl, sandpiper and groundhog (a muskrat stand-in at most) are placeholder bodies. 2.0 is about making what exists true to life
+before adding more. In order:
 
-0. **Confirm that 1.10.1 and 1.11.0 compile on Unity 6.** 1.10.0 did not (one obsolete Unity member); nothing else can be judged until the Console is free of red errors.
-1. **Tuning from the screenshots and the director's ears (1.9, 1.10 and 1.11).** A **tuning release: no new features until it looks
-   and sounds right.** First the 1.11 list (ducks on the bank, the Basking Log with turtles at midday and gone in rain, the Sunken Log, the snake and the skunk, and their colours and sizes), then the 1.10 list (any magenta on the cardinal and jay, the `[WildLens] Wildlife models refreshed` Console
+0. **Update, read the Console for red errors, rebuild, and run the Asset Audit again.** The last audit reported 1.11.1, and the
+   director's bridge, casual-icon and settings-menu packs were not visible in it; the new audit sections show them.
+1. **Tuning from the screenshots and the director's ears (1.9 to 1.13).** A **tuning release: no new features until it looks
+   and sounds right.** First the 1.13 list (the boar sounder at dawn and dusk, the muskrat on the bank, the Esc card and settings, the Console's
+   `[WildLens] Wildlife models` lines, any stylised scenery the kit now accepts), then the 1.11 list (ducks on the bank, the Basking Log with turtles at midday and gone in rain, the Sunken Log, the snake and the skunk, and their colours and sizes), then the 1.10 list (any magenta on the cardinal and jay, the `[WildLens] Wildlife models refreshed` Console
    text, the Asset Audit's "animals as built" table, the three unidentified things from the wide screenshot, the voices by ear,
    F3 inside the shelters). Then the screenshot list in the 1.9.0 changelog (the `[WildLens] Reserve:` and `Small life:` Console lines; the empty screen, prompts,
    controls card and notebook page; a monarch on milkweed; fireflies at a fair dusk; frogs after the shower; songbirds bathing;
    the owl on a snag; Hemlock Ravine from its seat and rim; each hidden place; the re-tinted fox and turkey). Fix sizes,
    facings, the Rock Shelter's crag, the cascade's ledges and any generated model that does not read.
 2. **Real models.** 1.10 added eight free animals, and **1.11 gave the duck, turtle, skunk and snake species of their own** (mallard,
-   painted turtle, striped skunk, common garter snake: thirty-one species, all unseen). The next step after tuning is real models for the **turkey** and
-   the five placeholders (heron, raccoon, owl, groundhog, sandpiper), and a truer opossum. Since 1.10 the rule is "free", not
+   painted turtle, striped skunk, common garter snake: thirty-three species with the 1.13 boar and muskrat, all unseen). The next step after tuning is real models for the **turkey** and
+   the placeholders (heron, raccoon, owl, sandpiper, groundhog), and a truer opossum. Since 1.10 the rule is "free", not
    "CC0": anything free that may be passed on can be committed with credit, and anything free can be imported locally
    ([WildlifeAssetStrategy.md](WildlifeAssetStrategy.md)). **The search is finished** (opengameart.org and quaternius.com answer;
    poly.pizza wants a browser check, kenney.nl refuses, Quaternius' downloads are on Google Drive), so the rest is a browser job for the director. The **upgrade rule** swaps models in on the
    next Rebuild (never replacing a model chosen by hand). A new species gets a voice in `VoiceBank` too.
-3. **Sound: written in 1.10, awaiting ears.** 23 of 31 species (the mallard joined in 1.11), frogs, bees and crickets, from the animals themselves, driven by the
-   same natural conditions as the habits. What remains is tuning by ear (loudness, frequency, any call that sounds wrong), an
-   on-screen volume setting, a quieter cricket bed under a roof, and the species still silent on purpose.
+3. **Sound: written in 1.10, awaiting ears.** 24 of 33 species (the mallard joined in 1.11, the boar in 1.13), frogs, bees and crickets, from the animals themselves, driven by the
+   same natural conditions as the habits. What remains is tuning by ear (loudness, frequency, any call that sounds wrong), (the volume is a setting on the Esc card since 1.13), a quieter cricket bed under a roof, and the species still silent on purpose.
 4. **More relief.** Late carving is proven (1.9): a taller ridge companion and a deeper valley (the world is 900 m with about 26
    to 30 m of relief and a mean slope of about 4°), then the remaining hidden places (fern valley, observation ledge,
    creek-side hollow) and the wetland boardwalk with a second blind ([ReserveExpansion.md](ReserveExpansion.md)). Prototype and
@@ -73,8 +75,10 @@ making what exists true to life before adding more. In order:
   players find animals by learning the place. The screen is empty by default.
 - **No predator–prey hunting, breeding or population simulation.** Simulation depth with little photographic payoff.
 - **No bigger map without a reason to go to the new part** (destinations, not distance).
-- **No mixed fidelity in the environment.** Scenery stays photographic: don't add stylised or low-poly trees, rocks or
-  props beside the scanned reserve. (Animals are exempt since 1.6: see the wildlife strategy.)
+- **No scenery that does not fit the place.** Since 1.13 a mixed look is welcome (director: "i do not mind a mixed look, of stylized and
+  realistic, whichever model is better for the situation"): stylised and low-poly scenery is eligible, chosen by habitat fit, grounded on
+  the terrain, and whether it reads through the lens. Still out: voxel and pixel art, fantasy or alien-world plants, and plants of the wrong
+  biome (palm, cactus, snow, autumn).
 - **No files in the repository that may not be passed on**: free Asset Store packs and "personal use" models stay local (since 1.10 CC0 and credited CC-BY files are welcome). Don't adopt HDRP-only environments.
 - **No hand-edited scenes.** Everything the player sees is generated; improvements land by rebuilding.
 - **No technology for its own sake.** Unity features earn their place only with a visible gain.

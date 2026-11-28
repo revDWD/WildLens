@@ -192,6 +192,111 @@ All built by **WildLens ▸ Build Vertical Slice In Open Scene** (rebuild to app
   highlights, gentle bloom, faint vignette. Camera: HDR, post-processing, SMAA.
 * **Comparison captures**: **WildLens ▸ Capture Comparison Shots** renders fixed views to `<project>/WildLensCaptures/`.
 
+## Rooting Around (1.13.0)
+
+A boar and a muskrat, a pause card with settings, a mixed look, pack handling and new audit sections. **None of it has run in Unity.**
+Comments in the code say "1.12.2" (the working name of this release); it ships as 1.13.0.
+
+### The pause card and settings (`Scripts/UI/PauseMenuView.cs`, `Scripts/Core/GameSettings.cs`)
+- **Esc** (on foot or riding) opens the pause card in the controls card's style; two pages, both keyboard driven like the journal
+  (no mouse, no EventSystem, so `Time.timeScale == 0` does not matter). **Pause:** Resume, Controls, Settings, Journal (W/S or Up/Down
+  choose, Enter or Space select, Esc resumes). **Settings:** W/S choose, A/D (or Left/Right) change, Enter toggles, Esc or Backspace back.
+  The world is paused through `WildLensGame.SetUiOpen`, as for the journal. Controls opens the controls card on top
+  (`ControlsCardView.OpenFromPause`) and returns to the pause card when it closes; Journal hands the pause over to the journal.
+  `FirstPersonController` no longer frees the mouse on Esc (a click re-captures it).
+- Layout: card 1480 x 800 on the 1920 x 1080 reference canvas (match 0.5); pause rows 820 x 64, pitch 84; settings rows 1220 x 54,
+  pitch 62, seven rows. Every row has a hidden icon `Image` and `PauseMenuView.SetIcon` for a later icons step.
+- Why built in: a package cannot depend on a store pack's code (the director's settings-menu pack may not be in the project).
+
+| Setting | Range and default | PlayerPrefs key | Applied by |
+|---|---|---|---|
+| Master volume | 0 to 100 in tens, 100 | `WildLens.MasterVolume` (int) | `AudioListener.volume` |
+| Animal voices | off, then steps 1 to 5 (20 to 100 % of the voices' own volume), default 4 | `WildLens.Voices` (int 0/1), `WildLens.VoiceVolume` (float), both `VoiceDirector`'s own | `VoiceDirector.SetVoices`, `SetVoiceVolume` |
+| Mouse sensitivity | 1 to 10, 5 | `WildLens.MouseSensitivity` (int) | `GameSettings.LookScale` = 1.25^(level - 5), in `FirstPersonController` and `TrailBike` |
+| Invert look (Y) | off | `WildLens.InvertY` (int 0/1) | `GameSettings.YSign` on the vertical delta |
+| Graphics quality | the project's levels; row hidden with one level; default = what the project started with | `WildLens.Quality` (int) | `QualitySettings.SetQualityLevel` |
+| Fullscreen | the project's window mode at start | `WildLens.Fullscreen` (int 0/1) | `Screen.fullScreen` (not in the Editor) |
+| Reset to defaults | | | `GameSettings.ResetToDefaults` |
+
+`GameSettings.Load` and `Apply` run in `WildLensGame.Awake`. Quality and the voice keys are applied only if saved (so the project's own
+choice holds until the player changes it). Every PlayerPrefs call is in try/catch. The pace of the day is deliberately not a setting.
+`GameInput` gained Enter, Space and Backspace and labels `Pause`, `Up`, `Down`, `Confirm`, `Backspace`.
+
+### The two new species (`SpeciesDefaults`, appended last; both `groupCount 0`: residents only)
+
+| | Wild boar | Common muskrat |
+|---|---|---|
+| Real size (`RealSize`) | 1.3 m | 0.55 m with tail |
+| Walk / run (m/s) | 1.0 / 8 | 0.5 / 3 |
+| Wander radius | 18 m | 5 m |
+| Aware / alert / flee (m) | 30 / 20 / 9 | 20 / 11 / 5 |
+| Startle, patience (s) | 0.95, 5 | 1.1, 4 |
+| Flee distance (m) | 14 to 24 | 5 to 9 |
+| Group | a sounder of 2 to 3 | 1 to 2 per residence |
+| `maxStepDown` | off | 0.1 m |
+| Rhythm | Woodland, Home, Home, Woodland, MeadowEdge, Home | Home all day |
+| Habits | Home in rain; Woodland for 3 h after rain (`activeAfterRain`) | rain does not move it; livelier just after rain |
+| Photo scale / clear distance | 0.95 / 25 m | 0.6 / 14 m |
+| Voice | a "uh-uh-uh" grunt, rare (`perMin` 0.5, range 65 m), a one-note "woof" alarm | silent on purpose (a quiet squeak, mostly heard under water) |
+
+- **Residences** (`Editor/EcosystemBuilder.BuildNewResidents`, `ReserveBuilder.BuildPondBank`, `HiddenPlacesBuilder.BuildHiddenPond`; no
+  random draws): "Boar sounder", radius 10 m, at the highest-scoring woodland anchor at least 60 m from the bear's den, else the far
+  side of the Old-Growth Grove if 30 m or more from the den; "Pond muskrats" on a bank of Cattail Pond off the turtles' log and the
+  mallards' stretch; "Hidden pond muskrat" on the other gentle bank. All optional.
+- **Models.** Boar: the user's "Wild Boar" store pack (URP or Mobile prefab), else a placeholder body. Muskrat: the Muskrat in the free
+  "Quirky Series" pack, else a placeholder; it is also a last-choice, owned stand-in for the groundhog. Name rules in
+  `WildlifePackSetup`: boar words `wildboar boar feralhog hog= razorback`, stand-ins `pig swine warthog peccary javelina`, never
+  food, toys or "Guinea_Pig"; non-Willow Creek animals (colobus, gecko, squid, pudu ...) are never stand-ins.
+- **Streams.** `WildlifeSpawner` has three sets: the own-stream set (all species added since 1.8, now including both), the
+  **late stream** (1.10: mallard, turtle, skunk, snake) and **late stream 2** (`LateStream2Species`, `IsLateStream2`: boar, muskrat).
+  Late stream 2 has its own place salt (19000 + n), individual seed (300000 + n) and schedule salt (200000 + n) in
+  `WildlifeSchedule`, so no older animal moves. **A species added next goes in a newer stream, never an older one.**
+
+### The Environment Kit, mixed look (`Editor/EnvironmentKitScanner.cs`)
+- Style is no longer a reason to reject: `stylized, stylised, toon, cartoon, lowpoly, handpainted, polygon, synty, mobile` left the excluded
+  words. Still excluded: palm, cactus, tropical, desert, snow, winter, autumn, burnt, alien, fantasy, voxel, pixel, pots, vases,
+  planters, indoor, plastic; and dead, snag, dry and **bare** trees.
+- **Pick order within a role:** pipeline folder (URP over none over Built-in/HDRP), a believable height for the role (`Sensible`: for
+  example conifer 5 to 32 m, shrub 0.4 to 3.8 m), prefab over raw model, has a `LODGroup`, more triangles (over 80,000 counts as worst),
+  then path. One per name, so the Built-in and URP copies of a prefab are one tree.
+- A shader is judged by its passes (`AnimalPrefabFactory.UrpDrawIssue`), as for animals. Kit and generated trees stay unmixed.
+
+### The model factory and pack ranking (`AnimalPrefabFactory`, `WildlifePackSetup`)
+- `PipelineTokenRank`: a path naming the active pipeline ranks 0, none 1, another 2. Models over `HeavyTriangles` (60,000) lose to
+  lighter ones of the same kind. `IsLowLod` models (LOD1 and up) rank below LOD0. A prefab with a `LODGroup` is flattened to LOD0.
+- **Fur layers** (`IsFurLayerName`: fur, shell(s), card(s), hair) whose shader URP cannot draw are removed, not converted to Lit.
+  `IsPlausibleSurfaceColour` gives toon shaders with oddly named properties a last-resort colour.
+- **Shipped stopgaps** (`Assets/WildLens/Art/Animals`, `IsShippedArt`) give way to a pack model of the same kind with at least as many
+  clip roles (`IsStrictUpgrade`: `packOverShipped`; the pack model is not shipped, so there is no flip-flop).
+- A cartoon pack's path (`IsCartoonPackPath`, the Quirky Series) never outranks a realistic model for the songbirds (`SongbirdSpecies`);
+  `IsClipSourcePath` files ("Animations/X_Animations.fbx") are never models.
+- `FactoryVersion` is **not** bumped in 1.13.
+
+### Asset Audit (`Editor/AssetAuditExtras.cs`)
+Four new sections, so packs with no animals show up: **Pack inventory (every kind of file)** per top-level folder; **Bridges and built
+structures**; **Icons and UI art**; **UI prefabs and scripts from packs**. The clipboard version carries them whole before the animal
+tables are trimmed. A failure in them is caught and reported as one line. The director's bridge, casual icon and settings-menu packs
+were not visible in the last audit; bridges and icons are not used yet.
+
+## Magenta found, small company, sign text (1.11.1, 1.12.0, 1.12.1)
+
+Short notes; the full story is in [CHANGELOG.md](../CHANGELOG.md). **Unseen in Unity** unless the changelog says otherwise.
+- **1.11.1.** The five birds built in 1.8 (cardinal, blue jay, red-winged blackbird, kingfisher, phoebe) pointed at a deleted material
+  and were skipped by every rebuild. They are rebuilt from the real Living Birds models; a model with a missing or undrawable material
+  can no longer be skipped. `MaterialGuard` (`Scripts/Wildlife/`) tests every material slot once when a model is placed and gives a bad
+  one a lit material with the old colour and texture, logging `[WildLens] Material guard:`. The director confirmed the cardinal and
+  blue jay look right (1.12.1 screenshots). Tints for the cottontail, turtle, squirrel and fox. The keeper print sits bottom-right
+  while the camera is up. The nine "SuperMotors" bikes are not used.
+- **1.12.0.** Insects from the BugPack (ant, bee, caterpillar, spider) and Patchmesh (caterpillars, ladybugs): bee, honey bee, Spotted
+  Lady Beetle; three new subjects (Black Carpenter Ant, Cabbageworm, Wolf Spider) with generated models; a fourteen-spotted beetle only
+  when a pack has a yellow ladybug: **33 subjects** (`SubjectDefaults`; 29 from 1.9, now 33). Any model with a missing or undrawable material is
+  deleted and rebuilt first, and a failure falls back to the placeholder with the cause printed. The audit has a Build records table.
+  `Skunk.png` and `Snake.png` ship in `Art~/Animals`. Pack mushroom conversion ignores noise, mask and ramp textures. The Console's
+  `[WildLens] Small life:` line lists each pack subject's animation names.
+- **1.12.1.** Sign lettering used Unity's default text material, which ignores depth, so text showed through boards. It now uses
+  `Shaders/WildLensSignText.shader` ("WildLens/Sign Text", depth-tested), built by `SignKit.TextMaterial`, with a fall back to the old
+  material so a sign is never blank. `SignTextFont` re-points the material at the font's texture on start. Never assign `font.material`.
+
 ## On the Bank (1.11.0)
 
 Four species with places, one new natural event (basking), and the small rules that keep bank dwellers out of the water.
@@ -313,7 +418,7 @@ the late-stream animals separately (100000 and up). So adding a duck moves no cr
 ### The mallard's voice (`VoiceBank`)
 
 One recipe: the hen's descending quack run, five notes from about 1.7 kHz falling to 0.9 kHz, each shorter and lower than the
-last, buzzy with a little noise and a fast flutter. So 23 of the 31 species have a voice; the turtle, skunk and snake are silent on
+last, buzzy with a little noise and a fast flutter. So 23 of the 31 species (then) have a voice; the turtle, skunk and snake are silent on
 purpose (with the fox, cottontail, raccoon, opossum and black bear). Judged, like the others, only from spectrograms.
 
 ### Corrections to earlier notes
@@ -618,7 +723,7 @@ run in Unity.** It supersedes the 1.8.0 and earlier notes where they differ (cor
   The 26 keys: Monarch, Swallowtail, CabbageWhite, LunaMoth, Whitetail, Jewelwing, BumbleBee, HoneyBee, Firefly, LadyBeetle,
   Mantis, LeopardFrog, GreenFrog, GrayTreefrog, RedEft, RedBackedSalamander, Snail, HoneyMushroom, YellowFlyAgaric,
   TurkeyTail, OxeyeDaisy, Milkweed, BlackEyedSusan, Violet, HaircapMoss, Cattail.
-* **The 29 subjects** (`SubjectDefaults.CreateAll`; ids and order never change, new ones are appended). Size in metres; Fill
+* **The 29 subjects of 1.9 (33 since 1.12)** (`SubjectDefaults.CreateAll`; ids and order never change, new ones are appended). Size in metres; Fill
   is the frame fill for Good / Excellent; Hours: N night, D dawn, M morning, Md midday, G golden hour, Du dusk.
 
   | Subject (scientific name) | Size | Fill | Where | Hours | Condition | Second tier | Count |
