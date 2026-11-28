@@ -715,13 +715,16 @@ namespace WildLens.Data
             s.behaviors.Add(new BehaviorOption(AnimalActivity.LookingAround, 1.2f, 3f, 6f));
             s.behaviors.Add(new BehaviorOption(AnimalActivity.Foraging, 1f, 4f, 8f));
             s.behaviors.Add(new BehaviorOption(AnimalActivity.Grooming, 0.3f, 3f, 6f));
-            // Home is the log's waterline, the whole day: with no dive system the turtle stays visible and simply rests (hardest at midday,
-            // WeatherHabitRules.Bias), and the fair-weather habit below says so in data: grey or wet, its place is still Home.
+            // Home is the log's waterline, the whole day (it never travels); WHETHER it is there to be seen is the "away unless fair" habit:
+            // out from mid-morning (9:30) to the end of golden hour (18:30) on a fair day, otherwise under the water (AnimalRetreat). No dive
+            // animation, no AI: it is simply not there, like a flower that has not opened. Grey, wet, just after rain, dusk and night: away.
             s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
             s.weatherHabits = Habits(RhythmPlace.Home, false);
             s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(2, 3, 4);
             s.weatherHabits.foulPlace = RhythmPlace.Home;
-            Hint(s, "On a sunny midday look for them side by side at the water's edge, beside a half-sunk log.");
+            s.weatherHabits.awayUnlessFair = true;
+            s.weatherHabits.fairFromHour = 9.5f;
+            Hint(s, "On sunny days from mid-morning, look for them basking on the log; on grey days they stay under.");
             return s;
         }
 
@@ -799,9 +802,13 @@ namespace WildLens.Data
             s.behaviors.Add(new BehaviorOption(AnimalActivity.Sniffing, 1f, 3f, 6f));       // tongue flicking
             s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
             s.weatherHabits = Habits(RhythmPlace.Home, false);
-            s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(2, 3, 4);
+            // Out on the warm rock only in the morning and midday periods (7:00 to 15:30) of a fair day, and not before 9:00 (the rock has to warm);
+            // otherwise it is under the rock (AnimalRetreat).
+            s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(2, 3);
             s.weatherHabits.foulPlace = RhythmPlace.Home;
-            Hint(s, "On a fair morning look for it stretched out on the warm rock; a slow approach lets you look.");
+            s.weatherHabits.awayUnlessFair = true;
+            s.weatherHabits.fairFromHour = 9f;
+            Hint(s, "On sunny days from mid-morning, look for it stretched out on the warm rock; on grey days it stays under. A slow approach lets you look.");
             return s;
         }
 

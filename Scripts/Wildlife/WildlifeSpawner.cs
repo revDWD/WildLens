@@ -45,6 +45,9 @@ namespace WildLens.Wildlife
 
         private int _lateStreamIndex;
 
+        /// <summary>Whether a species is one of the 1.10 residents (mallard, painted turtle, striped skunk, garter snake). WildlifeSchedule numbers these apart from every older animal.</summary>
+        public static bool IsLateStream(string speciesId) => speciesId != null && LateStreamSpecies.Contains(speciesId);
+
         private static bool HasOwnStream(SpeciesDefinition s) => s != null && OwnStreamSpecies.Contains(s.speciesId);
 
         private System.Random OwnStream(SpeciesDefinition s, int salt)
@@ -148,6 +151,9 @@ namespace WildLens.Wildlife
                             float r = Mathf.Sqrt((float)rng.NextDouble()) * place.radius;
                             Vector3 c = TerrainUtil.Ground(centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
                             if (TerrainUtil.SlopeDegrees(c) > species.maxSlope * 0.8f) continue;
+                            // 1.10: a bank dweller's home is never lower than the residence's own ground less its step-down: the pond's waterline wanders
+                            // about a metre from the circle the builder used, and a spot in the water is rejected here (only for species with the limit).
+                            if (species.maxStepDown > 0f && c.y < TerrainUtil.SampleHeight(centre) - species.maxStepDown) continue;
                             if (place.waterRadius > 0f && TerrainUtil.FlatDistance(c, place.water) < place.waterRadius + 1.5f) continue;
                             if (avoid.HasValue && TerrainUtil.FlatDistance(c, avoid.Value) < playerStartClearance) continue;
                             home = c;
@@ -162,9 +168,9 @@ namespace WildLens.Wildlife
                         {
                             float a = (float)rng.NextDouble() * Mathf.PI * 2f;
                             pos = TerrainUtil.Ground(home + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (1.5f + (float)rng.NextDouble() * 3f));
-                            // A bank dweller (duck) never starts in the water: pull the spot back toward home until it is on dry ground.
-                            if (species.maxStepDown > 0f)
-                                for (int k = 0; k < 4 && pos.y < home.y - species.maxStepDown; k++) pos = TerrainUtil.Ground(home + (pos - home) * 0.5f);
+                            // A bank dweller (duck) never starts in the water: pull the spot back toward home until it is on dry ground,
+                            // and keep the members of a group apart (see SettleBankMember).
+                            if (species.maxStepDown > 0f) pos = SettleBankMember(pos, home, i, species.maxStepDown);
                         }
                         int individualSeed = LateStreamSpecies.Contains(id) ? seed + (200000 + (++_lateStreamIndex)) * 7919
                                            : own ? seed + (100000 + (++_ownStreamIndex)) * 7919 : seed + (++index) * 7919;
@@ -173,6 +179,36 @@ namespace WildLens.Wildlife
                 }
             }
             return index;
+        }
+
+        /// <summary>
+        /// A group member of a bank dweller: its random spot pulled back toward home in steps of 30% (not halved, so it stays as near its own
+        /// spot as the water allows) until it is on dry ground, then kept at least 0.5 m x its index from home so three ducks do not stand in one
+        /// spot. No random draws; a member that cannot be placed dry stands at home.
+        /// </summary>
+        private static Vector3 SettleBankMember(Vector3 pos, Vector3 home, int index, float maxStepDown)
+        {
+            float floor = home.y - maxStepDown;
+            Vector3 offset = TerrainUtil.Flat(pos - home);
+            for (int k = 0; k < 6 && pos.y < floor; k++)
+            {
+                offset *= 0.7f;
+                pos = TerrainUtil.Ground(home + offset);
+            }
+            if (pos.y < floor) return home;
+
+            float minOffset = 0.5f * index;
+            if (TerrainUtil.FlatDistance(pos, home) >= minOffset) return pos;
+            Vector3 dir = TerrainUtil.Flat(pos - home);
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.right;
+            // Out to the minimum along its own bearing, else swing round it (alternately either way) until a dry spot is found.
+            for (int t = 0; t < 7; t++)
+            {
+                float swing = 50f * ((t + 1) / 2) * (t % 2 == 1 ? -1f : 1f);
+                Vector3 c = TerrainUtil.Ground(home + Quaternion.Euler(0f, swing, 0f) * dir * minOffset);
+                if (c.y >= floor) return c;
+            }
+            return pos;
         }
 
         private Vector3 FindHome(SpeciesDefinition species, System.Random rng, Vector3? avoid)
@@ -290,6 +326,16 @@ namespace WildLens.Wildlife
             photo.Initialize(species, agent);
 
             agent.Initialize(species, species.locomotion == LocomotionType.Flying ? home : position, world, individualSeed);
+
+            // 1.10: a basking species (turtle, garter snake) is out only in basking weather and otherwise simply not there. The component exists only for
+            // species with the habit, so no other animal is touched. It starts away; the schedule's first answer brings it out at once if it is fair.
+            var habits = species.weatherHabits;
+            if (habits != null && habits.enabled && habits.awayUnlessFair)
+            {
+                var retreat = go.GetComponent<AnimalRetreat>();
+                if (retreat == null) retreat = go.AddComponent<AnimalRetreat>();
+                retreat.Begin(agent);
+            }
             _spawned.Add(agent);
         }
 

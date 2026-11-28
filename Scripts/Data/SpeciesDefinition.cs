@@ -142,6 +142,12 @@ namespace WildLens.Data
         [Tooltip("Where it is in a fair-weather-only period when the weather is not fair (grey, raining or just after rain).")]
         public RhythmPlace foulPlace = RhythmPlace.Perch;
 
+        [Header("Away unless fair (1.10)")]
+        [Tooltip("Basking animals (turtle, garter snake): out where they can be seen ONLY in a fair-weather-only period, in fair weather, from Fair From Hour; otherwise simply not there (under the water, under the rock). No animation, never because of the player.")]
+        public bool awayUnlessFair;
+        [Tooltip("With Away Unless Fair: the earliest hour (0-24) of the day it comes out, even in a fair period. 0 = no extra limit.")]
+        public float fairFromHour;
+
         [Header("Other")]
         [Tooltip("On an overcast day it keeps the hours of the next period of the day (raccoons out early on the grey day).")]
         public bool overcastEarly;

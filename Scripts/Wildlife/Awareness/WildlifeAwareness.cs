@@ -105,13 +105,31 @@ namespace WildLens.Wildlife
             SetState(AwarenessState.Fleeing);
         }
 
-        /// <summary>Called by the brain once it has reached safety.</summary>
-        public void EndFlee()
+        /// <summary>
+        /// Called by the brain once it has reached safety. <paramref name="suspicion"/> is what is left of it: 0.5 as always, or less for an animal that
+        /// was stopped short (cornered at the water's edge) and should settle rather than be re-frightened at once.
+        /// </summary>
+        public void EndFlee(float suspicion = 0.5f)
         {
             if (State != AwarenessState.Fleeing) return;
-            Suspicion = 0.5f;
+            Suspicion = Mathf.Clamp01(suspicion);
             _spookMemory = 20f;
             SetState(AwarenessState.Aware);
+        }
+
+        /// <summary>
+        /// 1.10: back to a settled, unsuspecting state with nothing remembered (a basking animal going away, or coming back, as if nothing had happened).
+        /// </summary>
+        public void ResetCalm()
+        {
+            Suspicion = 0f;
+            _alertTime = 0f;
+            _fleeTimeout = 0f;
+            _spookMemory = 0f;
+            _approachRate = 0f;
+            _lastDistance = -1f;
+            ThreatDistance = float.MaxValue;
+            SetState(AwarenessState.Calm);
         }
 
         private Vector3 EyePosition => _eye != null ? _eye.position : transform.position + Vector3.up * 0.5f;

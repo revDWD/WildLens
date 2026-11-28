@@ -124,6 +124,23 @@ namespace WildLens.EditorTools
             return s.radius * (1f + k);
         }
 
+        /// <summary>
+        /// The longest horizontal extent of an object lying with an identity rotation (from its renderers' bounds): its length, whether that is along world X
+        /// (else Z), and the bounds' centre. An object with no renderer reports 2 m along Z at its own position.
+        /// </summary>
+        private static float LongHorizontalAxis(GameObject go, out bool alongX, out Vector3 centre)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            alongX = false;
+            centre = go.transform.position;
+            if (rs.Length == 0) return 2f;
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            alongX = b.size.x >= b.size.z;
+            centre = b.center;
+            return Mathf.Max(b.size.x, b.size.z);
+        }
+
         private HiddenPondPlan PlanHiddenPond(List<string> notes)
         {
             Site cattail = _sites.Find(x => x.kind == DestinationKind.Wetland);
@@ -246,8 +263,19 @@ namespace WildLens.EditorTools
                 MeshPart("Trunk", log.transform, _cylinder, Pick(_bark), Vector3.zero, new Vector3(0.4f, 2.2f, 0.4f), Quaternion.Euler(0f, 0f, 90f));
             }
             log.name = "Sunken Log";
-            log.transform.position = new Vector3(lp.x, level - 0.12f, lp.z);
-            log.transform.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, ldir)) * Quaternion.Euler(0f, 90f, 7f);
+            // 1.10: the log reaches IN FROM THE BANK, so its long axis lies along the radial direction (one end on the bank, one in the water). The
+            // old rotation put the fallback trunk's axis (local X) across the radius, tangent to the shore. Measured, not assumed: the log is set square to
+            // the world axes, its longest horizontal extent is found from the renderers' bounds (this works for the scanned log and the fallback trunk alike),
+            // then it is turned so that axis lies along ldir, tilted a few degrees with its bank end up, and shifted so the middle of the log is where it was.
+            Vector3 logAt = new Vector3(lp.x, level - 0.12f, lp.z);
+            log.transform.SetPositionAndRotation(logAt, Quaternion.identity);
+            float logLen = LongHorizontalAxis(log, out bool longIsX, out Vector3 logCentre);
+            Vector3 centreOffset = logCentre - logAt;
+            centreOffset.y = 0f; // sideways only: the pivot's height above the ground is the model's own
+            Quaternion yaw = Quaternion.LookRotation(ldir) * (longIsX ? Quaternion.Euler(0f, -90f, 0f) : Quaternion.identity);
+            Quaternion logRot = Quaternion.AngleAxis(-6f, Vector3.Cross(Vector3.up, ldir)) * yaw; // negative: the end toward the bank (+ldir) rises
+            log.transform.rotation = logRot;
+            log.transform.position = logAt - logRot * centreOffset;
             Mist(group, new Vector3(s.centre.x, level + 0.5f, s.centre.z), new Vector3(maxR * 2f + 4f, 1.2f, maxR * 2f + 4f), 0.9f);
 
             // Wildlife, as at Cattail Pond: two shallows hotspots on the shore (just outside the waterline, on the two gentlest
@@ -278,8 +306,12 @@ namespace WildLens.EditorTools
             Residence(group, "Hidden pond", Shore(gentle1, 7f), 5f, "great_blue_heron", "red_winged_blackbird", "raccoon");
             // 1.10: a pair of mallards on dry bank at the gentle shore (a metre or two from the waterline), and a painted turtle on the bank at the
             // Sunken Log's shore end (the log reaches in from the bank along ldir). No random draws: both come from the pond's plan.
-            Residence(group, "Hidden pond mallards", Shore(gentle1, 2.2f), 1.2f, "mallard");
-            Residence(group, "Sunken Log", TerrainUtil.Ground(s.centre + ldir * (HiddenPondRadius(s, s.centre + ldir * s.radius) + 0.5f) + Vector3.Cross(Vector3.up, ldir) * 0.5f), 0.4f, "painted_turtle");
+            // Both on DRY ground found by stepping outward from the pond's centre (DryBank): the real waterline wanders about a metre from the circle used here.
+            float rLog = HiddenPondRadius(s, s.centre + ldir * s.radius);
+            Residence(group, "Hidden pond mallards", DryBank(s.centre, s.centre + gentle1 * (HiddenPondRadius(s, s.centre + gentle1 * s.radius) + 2.2f), level), 1.2f, "mallard");
+            // The turtle sits at the log's bank end (the log is centred 1.2 m inside the waterline and logLen long), at least half a metre beyond the waterline.
+            float turtleR = Mathf.Min(rLog + 3f, Mathf.Max(rLog + 0.5f, rLog - 1.2f + logLen * 0.5f - 0.3f));
+            Residence(group, "Sunken Log", DryBank(s.centre, s.centre + ldir * turtleR + Vector3.Cross(Vector3.up, ldir) * 0.5f, level), 0.4f, "painted_turtle");
             Vector3 bank = TerrainUtil.Ground(s.centre + ldir * (maxR + 4f));
             AddViewpoint(group, "Hidden Pond", bank + Vector3.up * 1.4f, new Vector3(s.centre.x, level + 0.5f, s.centre.z) - ldir * s.radius * 0.5f);
             Discovery(hidden, s.centre, "Hidden Pond", "Still water in a hollow of the woods, far from any path. A heron fishes it; blackbirds call from the reeds.", s.radius + 8f);
@@ -373,6 +405,7 @@ namespace WildLens.EditorTools
 
             // The same bedrock showing on the hillside either side: scanned faces, set into the slope like the outcrops.
             var outcropSpots = new List<Vector3>();
+            var outcropRadii = new List<float>(); // 1.10: the placed outcrop's own radius (its EnvironmentFeature, scaled as placed), parallel to outcropSpots
             for (int i = 0; i < 2 && _artOutcrops.Count > 0; i++)
             {
                 float sgn = i == 0 ? -1f : 1f;
@@ -389,6 +422,7 @@ namespace WildLens.EditorTools
                 face.name = "Shelter Outcrop";
                 MakeStatic(face);
                 outcropSpots.Add(q);
+                outcropRadii.Add(ef != null ? ef.radius : 0.8f); // (ef.radius was scaled by k just above)
             }
 
             // A hint of long-ago use, and nothing more: a ring of stones round a patch of old charcoal.
@@ -437,8 +471,11 @@ namespace WildLens.EditorTools
             // always on walkable ground OUTSIDE the crag and the alcove (the rain shelter), on a gentle slope. One snake to a residence, no random draws.
             float sunSide = r.z <= 0f ? 1f : -1f;
             var spots = new List<Vector3>();
-            outcropSpots.Sort((a, b) => Vector3.Dot(b - p, r * sunSide).CompareTo(Vector3.Dot(a - p, r * sunSide)));
-            foreach (var o in outcropSpots) spots.Add(TerrainUtil.Ground(o + f * 1.3f));
+            // Sunniest outcrop first. The snake sits in front of the rock, its outcrop's radius plus 0.8 m out (a fixed 1.3 m could land inside a big face).
+            var byWarmth = new List<int>();
+            for (int i = 0; i < outcropSpots.Count; i++) byWarmth.Add(i);
+            byWarmth.Sort((x, y) => Vector3.Dot(outcropSpots[y] - p, r * sunSide).CompareTo(Vector3.Dot(outcropSpots[x] - p, r * sunSide)));
+            foreach (int oi in byWarmth) spots.Add(TerrainUtil.Ground(outcropSpots[oi] + f * (outcropRadii[oi] + 0.8f)));
             spots.Add(TerrainUtil.Ground(p + r * sunSide * (ShelterPlan.HalfWidth + 1.1f) + f * 0.8f));
             spots.Add(TerrainUtil.Ground(p - r * sunSide * (ShelterPlan.HalfWidth + 1.1f) + f * 0.8f));
             var snakes = new List<Vector3>();

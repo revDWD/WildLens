@@ -738,8 +738,11 @@ namespace WildLens.EditorTools
             {
                 Vector3 p = TerrainUtil.Ground(pos + Quaternion.Euler(0f, (i == 0 ? -1f : 1f) * R(75f, 105f), 0f) * f * R(11f, 17f));
                 if (InKeepOut(p) || PathDistance(p) < 5f || !IsFree(p, 5f)) continue;
-                PlaceOutcrop(group, p, R(0.6f, 0.85f));
-                _ridgeOutcropSpots.Add(TerrainUtil.Ground(p + TerrainUtil.Flat(pos - p).normalized * 1.6f)); // 1.10: kept for the garter snake's fallback (no draw)
+                var outcrop = PlaceOutcrop(group, p, R(0.6f, 0.85f));
+                // 1.10: kept for the garter snake's fallback (no draw): up the slope from the rock, clear of it by the outcrop's own radius plus 0.8 m.
+                var outcropFeature = outcrop != null ? outcrop.GetComponent<EnvironmentFeature>() : null;
+                float outcropRadius = outcropFeature != null ? outcropFeature.radius : 0.8f;
+                _ridgeOutcropSpots.Add(TerrainUtil.Ground(p + TerrainUtil.Flat(pos - p).normalized * (outcropRadius + 0.8f)));
             }
             var wind = new GameObject("Ridge Wind");
             wind.transform.SetParent(group, false);
@@ -863,7 +866,28 @@ namespace WildLens.EditorTools
             AddKeepOut(canoePos, 2.6f);
             Mist(group, new Vector3(s.centre.x, level + 0.6f, s.centre.z), new Vector3(maxR * 2f + 6f, 1.4f, maxR * 2f + 6f), 1f);
             AddKeepOut(shore, 4f);
-            BuildPondBank(group, s, f, canoePos);
+            BuildPondBank(group, s, f, canoePos, level);
+        }
+
+        /// <summary>
+        /// 1.10: the first DRY spot on the bearing from <paramref name="centre"/> through <paramref name="nominal"/>, starting at the nominal point and
+        /// stepping outward in 0.25 m steps (up to 3 m) until the ground is at least 0.12 m above the water. A pond's real waterline wanders about a
+        /// metre from the circle the builders used (the heightmap's cells are 1.76 m), so a spot chosen "1 m beyond the shore" can be in the water.
+        /// No random draws. If the whole 3 m is wet the last point is returned (the spawner's own checks then keep an animal out of the water).
+        /// </summary>
+        private static Vector3 DryBank(Vector3 centre, Vector3 nominal, float waterLevel)
+        {
+            Vector3 d = TerrainUtil.Flat(nominal - centre);
+            float r0 = d.magnitude;
+            if (r0 < 0.01f) return TerrainUtil.Ground(nominal);
+            Vector3 dir = d / r0;
+            Vector3 p = TerrainUtil.Ground(centre + dir * r0);
+            for (int k = 0; k <= 12; k++)
+            {
+                p = TerrainUtil.Ground(centre + dir * (r0 + k * 0.25f));
+                if (p.y >= waterLevel + 0.12f) return p;
+            }
+            return p;
         }
 
         /// <summary>
@@ -874,7 +898,7 @@ namespace WildLens.EditorTools
         /// The sun runs east to west through the south (-Z, DayCycle.SunPosition), so the sunniest bank is the north shore (+Z): it faces the sun and has
         /// no trees between it and the midday sky. The log is built in WORLD space (the group stands at the pond's centre), like the lily pads since 1.9.
         /// </summary>
-        private void BuildPondBank(Transform group, Site s, Vector3 f, Vector3 canoePos)
+        private void BuildPondBank(Transform group, Site s, Vector3 f, Vector3 canoePos, float level)
         {
             // The gentlest bank, leaning north, clear of the jetty's open water and the canoe.
             Vector3 logDir = Vector3.zero;
@@ -890,36 +914,51 @@ namespace WildLens.EditorTools
                 float score = TerrainUtil.SlopeDegrees(bank) * 0.4f + (1f - dir.z) * 6f;
                 if (score < best) { best = score; logDir = dir; }
             }
-            if (logDir == Vector3.zero) return;
 
-            float rl = PondRadius(s, s.centre + logDir * s.water);
-            Vector3 tangent = Vector3.Cross(Vector3.up, logDir);
-            // The trunk reaches in from the bank: its inland end lies on the shore, its water end on the shallow bed; both ends are on the ground.
-            float rad = 0.13f;
-            Vector3 inland = s.centre + logDir * (rl + 1f), wet = s.centre + logDir * (rl - 0.9f);
-            inland.y = TerrainUtil.SampleHeight(inland) + rad * 0.7f;
-            wet.y = TerrainUtil.SampleHeight(wet) + rad * 0.7f;
-            var log = new GameObject("Basking Log"); // not "Fallen Log"/"Mossy Log": small life and the grounding pass leave it alone
-            log.transform.SetParent(group, false);
-            log.transform.SetPositionAndRotation((inland + wet) * 0.5f, Quaternion.LookRotation((wet - inland).normalized));
-            float len = Vector3.Distance(inland, wet);
-            Material bark = _bark != null && _bark.Length > 0 ? _bark[0] : GeneratedAssets.Material("WoodDark", new Color(0.33f, 0.24f, 0.16f));
-            MeshPart("Trunk", log.transform, _cylinder, bark, Vector3.zero, new Vector3(rad * 2f, len * 0.5f, rad * 2f), Quaternion.Euler(90f, 0f, 0f));
-            var col = log.AddComponent<CapsuleCollider>();
-            col.direction = 2; col.height = len; col.radius = rad;
-            MakeStatic(log); // (no keep-out: it would change what later passes accept, and the pond is cleared round it anyway)
-
-            // Two painted turtles on the bank beside the log's shore end (the Home of their rhythm is exactly here).
-            Residence(group, "Basking Log", TerrainUtil.Ground(s.centre + logDir * (rl + 0.6f) + tangent * 0.9f), 0.4f, "painted_turtle");
-            Residence(group, "Basking Log", TerrainUtil.Ground(s.centre + logDir * (rl + 0.7f) - tangent * 0.9f), 0.4f, "painted_turtle");
-
-            // Mallards on dry bank by the reeds, a stretch round from the log and away from the jetty.
-            foreach (float sign in new[] { 1f, -1f })
+            if (logDir != Vector3.zero)
             {
-                Vector3 dir = Quaternion.Euler(0f, 70f * sign, 0f) * logDir;
+                float rl = PondRadius(s, s.centre + logDir * s.water);
+                Vector3 tangent = Vector3.Cross(Vector3.up, logDir);
+                // The trunk reaches in from the bank: its inland end lies on DRY ground (found by stepping outward, see DryBank), its water end on the
+                // shallow bed, which may be under the water: that is the point of a half-sunk basking log.
+                float rad = 0.13f;
+                Vector3 inland = DryBank(s.centre, s.centre + logDir * (rl + 1f), level), wet = s.centre + logDir * (rl - 0.9f);
+                inland.y = TerrainUtil.SampleHeight(inland) + rad * 0.7f;
+                wet.y = TerrainUtil.SampleHeight(wet) + rad * 0.7f;
+                var log = new GameObject("Basking Log"); // not "Fallen Log"/"Mossy Log": small life and the grounding pass leave it alone
+                log.transform.SetParent(group, false);
+                log.transform.SetPositionAndRotation((inland + wet) * 0.5f, Quaternion.LookRotation((wet - inland).normalized));
+                float len = Vector3.Distance(inland, wet);
+                Material bark = _bark != null && _bark.Length > 0 ? _bark[0] : GeneratedAssets.Material("WoodDark", new Color(0.33f, 0.24f, 0.16f));
+                MeshPart("Trunk", log.transform, _cylinder, bark, Vector3.zero, new Vector3(rad * 2f, len * 0.5f, rad * 2f), Quaternion.Euler(90f, 0f, 0f));
+                var col = log.AddComponent<CapsuleCollider>();
+                col.direction = 2; col.height = len; col.radius = rad;
+                MakeStatic(log); // (no keep-out: it would change what later passes accept, and the pond is cleared round it anyway)
+
+                // Two painted turtles on dry bank beside the log's shore end (the Home of their rhythm is exactly here).
+                Residence(group, "Basking Log", DryBank(s.centre, s.centre + logDir * (rl + 0.6f) + tangent * 0.9f, level), 0.4f, "painted_turtle");
+                Residence(group, "Basking Log", DryBank(s.centre, s.centre + logDir * (rl + 0.7f) - tangent * 0.9f, level), 0.4f, "painted_turtle");
+            }
+
+            // Mallards on dry bank by the reeds, a stretch round from the log and away from the jetty. Their own bank search (they live here
+            // with or without the log): first the two banks 70 degrees either side of the log, then a scan round the pond from the north.
+            var bearings = new List<Vector3>();
+            if (logDir != Vector3.zero)
+            {
+                bearings.Add(Quaternion.Euler(0f, 70f, 0f) * logDir);
+                bearings.Add(Quaternion.Euler(0f, -70f, 0f) * logDir);
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                float a = Mathf.PI * 0.5f + ((k + 1) / 2) * (Mathf.PI / 6f) * (k % 2 == 0 ? 1f : -1f);
+                bearings.Add(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)));
+            }
+            foreach (var dir in bearings)
+            {
                 if (Vector3.Dot(dir, -f) > 0.7f) continue;
+                if (logDir != Vector3.zero && Vector3.Dot(dir, logDir) > 0.8f) continue; // not on the turtles' log
                 float r = PondRadius(s, s.centre + dir * s.water);
-                Vector3 spot = TerrainUtil.Ground(s.centre + dir * (r + 1.8f));
+                Vector3 spot = DryBank(s.centre, s.centre + dir * (r + 1.8f), level);
                 if (TerrainUtil.SlopeDegrees(spot) > 15f || InKeepOut(spot)) continue;
                 Residence(group, "Pond mallards", spot, 1.5f, "mallard");
                 break;

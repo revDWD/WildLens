@@ -30,8 +30,17 @@ namespace WildLens.Wildlife
         /// <summary>...and the sun is out.</summary>
         public bool sun;
 
-        /// <summary>Equal keys need no new home or bias.</summary>
-        public int Key => (int)place | (period << 4) | (raining ? 1 << 8 : 0) | (activeAfterRain ? 1 << 9 : 0) | (sun ? 1 << 10 : 0);
+        /// <summary>
+        /// 1.10, basking animals (turtle, garter snake): not there to be seen right now (under the water, under the rock). Never true for a species
+        /// without <see cref="WeatherHabits.awayUnlessFair"/>; a function of the hour and the weather only.
+        /// </summary>
+        public bool away;
+
+        /// <summary>
+        /// Equal keys need no new home or bias. Bit layout: 0-3 place, 4-6 period, 7 free, 8 raining, 9 active after rain, 10 sun, 11 away.
+        /// (Bit 11 is zero for every species without the away habit, so their keys are the same numbers as before 1.10.)
+        /// </summary>
+        public int Key => (int)place | (period << 4) | (raining ? 1 << 8 : 0) | (activeAfterRain ? 1 << 9 : 0) | (sun ? 1 << 10 : 0) | (away ? 1 << 11 : 0);
     }
 
     /// <summary>
@@ -99,6 +108,9 @@ namespace WildLens.Wildlife
 
             // Never at night (the same test as the after-rain places above); the sun matters only to species that use the bias.
             bool lively = has && habits.activeAfterRain && !w.raining && period != 0 && w.hoursSinceRain <= habits.AfterRainWindow();
+            // 1.10: a basking animal is out only in a fair-weather-only period (by the real clock, not the overcast-early one), in fair weather
+            // (WeatherCycle.IsFair: not raining, not overcast, more than an hour since rain: the same "fair" as the hawk's), and from its hour.
+            bool away = has && habits.awayUnlessFair && !(habits.IsFairOnly(period) && w.fair && w.hour >= habits.fairFromHour);
             return new HabitDecision
             {
                 place = place,
@@ -106,6 +118,7 @@ namespace WildLens.Wildlife
                 raining = w.raining,
                 activeAfterRain = lively,
                 sun = lively && w.sunAfterRain,
+                away = away,
             };
         }
 

@@ -35,6 +35,25 @@ namespace WildLens.Wildlife
         /// </summary>
         public Func<AnimalActivity, float> ActivityBias { get; set; }
 
+        /// <summary>
+        /// 1.10: true while the animal is not there to be seen (a turtle under the water, a snake under its rock; <see cref="AnimalRetreat"/>).
+        /// While away its brain does not tick (nothing moves, no timer runs), so it comes back exactly where it is told to, with nothing stale.
+        /// Set only by AnimalRetreat; false for every other animal, always.
+        /// </summary>
+        public bool Away { get; private set; }
+
+        /// <summary>Called by <see cref="AnimalRetreat"/> only. Stops (or resumes) the brain and settles it into a resting state.</summary>
+        public void SetAway(bool away)
+        {
+            if (Away == away) return;
+            Away = away;
+            Velocity = Vector3.zero;
+            OnAwayChanged(away);
+        }
+
+        /// <summary>Hook for a brain to drop whatever it was doing (a target, a flee, a glance) when it goes away or comes back.</summary>
+        protected virtual void OnAwayChanged(bool away) { }
+
         /// <summary>Move the animal's home range (it walks or flies there on its own, at its own pace).</summary>
         public virtual void SetHome(Vector3 home) => HomePosition = home;
 
@@ -87,7 +106,7 @@ namespace WildLens.Wildlife
 
         protected virtual void Update()
         {
-            if (Species == null) return;
+            if (Species == null || Away) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             Tick(dt);

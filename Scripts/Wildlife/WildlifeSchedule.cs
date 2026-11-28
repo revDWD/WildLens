@@ -41,6 +41,10 @@ namespace WildLens.Wildlife
             public int appliedKey = int.MinValue;
             public int appliedPeriod = -1;
             public int pendingKey = int.MinValue;
+            /// <summary>1.10: the "away" the animal was last given (for the basking species; false for everyone else, always).</summary>
+            public bool appliedAway;
+            public AnimalRetreat retreat;
+            public bool retreatLooked;
             /// <summary>Clock-neutral seconds still to wait before a pending weather move applies (counts down faster while the game clock is accelerated).</summary>
             public float remaining;
             public bool hasHome;
@@ -96,9 +100,14 @@ namespace WildLens.Wildlife
             var weather = Snapshot(clock);
             int period = (int)clock.Period;
             var spawned = _spawner.Spawned;
+            // The per-animal salt (home jitter and stagger delay) counts the animals that existed before 1.10 exactly as their index in the list always
+            // did (empty slots included), and numbers the 1.10 residents (WildlifeSpawner.IsLateStream) on a separate count, so interleaving a duck or a
+            // turtle into the list moves no older animal's jitter or timing.
+            int stable = 0, late = 0;
             for (int i = 0; i < spawned.Count; i++)
             {
                 var a = spawned[i];
+                int salt = a != null && a.Species != null && WildlifeSpawner.IsLateStream(a.Species.speciesId) ? 100000 + late++ : stable++;
                 if (a == null || a.Species == null) continue;
                 if (!_states.TryGetValue(a, out var st)) _states[a] = st = new AnimalState();
                 var species = a.Species;
@@ -108,23 +117,26 @@ namespace WildLens.Wildlife
 
                 // The first placement and a change of day period are immediate (as before 1.9). A change of weather alone is
                 // answered after a stable delay that differs per group and, a little, per animal.
-                bool immediate = st.appliedKey == int.MinValue || st.appliedPeriod != period;
+                // A basking animal that goes away or comes out goes through the stagger even when the period changed with it (three turtles
+                // must not all appear in one frame); for every other animal d.away is always false, so nothing changes for them.
+                bool immediate = st.appliedKey == int.MinValue || (st.appliedPeriod != period && d.away == st.appliedAway);
                 if (!immediate)
                 {
-                    if (st.pendingKey == int.MinValue) st.remaining = Delay(a, i);
+                    if (st.pendingKey == int.MinValue) st.remaining = Delay(a, salt);
                     else
                     {
                         st.remaining -= elapsed;
                         // The wanted state changed while a move waits: keep the earlier due time, so a move is applied, never endlessly re-armed.
-                        if (st.pendingKey != key) st.remaining = Mathf.Min(st.remaining, Delay(a, i));
+                        if (st.pendingKey != key) st.remaining = Mathf.Min(st.remaining, Delay(a, salt));
                     }
                     st.pendingKey = key;
                     if (st.remaining > 0f) continue;
                 }
                 st.appliedKey = key;
                 st.appliedPeriod = period;
+                st.appliedAway = d.away;
                 st.pendingKey = int.MinValue;
-                Apply(a, d, st, i);
+                Apply(a, d, st, salt);
             }
         }
 
@@ -139,7 +151,7 @@ namespace WildLens.Wildlife
             foreach (var kv in live) _states[kv.Key] = kv.Value;
         }
 
-        /// <summary>A stable delay in seconds: the group's share (territory and species) plus a little of each animal's own (its index in the spawner's list).</summary>
+        /// <summary>A stable delay in seconds: the group's share (territory and species) plus a little of each animal's own (its salt: see <see cref="Update"/>).</summary>
         private float Delay(AnimalAgent a, int salt)
         {
             Vector3 o = a.OriginHome;
@@ -151,6 +163,10 @@ namespace WildLens.Wildlife
 
         private void Apply(AnimalAgent a, HabitDecision d, AnimalState st, int salt)
         {
+            // 1.10: out or away, before anything that can return early ("same place, nothing to do" is true for a turtle that simply goes under).
+            if (!st.retreatLooked) { st.retreatLooked = true; st.retreat = a.GetComponent<AnimalRetreat>(); }
+            if (st.retreat != null) st.retreat.Request(d.away);
+
             string id = a.Species.speciesId;
             a.ActivityBias = act => WeatherHabitRules.Bias(id, d, act);
             Vector3 origin = a.OriginHome;

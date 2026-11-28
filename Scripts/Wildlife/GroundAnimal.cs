@@ -43,6 +43,8 @@ namespace WildLens.Wildlife
 
         // Awareness reactions
         private float _nextGlance;
+        private const float CorneredSuspicion = 0.2f; // below the Aware threshold (0.25)
+        private bool _cornered; // 1.10: a bank dweller stopped by the water while fleeing; its flee ends with less suspicion left
 
         // Climbing
         private FeaturePoint _tree;
@@ -91,6 +93,25 @@ namespace WildLens.Wildlife
             }
 
             Locomote(dt);
+        }
+
+        /// <summary>1.10: going away or coming back (<see cref="AnimalRetreat"/>): drop every target and reaction and settle into rest, nothing stale.</summary>
+        protected override void OnAwayChanged(bool away)
+        {
+            _cornered = false;
+            _hasTarget = false;
+            _desiredSpeed = 0f;
+            _speed = 0f;
+            _headingVelocity = 0f;
+            _faceTarget = null;
+            AttentionPoint = null;
+            if (Species == null) return;
+            // A resting state, for a basking animal's first and last moments: a short settle, then it carries on as usual.
+            _mode = Mode.Behaving;
+            _modeTimer = Range(8f, 20f);
+            _grazeStepTimer = Range(2f, 5f);
+            _grazeStepRemaining = 0f;
+            SetActivity(AnimalActivity.Resting);
         }
 
         // ------------------------------------------------------------------ awareness reactions
@@ -230,6 +251,7 @@ namespace WildLens.Wildlife
                 if (IsWalkable(c)) { target = c; break; }
             }
 
+            _cornered = false;
             _mode = Mode.Fleeing;
             _modeTimer = 10f;
             _target = target;
@@ -290,8 +312,23 @@ namespace WildLens.Wildlife
 
         private void TickFleeing()
         {
-            if (!ArrivedOrTimedOut()) return;
-            if (Awareness != null) Awareness.EndFlee();
+            if (_cornered)
+            {
+                // Held at the water's edge: shown as standing and looking (not Fleeing at a run), until the flee timer ends
+                // (or the awareness flee times out first).
+                if (Activity == AnimalActivity.Fleeing) SetActivity(AnimalActivity.LookingAround);
+                if (_modeTimer > 0f && (Awareness == null || Awareness.State == AwarenessState.Fleeing)) return;
+            }
+            else if (!ArrivedOrTimedOut()) return;
+            bool cornered = _cornered;
+            _cornered = false;
+            if (Awareness != null)
+            {
+                // Cornered by the water, it did not run to safety: it settles with little suspicion, so a player who now stands still is not
+                // re-fled at once ("standing still always lets an animal settle"). Every other flee ends exactly as before.
+                if (cornered) Awareness.EndFlee(CorneredSuspicion);
+                else Awareness.EndFlee();
+            }
             // After bolting, animals typically stop and look back: a second chance for a photo.
             StartBehavior(new BehaviorOption(AnimalActivity.LookingAround, 1f, 4f, 8f));
             if (Awareness != null && Awareness.State != AwarenessState.Calm) AttentionPoint = Awareness.ThreatPosition;
@@ -464,7 +501,14 @@ namespace WildLens.Wildlife
                 next = new Vector3(pos.x, TerrainUtil.SampleHeight(pos), pos.z);
                 _speed *= 0.5f;
                 if (_mode == Mode.Moving) _target = PickWanderTarget();
-                else if (_mode == Mode.Fleeing && wet) _target = next; // it has run as far as the bank allows: stop and look back
+                else if (_mode == Mode.Fleeing && wet)
+                {
+                    // It has run as far as the bank allows. Stand still here for the rest of the flee timer (it shows idle, not running on the spot)
+                    // instead of "arriving" at once, which ended the flee and let awareness re-flee it every few frames while the player stayed near.
+                    _hasTarget = false;
+                    _desiredSpeed = 0f;
+                    _cornered = true;
+                }
             }
 
             Velocity = (next - pos) / dt;

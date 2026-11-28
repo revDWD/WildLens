@@ -344,6 +344,7 @@ namespace WildLens.Sound
             {
                 var a = list[i];
                 if (a == null || a.Species == null) continue;
+                if (a.Away) { ClearAnswer(a); continue; } // 1.10: not there to be heard (a turtle under the water): no call, and no queued answer
                 Vector3 pos = a.transform.position;
                 float d2 = (pos - lp).sqrMagnitude;
                 if (d2 > 125f * 125f) { ClearAnswer(a); continue; } // no voice reaches farther: skip before anything else
@@ -420,7 +421,7 @@ namespace WildLens.Sound
             for (int i = 0; i < list.Count; i++)
             {
                 var o = list[i];
-                if (o == null || o == caller || o.Species == null || o.Species.speciesId != id) continue;
+                if (o == null || o == caller || o.Away || o.Species == null || o.Species.speciesId != id) continue; // an away neighbour neither answers nor is inhibited
                 float d2 = (o.transform.position - pos).sqrMagnitude;
                 if (d2 > best && d2 > VoiceRules.InhibitRadius * VoiceRules.InhibitRadius) continue;
                 var os = Get(o);

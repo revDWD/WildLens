@@ -73,6 +73,11 @@ namespace WildLens.EditorTools
         {
             { "american_black_bear", new[] { "polar=", "panda=", "teddy=", "koala=" } },
             { "painted_turtle", new[] { "sea=", "marine=", "ninja=", "leatherback" } }, // a sea turtle's flippers are not a pond turtle's legs
+            // 1.10: things named after a new species that are not the animal. These were global NeverAnimals words, which would also have ruled out a real
+            // "Deer_Skin" or a "Skins" folder of animals in some other pack; here they apply to these four species only. ("toy" is global already.)
+            { "mallard", new[] { "rubber=", "plush=" } },                     // "Rubber_Duck", "Plush_Duck"
+            { "striped_skunk", new[] { "plush=", "cabbage=" } },              // "Plush_Skunk", "Skunk_Cabbage"
+            { "common_garter_snake", new[] { "plush=", "plant=", "skin=" } }, // "Snake_Plant", "Snake_Skin"
         };
 
         /// <summary>
@@ -133,7 +138,7 @@ namespace WildLens.EditorTools
         /// Animals that are future species of their own: never used as a stand-in, not even through a generic folder name
         /// ("Birds/Woodpecker" must not become the cardinal).
         /// </summary>
-        public static readonly string[] Reserved = { "woodpecker", "hummingbird", "goose", "swan" }; // 1.10: the duck is the mallard's now
+        public static readonly string[] Reserved = { "woodpecker", "hummingbird", "duck", "mallard", "goose", "swan" }; // 1.10: the duck is the mallard's, and only the mallard's (see Match)
 
         /// <summary>
         /// A model whose own name has one of these words is not an animal here (a beetle is not a stag, a skull is not a deer, a
@@ -145,8 +150,6 @@ namespace WildLens.EditorTools
             "beetle", "moth", "bee", "spider", "bug", "ant", "butterfly", "dragonfly", "damselfly", "firefly", "horsefly", "mantis",
             "snail", "fish", "net", "statue", "toy", "hat", "mask", "costume", "skeleton", "bone", "bones", "skull", "meat", "trophy",
             "rug", "pelt",
-            // 1.10: things named after the new species that are not the animal ("Rubber_Duck", "Snake_Plant", "Snake_Skin", "Skunk_Cabbage").
-            "rubber", "plush", "plant", "skin", "cabbage",
             // Rigs, spawners and demo scenes that sit next to a pack's animals ("_livingBirdsController" is not a bird).
             "controller", "manager", "spawner", "system", "demo",
         };
@@ -195,7 +198,9 @@ namespace WildLens.EditorTools
             rank = int.MaxValue;
             if (!Names.TryGetValue(speciesId, out var n)) return MatchKind.None;
             var words = Words(name);
-            if (Has(words, Reserved)) return MatchKind.None;
+            // A reserved animal is nobody's stand-in. The one exception is the species that owns the word: "Duck" is reserved, and is the mallard's own exact
+            // keyword, so it matches the mallard (and a "Birds/Duck" model can never be a cardinal). Nothing else changes: no other species lists a reserved word.
+            if (ReservedHit(words, n.exact)) return MatchKind.None;
             foreach (var w in words)
                 foreach (var bad in NeverAnimals)
                     if (w == bad || w == bad + "s") return MatchKind.None;
@@ -205,6 +210,17 @@ namespace WildLens.EditorTools
             i = HasIndex(words, n.standIn);
             if (i >= 0) { rank = i; return MatchKind.StandIn; }
             return MatchKind.None;
+        }
+
+        /// <summary>Whether a name has a <see cref="Reserved"/> word that is not one of the species' own exact keywords.</summary>
+        internal static bool ReservedHit(List<string> words, string[] ownExact)
+        {
+            foreach (var reserved in Reserved)
+            {
+                if (System.Array.IndexOf(ownExact, reserved) >= 0) continue;
+                foreach (var w in words) if (KeyHit(reserved, w)) return true;
+            }
+            return false;
         }
 
         /// <summary>
