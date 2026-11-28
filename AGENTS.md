@@ -8,7 +8,7 @@ documents. If you read nothing else, read §1, §5, §14 and §15.
 
 ## 1. Project Overview
 
-**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.12.0). You walk or
+**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.12.1). You walk or
 ride a small trail bike around a generated reserve (meadow loop, ridge overlook, Cattail Pond, old-growth grove,
 meadow blind, Willow Creek with its ford and falls, Reserve Road, footpaths, hidden places), notice animals,
 approach without spooking them, and photograph them with a telephoto or, since 1.5, a macro lens (small life from your packs since 1.7, generated small life since 1.9). The day turns, the
@@ -409,6 +409,8 @@ Each of these has cost at least one milestone. Details and stories in [History.m
 - **APIs that newer Unity turns into errors (1.10.0):** one obsolete member broke the whole package on Unity 6000.6, and the
   compile check could not see it. Avoid instance-ID APIs, use reflection for version-dependent members, and when an update "does
   nothing", ask the user for the Console's red lines first.
+- **Default text materials ignore depth** (1.12.1): `TextMesh` with the font's own material is drawn over everything, so sign
+  lettering showed through boards. Sign text uses `SignKit.TextMaterial` ("WildLens/Sign Text"); never assign `font.material`.
 - **Committing store assets** (free ones included), secrets or generated `Assets/` content.
 
 ## 15. Recommended Reading Order For New Agents

@@ -7,7 +7,7 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.12.0";
+        public const string Package = "1.12.1";
         public const string ReleaseName = "Small Company";
         public const string ReleaseDate = "November 2026";
 
@@ -39,8 +39,9 @@ namespace WildLens.Core
         /// animators that ignore pack animation events (1.10).
         /// 23: the Basking Log and dry-bank residences at Cattail Pond, the Hidden Pond's duck and turtle and its Sunken Log lying in from the
         /// 24: four more small-life subjects (carpenter ant, cabbageworm, wolf spider, and a fourteen-spotted lady beetle when a pack supplies it) (1.12).
+        /// 25: sign lettering on a depth-tested material, so it no longer shows through boards (1.12.1).
         /// bank, snakes by the Rock Shelter (or the ridge's outcrops), the skunk's den at the Old Cabin Ruins (or the blind meadow's edge) (1.11).</summary>
-        public const int Environment = 24;
+        public const int Environment = 25;
 
         /// <summary>What a visitor can do. Shown on the trailhead board.</summary>
         public static readonly string[] Features =

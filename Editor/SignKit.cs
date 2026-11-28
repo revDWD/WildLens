@@ -65,6 +65,41 @@ namespace WildLens.EditorTools
         /// </summary>
         public static Vector3 Reader(Vector3 p) => new Vector3(-p.x, p.y, p.z);
 
+        /// <summary>
+        /// The material for sign lettering (1.12.1). Unity's default font material ignores depth, so lettering showed through the
+        /// board it is painted on (the Reserve Board's other faces could be read, mirrored, from behind). This one is depth-tested
+        /// ("WildLens/Sign Text", shipped in the package's Shaders folder) and uses the font's own texture. If the shader cannot be
+        /// found or is not supported, the font's default material is used, exactly as before.
+        /// </summary>
+        public static Material TextMaterial(Font font)
+        {
+            if (font == null) return null;
+            Material fallback = font.material;
+            try
+            {
+                var shader = Shader.Find("WildLens/Sign Text");
+                if (shader == null || !shader.isSupported || fallback == null || fallback.mainTexture == null) return fallback;
+                GeneratedAssets.EnsureFolders();
+                string path = GeneratedAssets.Folder + "/Mat_SignText.mat";
+                var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null)
+                {
+                    mat = new Material(shader) { name = "Mat_SignText" };
+                    UnityEditor.AssetDatabase.CreateAsset(mat, path);
+                }
+                if (mat.shader != shader) mat.shader = shader;
+                if (mat.mainTexture != fallback.mainTexture) mat.mainTexture = fallback.mainTexture;
+                mat.color = Color.white;
+                UnityEditor.EditorUtility.SetDirty(mat);
+                return mat;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[WildLens] Sign text material: " + e.Message + " (using the font's default material)");
+                return fallback;
+            }
+        }
+
         /// <summary>Lettering on the sign's front (+Z). <paramref name="readerPos"/> is in reader space (see <see cref="Reader"/>).</summary>
         public static TextMesh Label(Transform parent, Vector3 readerPos, string text, float charSize, Color colour,
             TextAnchor anchor = TextAnchor.MiddleCenter, bool bold = false)
@@ -85,8 +120,9 @@ namespace WildLens.EditorTools
             tm.lineSpacing = 0.95f;
             tm.color = colour;
             var mr = go.GetComponent<MeshRenderer>();
-            if (tm.font != null) mr.sharedMaterial = tm.font.material;
+            if (tm.font != null) mr.sharedMaterial = TextMaterial(tm.font);
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<WildLens.Environment.SignTextFont>();
             return tm;
         }
 

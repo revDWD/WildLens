@@ -328,7 +328,8 @@ namespace WildLens.EditorTools
             tm.alignment = TextAlignment.Center;
             tm.color = colour;
             var mr = go.GetComponent<MeshRenderer>();
-            if (tm.font != null) mr.sharedMaterial = tm.font.material;
+            if (tm.font != null) mr.sharedMaterial = SignKit.TextMaterial(tm.font); // depth-tested lettering (1.12.1)
+            go.AddComponent<WildLens.Environment.SignTextFont>();
         }
     }
 }

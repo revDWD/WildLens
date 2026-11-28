@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.12.1] Signs you cannot read from behind
+From your screenshots: the **cardinal and blue jay now look right** (textured, no magenta), and **sign lettering could be read
+through the back of every sign**: the Reserve Board showed its other faces mirrored through the panel, and "LOOKOUT" through the
+back of its board. Not run in Unity.
+- **Cause:** Unity's default text material draws over everything, whatever stands in front of it.
+- **Fix:** sign lettering now uses WildLens's own text material ("WildLens/Sign Text", in the package's new `Shaders` folder),
+  which is hidden by anything in front of it. If that material cannot be used on a machine, signs fall back to the old one, so a
+  sign is never blank.
+**What to do:** Update the package, check the Console for red errors, then **Rebuild** (the signs are rebuilt).
+**What to look at:** the Reserve Board from each of its three sides and from close up; a trail sign from behind; a sign from far
+away (is the lettering still crisp, with no flicker against the board?). If any sign shows solid blocks or no lettering, send a
+screenshot.
+
 ## [1.12.0] Small Company
 Insects from your new packs, three new small subjects, and a rebuild rule that cannot be skipped. **None of 1.12 has run in
 Unity.** It compiles in five configurations; it did not get the usual independent review, to reach you quickly.
