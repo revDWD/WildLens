@@ -5,12 +5,17 @@ is weakest. Honest by rule. **Update this file at every release** (it replaces t
 [AGENTS.md](../AGENTS.md)). What to build next is in [Roadmap.md](Roadmap.md); per-system detail in
 [Systems.md](Systems.md); every release in [CHANGELOG.md](../CHANGELOG.md).
 
-**Version: 1.13.1 "Rooting Around"** (a fix release on top of 1.13.0). Scene format `WildLensVersion.Environment` 26.
-Thirty-three species, 24 with voices, 33 macro subjects.
+**Version: 1.14.0 "Small Wonders"** (an expansion release, unseen). Scene format `WildLensVersion.Environment` 28.
+Thirty-eight species, 27 with voices, 47 macro subjects, eight hidden places.
 
 ## 1. Newest evidence (28 November 2026)
 
-The director's screenshots and Asset Audit on **WildLens 1.13.0, Unity 6000.6.10f1, URP**.
+**No new evidence arrived with 1.14.** The newest is still the director's screenshots and Asset Audit on **WildLens 1.13.0,
+Unity 6000.6.10f1, URP**, below; nothing of 1.13.1 or 1.14 has been seen. What arrived instead was a request: the director
+called the wildlife pass "a major success" and asked for more biodiversity (insects, birds, amphibians, small wildlife),
+more reasons to use the macro lens, reserve polish and use of the imported packs, with an asset philosophy in order:
+**recognisable wildlife, biodiversity, animation quality, personality, realism** ("A recognizable owl is better than no
+owl"). 1.14 answers that request ahead of the tuning step; the tuning list is still open.
 
 **1.13.0 compiles and runs on Unity 6.** The director: "it is looking great though". Seen working: the keeper print
 card, the viewfinder with its grade word, the Reserve Road, stylised conifers mixed with other trees, the groundhog
@@ -53,6 +58,15 @@ From the 1.7 audit, the 1.8 playtest ("a major success"), the 1.9 screenshots in
 
 Each compiles in five configurations. Detail in [CHANGELOG.md](../CHANGELOG.md) and [Systems.md](Systems.md).
 
+- **1.14.0 "Small Wonders":** five species, all **tinted stand-ins** (eastern chipmunk on the gray squirrel's model,
+  turkey vulture on the shipped eagle, Baltimore oriole on the Living Birds robin, indigo bunting on its sparrow, eastern
+  box turtle on the shipped turtle), nine residences on a third late-stream set; **fourteen macro subjects** with
+  generated models (tiger beetle, grasshopper, American toad with a trill, spotted salamander, cicada, mourning cloak,
+  spring azure, green darner, trillium, goldenrod, artist's conk, fairy ring, cardinal flower, yellow garden spider);
+  **flower drifts** (up to three); **the Nurse Log**, an eighth hidden place; the **hanging footbridge** from the
+  director's BridgesPack on the spans that suit it (look only: the generated deck stays the walkable one) and the
+  **cog icon** on the pause card's Settings row; an audit section "Pack fittings (1.14)". All unseen, unheard. The
+  models were judged only from a contact sheet rendered outside Unity.
 - **1.13.1:** the size correction and the scene-wide material guard. Unseen.
 - **1.13.0:** two species: the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the bear; built, per the
   audit, but not yet seen in a screenshot) and the **common muskrat** (Cattail Pond and the Hidden Pond; silent; also a
@@ -75,14 +89,18 @@ Each compiles in five configurations. Detail in [CHANGELOG.md](../CHANGELOG.md) 
 
 1. **Sizes and magenta (1.13.0 bugs).** See section 1. Until the director confirms 1.13.1, treat both as open.
 2. **Placeholder bodies:** heron, raccoon, owl and sandpiper; the **groundhog** has only a tinted muskrat stand-in (when
-   the Quirky pack is present); the **turkey is still a tinted chicken** and the opossum a stand-in rat. The model search
+   the Quirky pack is present); the **turkey is still a tinted chicken** and the opossum a stand-in rat. **The five 1.14
+   species are tinted stand-ins too** (the oriole on a one-material robin has no black hood; the bunting may read dull;
+   the vulture is an eagle shape). The model search
    is finished: no free, redistributable model was found for the rest on the hosts the build machine can reach
    (poly.pizza asks for a browser check, kenney.nl refuses, Quaternius' downloads sit on Google Drive). It is a **browser
    job for the director**, and the upgrade rule swaps a better model in. See [WildlifeCampaign.md](WildlifeCampaign.md).
 3. **Voices are unheard by anyone** (spectrograms only; the boar's grunt is the newest). Ask for ears.
 4. **Unseen:** the boar and muskrat at their right size (facing, colour), the snake and skunk in a screenshot, the pause
    card at real screen sizes, the generated small life beyond the wildflowers, Willow Falls' curtain, the Rock Shelter's
-   crag and the cascade's ledges. **If anything is pink, read the audit's "animals as built" table and the Console's
+   crag and the cascade's ledges. From 1.14: whether feet meet the pack footbridge's measured plank surface; the Nurse
+   Log's generated moss and soil textures and its ends on the ground; the garden spider's 0.6 mm web strands (they may
+   shimmer beyond 2 m); the fairy ring's bare circle, which stays on dry days. **If anything is pink, read the audit's "animals as built" table and the Console's
    `materials:` and `Material guard` lines first.**
 5. **Three unidentified things from one wide screenshot (open):** a tan flat block on a rock by a viewing platform; a
    purple speck on distant rocks; trees that read as low-poly (the mixed-look decision now makes such trees acceptable).
@@ -94,8 +112,9 @@ Each compiles in five configurations. Detail in [CHANGELOG.md](../CHANGELOG.md) 
    stop it); no refraction or foam. A game night lasts about 11 real seconds, so night voices are heard at dusk.
 8. **The journal's Wildlife page lists unseen species as "???" rows,** which sits uneasily with "no checklists"
    ([Design.md](Design.md) section 4): a decision for the director, still open.
-9. **Untested at scale on low-end hardware** (about 200 small-life instances, 33 species, ten pooled voices).
-10. **The authors of 0.7 to 1.13 never ran Unity.** Everything visual was verified only through screenshots, sound only
+9. **Untested at scale on low-end hardware** (about 450 generated small-life instances since 1.14, the drifts adding
+   about 300,000 shadowless, static triangles; 38 species; ten pooled voices). Watch the frame rate.
+10. **The authors of 0.7 to 1.14 never ran Unity.** Everything visual was verified only through screenshots, sound only
     through spectrograms. Expect tuning.
 
 ## 5. Next steps
@@ -104,11 +123,17 @@ In order. The full plan is [Roadmap.md](Roadmap.md) (2.0 "True to Life").
 
 1. **Confirm the 1.13.1 fixes:** a groundhog and a muskrat beside something of known size; whether any magenta is left;
    the pasted `[WildLens] Material guard (scene)` line and any `size corrected` lines.
-2. **The 1.13.0 list still open:** the boar sounder, the Esc pause card and its settings page.
-3. **Fit `BridgeHanging` to the footbridges** (MaxiBrut BridgesPack): it has no colliders, so it needs them, and a deck
-   height check against the existing spans. Not started. See [DirectorsPacks.md](DirectorsPacks.md).
-4. **A cog icon on the Settings row** (Layer Lab's CogWheel; `PauseMenuView.SetIcon` is the hook). Not started.
-5. **Voices by ear.** Nobody has heard them.
-6. **The journal's "???" rows:** the director's decision.
-7. **Forst Conifers:** only its Built-in prefabs were seen and they are rejected under URP. It needs the pack's URP
+2. **See 1.14:** the Console lines `[WildLens] Wildlife models`, `Small life:`, `Reserve:`, `Footbridge:` and `Pause
+   icons:`, and the screenshot list in the 1.14.0 changelog entry (the five species, the drifts, the new subjects, the
+   Nurse Log, a creek footbridge side-on and ridden across, the Esc card).
+3. **The 1.13.0 list still open:** the boar sounder, the Esc pause card and its settings page.
+4. **The hanging footbridge** (MaxiBrut BridgesPack's `BridgeHanging`): **written in 1.14, unseen.** The generated deck
+   stays the walkable collider; the pack model is the look on spans that suit it. Confirm feet meet its planks and its
+   ends meet the banks. See [DirectorsPacks.md](DirectorsPacks.md).
+5. **The cog icon on the Settings row** (Layer Lab's CogWheel): **written in 1.14, unseen.**
+6. **1.15 "Seen and Heard"** (recommended, [Roadmap.md](Roadmap.md)): tune 1.13.1 and 1.14 from the director's
+   screenshots and ears; then a cicada buzz and other small-life sound; real models for the stand-ins.
+7. **Voices by ear.** Nobody has heard them.
+8. **The journal's "???" rows:** the director's decision.
+9. **Forst Conifers:** only its Built-in prefabs were seen and they are rejected under URP. It needs the pack's URP
    variant imported.

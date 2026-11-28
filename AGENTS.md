@@ -6,9 +6,9 @@ worth more than a line, it belongs in a linked document, not here.
 
 ## 1. What it is
 
-*Willow Creek Nature Reserve*: a quiet first-person wildlife photography game (**v1.13.1**, "Rooting Around"). You walk
+*Willow Creek Nature Reserve*: a quiet first-person wildlife photography game (**v1.14.0**, "Small Wonders"). You walk
 or ride a small trail bike around a generated reserve, notice animals, approach without spooking them, and photograph
-them with a telephoto or a macro lens. The day turns, the weather follows a forecast, and 33 species keep hours, answer
+them with a telephoto or a macro lens. The day turns, the weather follows a forecast, and 38 species keep hours, answer
 the weather and have voices. **The place is the product; photography is the reason to be there.**
 It is a Unity UPM package (`com.revdwd.wildlens`, Unity 2021.3+, Unity 6 and URP tested). An editor builder generates
 the whole reserve into a scene; nothing is hand-edited. → [Design.md](Documentation~/Design.md), [README.md](README.md)
@@ -52,19 +52,24 @@ and [Roadmap.md](Documentation~/Roadmap.md) ("Not to build").
 ## 4. Current state, in one paragraph
 
 **1.13.0 compiles and runs on Unity 6000.6.10f1 (URP)**; the director, 28 November 2026: "it is looking great though".
-Two bugs came with it: tree-sized groundhogs (the Quirky Muskrat stand-in) and magenta blobs in the grass that are not
-animals. **1.13.1 addresses both and is not yet confirmed** (sizes re-measured and corrected; a scene-wide material
-guard that names what it replaces). Still unseen or unheard: the boar, the pause card, most of 1.9 to 1.13, and every
-voice. Four species are placeholder bodies; the turkey is a tinted chicken. The authors have never run Unity.
+Its two bugs (tree-sized groundhogs, magenta blobs in the grass) are addressed by **1.13.1, not yet confirmed**. No newer
+evidence has arrived. At the director's request ("A recognizable owl is better than no owl") **1.14.0 is an expansion,
+ahead of the tuning step**: five species, all tinted stand-ins (chipmunk, turkey vulture, oriole, indigo bunting, box
+turtle), fourteen generated macro subjects (47 in all), flower drifts, the Nurse Log (an eighth hidden place), and the
+first pack fittings (the hanging footbridge as a look, the cog on the pause card). **All of 1.14 is unseen.** Still
+unseen or unheard: the boar, the pause card, most of 1.9 to 1.14, and every voice. Four species are placeholder bodies;
+the turkey is a tinted chicken. The authors have never run Unity.
 → [ProjectState.md](Documentation~/ProjectState.md)
 
 ## 5. What to do next
 
 1. Confirm the 1.13.1 fixes from the director's screenshots and the `[WildLens] Material guard (scene)` Console line.
-2. Tune 1.9 to 1.13 from screenshots and the director's ears. No new features until it looks and sounds right.
-3. Use the packs the audit finally showed: one hanging footbridge, a cog icon for the Settings row.
-4. Real models for the turkey and the placeholders (a browser job for the director).
-5. Then more relief, trees, night, and the journal's "???" rows (the director's decision).
+2. See 1.14: the screenshot list in its changelog entry, and the `Small life:`, `Reserve:`, `Footbridge:` and `Pause
+   icons:` Console lines (the footbridge and the cog are written, unseen).
+3. **1.15 "Seen and Heard"**: tune 1.13.1 and 1.14 (and 1.9 to 1.13) from screenshots and the director's ears; then the
+   cicada's buzz and other small-life sound. No new features until it looks and sounds right.
+4. Real models for the turkey, the placeholders and the 1.14 stand-ins (a browser job for the director).
+5. Then water life, more relief, trees, night, and the journal's "???" rows (the director's decision).
 
 → [Roadmap.md](Documentation~/Roadmap.md) (2.0 "True to Life"), [ProjectState.md](Documentation~/ProjectState.md) section 5
 
@@ -128,6 +133,8 @@ What the director can send, and what each tells you. Ask for these before theori
 | Console `[WildLens] Wildlife models…` | which model each species got, its materials, fur and LOD messages | [Systems.md](Documentation~/Systems.md) 1.10.0, 1.13.0 |
 | Console `[WildLens] Material guard…` | which materials could not be drawn and were replaced (scene-wide since 1.13.1) | [Systems.md](Documentation~/Systems.md) 1.11.1, 1.13.1 |
 | Console `[WildLens] Environment Kit…`, `Small life:`, `Reserve:` | what the kit picked and rejected; macro subjects placed; the ravine and hidden places built | [Systems.md](Documentation~/Systems.md) 1.9.0, 1.13.0 |
+| Console `[WildLens] Footbridge:` | whether the pack hanging bridge was found, its measurements, and how many footbridges wear it (or why not) | [Systems.md](Documentation~/Systems.md) 1.14.0 |
+| Console `[WildLens] Pause icons:` | which cog sprite the pause card's Settings row got, or why none | [Systems.md](Documentation~/Systems.md) 1.14.0 |
 | Console `[WildLens] Sign check:` (`SignCheck`) | lettering that overflows or misses its board, after every build | [Systems.md](Documentation~/Systems.md) 1.4.0 |
 | **F3** overlay, **F4** zoom self-test | cameras, field of view, input backend, scene build version, shelter; measured zoom | [Systems.md](Documentation~/Systems.md) 0.5.0, 1.10.0 |
 | Stale-scene notice | the scene was not rebuilt since the update | [Systems.md](Documentation~/Systems.md) 0.6.0 |
@@ -151,6 +158,9 @@ The full file map is in [Architecture.md](Documentation~/Architecture.md).
 | [Editor/WildLensSliceBuilder.cs](Editor/WildLensSliceBuilder.cs) | the builder pipeline, in order |
 | [Editor/ReserveBuilder.cs](Editor/ReserveBuilder.cs) | destinations, the creek, tracks, structures |
 | [Editor/GeographyBuilder.cs](Editor/GeographyBuilder.cs) | the late geography step (carve late and settle) |
+| [Editor/NurseLogBuilder.cs](Editor/NurseLogBuilder.cs) | the Nurse Log hidden place (1.14), planned and built after every older place |
+| [Editor/MacroBuilderSmallWonders.cs](Editor/MacroBuilderSmallWonders.cs) | the 1.14 macro subjects, flower drifts and the Nurse Log's small life |
+| [Editor/PackFittings.cs](Editor/PackFittings.cs) | the director's hanging footbridge and cog icon, measured and fitted at build time |
 | [Editor/SignKit.cs](Editor/SignKit.cs) | every sign, in reader space |
 | [Editor/AnimalPrefabFactory.cs](Editor/AnimalPrefabFactory.cs) | how animal models are built, sized and given materials (`FactoryVersion`, `RealSize`) |
 | [Editor/WildlifePackSetup.cs](Editor/WildlifePackSetup.cs) | which pack model becomes which species (the name table) |
@@ -158,7 +168,7 @@ The full file map is in [Architecture.md](Documentation~/Architecture.md).
 | [Editor/AssetAudit.cs](Editor/AssetAudit.cs) | the Asset Audit report |
 | [Scripts/Core/WildLensGame.cs](Scripts/Core/WildLensGame.cs) | the runtime bootstrap |
 | [Scripts/Core/WildLensVersion.cs](Scripts/Core/WildLensVersion.cs) | package and scene versions, the Reserve Board's release facts |
-| [Scripts/Data/SpeciesDefaults.cs](Scripts/Data/SpeciesDefaults.cs) | all 33 species as data, with their weather habits |
+| [Scripts/Data/SpeciesDefaults.cs](Scripts/Data/SpeciesDefaults.cs) | all 38 species as data, with their weather habits |
 | [Scripts/Wildlife/WildlifeSpawner.cs](Scripts/Wildlife/WildlifeSpawner.cs) | residents and the random streams that keep old animals in place |
 | [Scripts/Wildlife/WeatherHabitRules.cs](Scripts/Wildlife/WeatherHabitRules.cs) | the pure rules for natural events |
 | [Scripts/Audio/VoiceBank.cs](Scripts/Audio/VoiceBank.cs) | one voice recipe per species |

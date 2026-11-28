@@ -192,6 +192,151 @@ All built by **WildLens ▸ Build Vertical Slice In Open Scene** (rebuild to app
   highlights, gentle bloom, faint vignette. Camera: HDR, post-processing, SMAA.
 * **Comparison captures**: **WildLens ▸ Capture Comparison Shots** renders fixed views to `<project>/WildLensCaptures/`.
 
+## Small Wonders (1.14.0)
+
+An expansion release at the director's request (more biodiversity, more for the macro lens, reserve polish, use of the imported
+packs): five species, fourteen macro subjects, flower drifts, an eighth hidden place and two pack fittings. **Nothing of it has run in
+Unity**; no newer Asset Audit arrived, so the pack work rests on the 28 November audit ([ProjectState.md](ProjectState.md)). The code
+and its comments are the authority for exact names and thresholds. `WildLensVersion.Environment` 28; `FactoryVersion`,
+`SmallLifeModels.ModelVersion` and the species and subject data versions are unchanged.
+
+### The five species (`SpeciesDefaults`, appended last; all `groupCount 0`: residents only, existing brains)
+
+| | Eastern chipmunk | Turkey vulture | Baltimore oriole | Indigo bunting | Eastern box turtle |
+|---|---|---|---|---|---|
+| Real size (`RealSize`) | 0.25 m nose to tail | 0.70 m beak to tail (span about 1.7 m from the model) | 0.20 m | 0.13 m | 0.15 m |
+| Stand-in model, tint | the gray squirrel's, russet | the shipped Eagle, near-black (`MeantToBeDark`), dull red second colour, ivory third | Living Birds robin, orange (one material: no separate hood) | Living Birds sparrow, blue | the shipped Turtle, brown (one colour) |
+| Aware / alert / flee (m) | 14 / 8 / 4 | 45 / 30 / 16 (perched only) | 18 / 10 / 5 | 15 / 8 / 4 | 8 / 4 / 1.5 |
+| Flee distance, or flying height | flees 3 to 6 m | soars 7 m/s, 22 to 45 m up, circles 22 to 42 m | 7 to 12 m up | 3.5 to 6 m up | flees 0.5 to 1.5 m |
+| Habits | Home all day; busiest (and loudest) in the morning and late afternoon; sits tight in rain; livelier after rain | the hawk's data: `fairOnlyPeriods` midday, `foulPlace` Perch, `Habits(rainPlace: Perch)`: soaring 11:00 to 15:30 only when fair, else perched | Home in rain; sings after it | Home in rain | rain does not move it; `activeAfterRain` 6 h; still at midday |
+| Voice (`VoiceBank`) | repeated "chip" 3.4 to 4.9 kHz, chip-trill alarm | silent on purpose | slurred whistles 1.65 to 2.45 kHz, most at dawn and morning | paired notes 3.8 to 6.4 kHz; **midday weight 1.8** (other songbirds 0.24 to 0.6) | silent on purpose |
+
+- **Residences** (no random draws; each names only 1.14 species, so no older place is renumbered): "Grove chipmunks" (the Old-Growth
+  Grove floor spot nearest 14 m out in front of the bench), "Grove box turtle" (the floor spot nearest 18 m out at -120 degrees),
+  "Ridge vultures" (the Ridge Overlook's view, where the hawks soar), "Pond trees" (the oriole, beyond the far bank of Cattail Pond
+  from the song sparrows' brush), "Meadow-edge bunting" (the blind meadow's brush hotspot). With **More hidden places** on, also
+  "Nurse log chipmunk", "Nurse log box turtle", "Fern glade chipmunk" and "Overlook rocks chipmunk" (the Hidden Overlook's cairn),
+  built by `NurseLogBuilder`. Nine in all.
+- **The vulture is always present** (never `awayUnlessFair`, no `AnimalRetreat`): a first draft made it "away unless fair", which
+  is for ground baskers, so it popped in near the ground and vanished mid-air. `FlyingAnimal` has no wing dihedral or rocking.
+  Hint: "On a fair day it rides the rising air over the ridge from late morning to mid afternoon; early, late and in grey or wet
+  weather it sits hunched on its perch."
+- **Names** (`WildlifePackSetup`): chipmunk `chipmunk tamias` (stand-ins squirrel words only; "chipmunk" left the gray squirrel's
+  stand-ins, its only one); vulture `turkeyvulture vulture condor cathartes` (stand-ins buzzard, eagle, hawk, buteo, kite, harrier,
+  raptor); oriole `oriole icterus` (robin, thrush); bunting `bunting passerina` (sparrow, finch, goldfinch); box turtle `boxturtle
+  terrapene` (`turtle=`, tortoise, terrapin; the painted turtle now never takes a `box=` model). No generic "bird" stand-in: an
+  unowned model ranks ahead of an owned one, so a vague word could beat the intended stand-in.
+- **Streams.** A **third late-stream set** (`W14LateStream3Species`, `IsLateStream3`): place salt 29000 + n, individual seeds
+  400000 + n, schedule salt 300000 + n. A group spawn of one of the five (none has one by default) also counts on this set. The
+  reviewer verified by trace and a ranking test that older animals keep place, timing and model.
+
+### The fourteen subjects (`SubjectDefaults`, appended; 47 in all)
+
+All have generated models (`Editor/SmallLifeShapes.cs`, 14 new recipes; the 29 older recipes are byte-identical, hash-checked, so
+`ModelVersion` stays 2). Size in metres; Fill Good / Excellent and the Excellent distance; Hours as in the 1.9 table.
+
+| Subject (scientific name), key | Size | Fill, Excellent within | Where | Hours | Condition | Count |
+|---|---|---|---|---|---|---|
+| Six-spotted tiger beetle (*Cicindela sexguttata*), `TigerBeetle` | 0.014 | 0.06 / 0.072 (Good 1.31 m), 1.09 m | new habitat `PathEdge`: woods path edges, one in three on logs | M Md G | sunshine | 8 |
+| Carolina grasshopper (*Dissosteira carolina*), `Grasshopper`, new group | 0.045 | 0.10 / 0.18, 1.4 m; hops like the frogs | meadow verge | M Md G | warm | 10 |
+| American toad (*Anaxyrus americanus*), `AmericanToad`, group Frog | 0.075 | 0.10 / 0.20, 2.1 m; hops | woodland floor | all | second tier after rain or dusk, 40% | 8 |
+| Spotted salamander (*Ambystoma maculatum*), `SpottedSalamander` | 0.17 | 0.40 / 0.62, 1.54 m | beside logs (two in three, along the log, 12 cm out), woodland floor | N D Du | wet night | 6 |
+| Dog-day cicada (*Neotibicen canicularis*), `Cicada`, new group | 0.045 | 0.13 / 0.24, 1.05 m | trunks 0.4 to 1.6 m up, head up | M Md G | warm | 6 |
+| Mourning cloak (*Nymphalis antiopa*), `MourningCloak` | 0.085 | 0.20 / 0.38, 1.25 m | trunks; stays put, opens and shuts its wings (painted underside) | M Md G | sunshine | 5 |
+| Spring azure (*Celastrina ladon*), `SpringAzure` | 0.028 | 0.08 / 0.14, 1.12 m | violets, then trillium (painted underside) | M Md G | sunshine; second tier sun after rain, 40% | 6 |
+| Common green darner (*Anax junius*), `GreenDarner` | 0.078 | 0.18 / 0.35, 1.25 m | still water only (ponds, pools off the creek), own perch | M Md G | warm | 5 |
+| White trillium (*Trillium grandiflorum*), `Trillium`, graded on the 0.07 flower | 0.30 | 0.13 / 0.22, 1.27 m | woodland floor, colonies of 3 to 5, three in four in the Old-Growth Grove | D M Md G Du | | 16 |
+| Canada goldenrod (*Solidago canadensis*), `Goldenrod`, graded on the 0.12 plume | 0.80 | 0.20 / 0.34, 1.41 m | meadow verge, clumps of 2 to 4 | M Md G | | 12 |
+| Artist's conk (*Ganoderma applanatum*), `ArtistsConk`, graded on 0.08 | 0.20 | 0.18 / 0.32, 1.0 m | trunks of radius 0.25 m or more, 0.3 to 1.2 m up, flat to the bark; never on a log | all | | 6 |
+| Fairy ring mushroom (*Marasmius oreades*), `FairyRing`, graded on one 0.045 cap | 0.90 ring | 0.09 / 0.15, 1.2 m | verge short grass, slope 10 degrees or less, tilted to the ground | all | new `RainedLately`: the whole ring shows only when it rained today or yesterday | 4 |
+| Cardinal flower (*Lobelia cardinalis*), `CardinalFlower`, graded on the 0.10 head | 0.70 | 0.20 / 0.32, 1.25 m | creek and pond banks, never in the bed | M Md G | | 8 |
+| Yellow garden spider (*Argiope aurantia*), `GardenSpider`, graded on the 0.05 spider | 0.45 web | 0.10 / 0.18, 1.11 m | meadow verge, the web facing the nearest path | D M Md G Du | | 6 |
+
+- **Enums appended:** `SubjectGroup.Grasshopper`, `Cicada`; `SubjectHabitat.PathEdge`; `SubjectCondition.RainedLately`; the
+  fourteen `SmallLifeModel` keys. `HidesWhenAway` now also hides a plant or fungus that has a condition (only the fairy ring).
+- **`Model.focusPart`** (`SmallLifeGeometry`): a model can name its graded part (the `Head` or `Spider` part); the model is still
+  measured whole. Triangles: beetle 976, grasshopper 1410, toad 2252, salamander 1358, cicada 1099, cloak 410, azure 403, darner 702,
+  trillium 500, goldenrod 4560, conk 492, ring 2907, cardinal flower 1818, spider and web 2388.
+- **Placement** (`Editor/MacroBuilderSmallWonders.cs`): the new subjects are placed after every older one, from their own streams and
+  their own flower and trunk lists, so no older subject moves. 1.14 trunk subjects keep 0.3 m from each other and from older trunk
+  subjects; new ground subjects keep 2 m from ponds, colliders and Hemlock Run. Older subjects use `FindDeadWood(env, false)`, which
+  skips anything under an ancestor named like "Nurse Log".
+- **Pack names** (`MacroPackSetup`): "toad" is now only the toad's (no longer the leopard frog's stand-in), "grasshopper" only the
+  grasshopper's (no longer the mantis's), "cricket" a stand-in for both. Existing assignments are never revisited, so a project that
+  already gave a model keeps it.
+- **The toad's voice** (`VoiceBank` "american_toad", through the frog path): a trill from 1800 to 1760 Hz, 38 pulses a second, 8 s;
+  dusk and night, 2.5 times within 6 h of rain; quiet (volume 0.3, range 60 m). **The cicada is silent:** `VoiceDirector` voices only
+  group Frog among small life. A buzz is a next step.
+- **New technique:** the models were rendered outside Unity with a throwaway software rasteriser and judged by the lead from a contact
+  sheet (not committed). It is a look at shape and colour, not at Unity's lighting.
+
+### Flower drifts (`SliceBuildSettings.flowerDrifts`, default on, "Small life")
+Up to three dense, mixed patches from private streams: by the pond, in front of the Meadow Blind (in its view), on the sunniest Reserve
+Road verge (with no reserve: one on the Meadow Loop's verge). Each 5 to 8 m across, 30 to 40 flowers (milkweed, black-eyed Susan,
+oxeye daisy, goldenrod), two thirds within the inner half radius, at least 0.3 m apart, with 6 to 8 butterflies and bees on the
+drift's own flowers (one insect per flower; bees take goldenrod only after their old favourites). They are more instances of existing
+subjects, so the field notebook does not change. Generated instances go from about 212 to about 450 (106 from the new subjects, about
+123 from drifts, up to 9 at the Nurse Log). **Console**, among the `[WildLens] Small life:` lines: `Flower drifts: N (F flowers, I
+butterflies and bees; by the pond: ...; by the Meadow Blind: ...; on a Reserve Road verge: ...)`.
+
+### The Nurse Log (`Editor/NurseLogBuilder.cs`; the eighth hidden place)
+- **What:** a fallen giant 14 to 18 m long and 1.1 to 1.4 m thick, in 2 or 3 lengths with gaps, moss on top and splintered ends; a root
+  plate 2.9 to 3.3 m across over a bare pit (painted bare through `GeographyBare`); up to 7 seedlings 0.5 to 2.4 m on its back (no
+  `EnvironmentFeature`), ferns, moss cushions, a smaller log (4.5 to 6.5 m), two stumps and two boulders (no Rock feature, so older moss
+  does not move to them). Mesh functions `FallenTrunk`, `RootPlate` and `RootPlateRim` are appended to `ProceduralMeshes`.
+- **Where:** woods density 0.5 or more, slope under 9 degrees, every part at least 45 m from every path, away from water,
+  destinations and the other hidden places, and at least 8 m from every older rock, log and stump. It deletes **only trees and
+  bushes**: an earlier draft also deleted rocks and logs, which would have moved older fungi and moss (`MacroBuilder` lists dead wood
+  in hierarchy order); both reviewers caught it.
+- **Fit:** fitted to the ground every 0.5 m: the underside always at least 8 cm in the ground, burial at most 0.25 m, the top about 1 to
+  1.27 m (not climbable). Built as "Mossy Log" sections of about 3 m (the smaller log "Fallen Log", the stumps "Stump") so the macro
+  builder finds them and its rays land on the moss. MeshColliders of the drawn surface.
+- **Hooks** (`HiddenPlacesBuilder`): planned inside `PlanCabin` after the cabin (private stream `seed × 6151 + 1409`; a planning
+  failure is caught and noted, and never cancels the ravine or the older places), built at the end of `BuildCabinRuins` or, with no
+  cabin, `BuildSkunkAtMeadowEdge` (stream `seed × 6151 + 2417`). Only with **More hidden places** on; some seeds find no site.
+- **Discovery** "The Nurse Log": "An old giant, fallen long ago; a row of young trees now grows from its back." A viewpoint of the
+  same name for Capture Comparison Shots.
+- **Small life on it** (private stream): up to 3 turkey tail, 3 honey mushroom, 2 haircap moss and 1 whitelip snail, plus any 1.14
+  dead-wood subject that chooses it.
+- **Console**, in the `[WildLens] Reserve:` notes: `The Nurse Log {L} m long and {d} m thick in {n} lengths ({k} mossy sections), {s}
+  seedlings on its back, {w} pieces of dead wood for small life, {c} trees and bushes cleared, {p} m from the nearest path`, or `no
+  Nurse Log (no gentle ground in deep woods 45 m from every path)` or `(planning failed: ...)`. Among the `[WildLens] Small life:`
+  lines: `The Nurse Log: N (turkey tail, honey mushroom, haircap moss, whitelip snail on its K pieces of wood)`. The Reserve line now
+  ends `hidden places X of 8`.
+
+### Pack fittings (`Editor/PackFittings.cs`, `Scripts/UI/PauseIcons.cs`; both do nothing without the packs)
+- **The hanging footbridge.** MaxiBrut BridgesPack's `BridgeHanging`, found by name (LOD1 and up and collider meshes skipped), measured
+  from its own vertices and accepted if 6 to 12 m long, 1 to 4 m wide and flat enough. The walking surface is found by vertical rays
+  against its triangles at both ends (10% and 90% along) and at mid-span; the plank width by sweeping rays across (the narrowest of the
+  three decides). A generated footbridge (`EcosystemBuilder.Footbridge`, 9.5 m long) wears it only when the length scale (9.5 m / model
+  length) and the width scale (generated width / plank width) are each within 0.75 to 1.35, the ends differ by 0.2 m or less and the
+  sag is 0.25 m or less. **The walkable deck collider, rail colliders and sign panel stay the generated ones**; only the generated
+  visible deck, planks, stringers, posts and rails are not built. The pack's own colliders, scripts and audio are stripped. Expected
+  from the audit's numbers (unseen): the main trail's 2.3 m creek crossings and the wider ravine-path crossings wear it; the 4.8 m road
+  bridges, 2.0 m track bridges and 1.8 m footpath bridges keep the generated look. Under URP its materials are converted once into
+  `Assets/WildLens/Generated/PackFittings`. `GroundingPass` skips anything under "Pack Bridge" (it could otherwise stretch a pack
+  "Post"). Setting `usePackFootbridge` ("Use Pack Footbridge", default on). **Console**, once per build: `[WildLens] Footbridge: pack
+  model '<path>': X x Y x Z m ...; walking surface ... at the two ends, ... at mid-span (sag ...); width overall ..., planks ...; Used on
+  U of N footbridges ...`, or why it was not used (for example "no hanging-bridge model in the project").
+- **The cog icon.** `PackFittings.FitPauseIcons` (called from `WildLensSliceBuilder` after `BuildSystems`) finds a square sprite of at
+  most 1024 px named cogwheel, cog or gear (Layer Lab's first, 128 px preferred; never coin, gem, reward, frame, button and similar
+  art), and stores it on a "Pause Icons" object (`PauseIcons` component, data only). `PauseMenuView` calls `SetIcon(false, 2, sprite)`
+  for the Settings row (40 × 40 px). A texture not imported as a Sprite is skipped (its import settings are never changed). **Console**:
+  `[WildLens] Pause icons: ...`. The Map icon is not used: no row suits it.
+- **Asset Audit:** a new section, "Pack fittings (1.14)": the bridge model and its measurements or the reasons it was rejected, how
+  many footbridges the open scene has and how many wear it, and the cog sprite.
+
+### Corrections to earlier notes
+* **Species**: thirty-eight, not thirty-three (voices: 27 of 38; silent on purpose: the fox, cottontail, raccoon, opossum, black bear,
+  painted turtle, striped skunk, garter snake, muskrat, turkey vulture and box turtle).
+* **Subjects**: 47, not 33. **Generated keys**: 43, not 26 (the 1.9 list below, the 1.12 ant, caterpillar and wolf spider, and the
+  fourteen above; `FernScan` is the bundled scan).
+* **Late-stream sets**: three, not two (1.10's four, 1.13's boar and muskrat, 1.14's five). A species added after 1.14 ships needs a
+  fourth.
+* **Hidden places**: eight, not seven; the Console says "of 8".
+* **Small-life voices**: four (three frogs and the toad).
+* "1.13.1: `WildLensVersion.Environment` stays 26" (below) was wrong: 1.13.1 made it 27. 1.14 makes it 28.
+
 ## Sizes and stray magenta (1.13.1)
 
 A fix release from the director's first 1.13.0 screenshots and audit. **Not run in Unity.** The evidence is in
@@ -268,7 +413,8 @@ choice holds until the player changes it). Every PlayerPrefs call is in try/catc
 - **Streams.** `WildlifeSpawner` has three sets: the own-stream set (all species added since 1.8, now including both), the
   **late stream** (1.10: mallard, turtle, skunk, snake) and **late stream 2** (`LateStream2Species`, `IsLateStream2`: boar, muskrat).
   Late stream 2 has its own place salt (19000 + n), individual seed (300000 + n) and schedule salt (200000 + n) in
-  `WildlifeSchedule`, so no older animal moves. **A species added next goes in a newer stream, never an older one.**
+  `WildlifeSchedule`, so no older animal moves. **A species added next goes in a newer stream, never an older one.** (Since 1.14 a
+  third late set holds the five 1.14 species: see "Small Wonders (1.14.0)".)
 
 ### The Environment Kit, mixed look (`Editor/EnvironmentKitScanner.cs`)
 - Style is no longer a reason to reject: `stylized, stylised, toon, cartoon, lowpoly, handpainted, polygon, synty, mobile` left the excluded
@@ -738,10 +884,10 @@ run in Unity.** It supersedes the 1.8.0 and earlier notes where they differ (cor
   normalised to its stated size, pivot at the feet or attachment point; wings are children named `Wing L`/`Wing R`
   (butterflies, bees: also `FL`, `FR`, `HL`, `HR`), a dragonfly sits on a `Perch` stem with the animal under a `Rider` group,
   a firefly has a `Lantern` and a `Halo`. The first build shows a progress bar and logs one line (count and seconds).
-  The 26 keys: Monarch, Swallowtail, CabbageWhite, LunaMoth, Whitetail, Jewelwing, BumbleBee, HoneyBee, Firefly, LadyBeetle,
+  The 26 keys (43 generated keys since 1.14: see "Small Wonders (1.14.0)"): Monarch, Swallowtail, CabbageWhite, LunaMoth, Whitetail, Jewelwing, BumbleBee, HoneyBee, Firefly, LadyBeetle,
   Mantis, LeopardFrog, GreenFrog, GrayTreefrog, RedEft, RedBackedSalamander, Snail, HoneyMushroom, YellowFlyAgaric,
   TurkeyTail, OxeyeDaisy, Milkweed, BlackEyedSusan, Violet, HaircapMoss, Cattail.
-* **The 29 subjects of 1.9 (33 since 1.12)** (`SubjectDefaults.CreateAll`; ids and order never change, new ones are appended). Size in metres; Fill
+* **The 29 subjects of 1.9 (33 since 1.12, 47 since 1.14)** (`SubjectDefaults.CreateAll`; ids and order never change, new ones are appended). Size in metres; Fill
   is the frame fill for Good / Excellent; Hours: N night, D dawn, M morning, Md midday, G golden hour, Du dusk.
 
   | Subject (scientific name) | Size | Fill | Where | Hours | Condition | Second tier | Count |
@@ -898,7 +1044,7 @@ run in Unity.** It supersedes the 1.8.0 and earlier notes where they differ (cor
   Hemlock Ravine`, a footpath like the others) with one sign (HEMLOCK RAVINE, "to the cascade") and a **log seat** at its
   end that looks up at the cascade. Residents: a Louisiana waterthrush by the run, an eastern phoebe on the cascade's ledge.
 * **The four hidden places** (like the Hidden Overlook, Fern Glade and Creek Alcove: unmarked, on no sign or map, found and
-  named once, never counted; **seven in all**). Each is chosen from the land and skipped cleanly (a Console note) where there
+  named once, never counted; **seven in all**; eight since 1.14, with the Nurse Log). Each is chosen from the land and skipped cleanly (a Console note) where there
   is no site:
   * **Cascade Overlook**: a ledge on the ravine's rim above the cascade, 8 to 24 m from its middle, on gentle ground, with a
     clear line of sight to it; a log seat and a boulder. Needs the ravine.
@@ -918,7 +1064,7 @@ run in Unity.** It supersedes the 1.8.0 and earlier notes where they differ (cor
 * **Settings** (`SliceBuildSettings`, "Reserve geography (1.9)"): `hemlockRavine`, `moreHiddenPlaces`, both on; and
   `generatedSmallLife` (on). **Environment version 21.**
 * **Console**: `[WildLens] Reserve: Hemlock Ravine N m (cascade H m in k drops, up to D m deep, footpath L m), hidden places X of 7;
-  settled N objects onto the new ground, removed M. Notes: ...` (or `no ravine`, with the reasons in the notes).
+  settled N objects onto the new ground, removed M. Notes: ...` (or `no ravine`, with the reasons in the notes). Since 1.14 "of 8".
 * **World size and relief** (measured): the world is 900 × 900 m; relief about 26 to 30 m; mean slope about 4°. More relief,
   not more distance, is the next lever.
 

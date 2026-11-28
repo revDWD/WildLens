@@ -12,10 +12,14 @@ photographic environment.
    ears, a fox's brush tail, an owl's round head, a heron's neck. If the outline is right, the style barely matters.
 2. **Animation.** A model that walks, grazes, looks up and flies sells life; a beautiful statue doesn't. Idle, walk,
    run, eat and look for mammals; perch, take-off, fly and land for birds.
-3. **Variety.** Thirty-three species that each look like *something* is the goal; two perfect ones is not.
+3. **Variety.** Thirty-eight species (since 1.14) that each look like *something* is the goal; two perfect ones is not.
 4. **Consistency within a species.** Every deer in the reserve uses the same model. Styles may differ *between*
    species, never *within* one.
 5. **Realism**, last.
+
+The director's own order (1.14): recognisable wildlife, biodiversity, animation quality, personality, realism. "A recognizable owl is
+better than no owl." So a tinted stand-in that reads as the animal is shipped rather than waiting for a perfect model
+([Design.md](Design.md) section 6).
 
 What this changes: the old rule "don't mix fidelities" was dropped for animals in 1.6 and, in 1.13, for the **environment** too (the director welcomes a mixed look).
 Animals can be stylised and come from several packs. Since 1.13 the pack ranking prefers the active pipeline's folder, puts very heavy
@@ -114,12 +118,17 @@ project**. It:
   | Deer | roe, elk, reindeer, caribou, moose, antelope, gazelle, impala |
   | Fox | shiba, fennec, jackal, dog (the last resort: the coyote takes a wolf first) |
   | Coyote | wolf, dingo, dhole, jackal, husky, shepherd, dog |
-  | Squirrel | chipmunk |
+  | Squirrel | none since 1.14 ("chipmunk" is the chipmunk's own word) |
+  | Eastern chipmunk (1.14) | squirrel (the gray squirrel's model, smaller and russet) |
   | Raccoon | badger, red panda, coati |
   | Opossum | rat, mouse |
   | Groundhog | beaver, gopher, prairie dog, capybara, hamster, guinea pig |
   | Wild turkey | pheasant, grouse, partridge, quail, guineafowl, chicken, rooster, hen, peacock |
   | Red-tailed hawk | eagle, falcon, buzzard, harrier, osprey, kite, vulture, raptor |
+  | Turkey vulture (1.14) | buzzard, eagle, hawk, buteo, kite, harrier, raptor (today the shipped eagle, tinted near-black) |
+  | Baltimore oriole (1.14) | robin, thrush (the Living Birds robin, tinted orange) |
+  | Indigo bunting (1.14) | sparrow, finch, goldfinch (the Living Birds sparrow, tinted blue) |
+  | Eastern box turtle (1.14) | turtle (whole word), tortoise, terrapin (the shipped turtle, tinted brown) |
   | Great blue heron | egret, bittern, ibis, spoonbill, pelican, crane, stork, flamingo |
   | Spotted sandpiper | killdeer, plover, dunlin, snipe, shorebird, wader, tern, seagull, gull |
   | Cardinal | songbird, finch, sparrow, robin, oriole, canary, chickadee, wren, tit, thrush, warbler, swallow, bird (one model, tinted) |

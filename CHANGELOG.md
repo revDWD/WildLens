@@ -1,5 +1,93 @@
 # Changelog
 
+## [1.14.0] Small Wonders
+You called the wildlife pass "a major success" and asked for more life: insects, birds, amphibians and small wildlife, more reasons to
+use the macro lens, a little polish on the reserve, and use of the packs you have imported. Your order for models: recognisable
+wildlife first, then variety, then animation, then personality, then realism ("A recognizable owl is better than no owl"). So this
+release adds rather than tunes, and the tuning list stays open. **None of 1.14 has run in Unity.** It compiles in five configurations.
+Thirty-eight species in all, twenty-seven with voices; forty-seven macro subjects.
+
+### Five new species
+None of them has a model of its own in your packs yet, so each is **a tinted stand-in**: another animal's model in new colours. A
+recognisable shape first; real models can replace them later by themselves.
+- **Eastern chipmunk.** On the floor of the Old-Growth Grove in front of the bench, and (with "More hidden places" on) at the Nurse
+  Log, the Fern Glade and the Hidden Overlook's cairn. Busiest in the morning and late afternoon; sits tight in rain and is livelier after it.
+  A repeated sharp "chip", and a trill when it bolts. The gray squirrel's model, smaller and russet.
+- **Turkey vulture.** Perched on the Ridge Overlook's dead snag until about 11:00. On a fair day it soars over the ridge from 11:00
+  to 15:30, 22 to 45 m up, then is back on its perch from golden hour. In rain or under grey skies it sits on the perch all day.
+  Silent on purpose. The eagle model, tinted near-black, with a dull red meant for the bare head (where it lands on the eagle is
+  unseen). It does not rock or hold its wings in a V.
+- **Baltimore oriole.** High in the trees across Cattail Pond. Flute-like whistles, loudest in the morning. The Living Birds robin
+  tinted orange. The robin has one material, so there is **no separately coloured black hood**: how dark the head stays is unseen.
+- **Indigo bunting.** At the brush at the meadow's edge in front of the Meadow Blind. Bright paired notes, and it **keeps singing
+  through midday**, when the other birds go quiet. The Living Birds sparrow tinted blue.
+- **Eastern box turtle.** On the Old-Growth Grove floor and at the Nurse Log. Out walking and feeding for about six hours after rain,
+  still in the midday heat. Silent on purpose. The turtle model tinted brown.
+- Existing animals keep their places, timing and models: the five use a new set of random streams and counters.
+
+### Fourteen new macro subjects
+All have models that WildLens makes itself, so they appear with nothing imported. A model from your packs still wins.
+- **Insects:** a **six-spotted tiger beetle** on sunny woodland path edges and logs; a **Carolina grasshopper** on warm meadow verges
+  (it hops like the frogs); a **dog-day cicada** head-up on tree trunks on warm days (silent for now); a **mourning cloak** butterfly
+  basking on trunks, opening and shutting its wings; a tiny **spring azure** on the violets and trillium; a **common green darner**
+  dragonfly at still water only.
+- **Amphibians:** an **American toad** on the woodland floor (more after rain and at dusk; it has a soft, long trill at dusk and
+  night) and a **spotted salamander** beside logs on wet nights.
+- **Plants and fungi:** **white trillium** in colonies, most of them in the Old-Growth Grove; **Canada goldenrod** clumps on the meadow
+  verge; **cardinal flower** on the creek and pond banks; **artist's conk** shelves flat on the bark of big trunks; a **fairy ring**
+  of mushrooms on short grass, there only the day it rained and the day after.
+- **A yellow garden spider** in its web on the meadow verge, the web facing the nearest path.
+- The field notebook lists them as you find them, as before. Never a total.
+
+### Flower drifts
+Up to three dense, mixed patches of wildflowers (milkweed, black-eyed Susan, oxeye daisy, goldenrod), 5 to 8 m across, with six to
+eight butterflies and bees among them: by the pond, in front of the Meadow Blind (in its view), and on the sunniest Reserve Road verge.
+On by default ("Flower Drifts" in the builder settings, under Small life). They add a lot of flowers: watch the frame rate.
+
+### The Nurse Log (a new hidden place)
+An old giant tree, fallen long ago in deep woods far from any path, lying in two or three lengths with moss on top and a row of young
+trees growing from its back; its torn-up root plate stands at one end over a bare pit. Ferns, moss, a smaller log, two stumps and
+boulders around it, and small life on it (turkey tail, honey mushroom, haircap moss, a snail). A chipmunk and a box turtle live there.
+Like the others it is unmarked, found and named once, never counted: **"An old giant, fallen long ago; a row of young trees now grows
+from its back."** It needs **"More hidden places"** on. On some seeds there is no gentle ground deep enough in the woods, and then there
+is no Nurse Log (the Console says so). It is also a Capture Comparison Shots viewpoint.
+
+### Your packs, used at last
+- **The hanging footbridge** (MaxiBrut BridgesPack). Where a footbridge's span and width suit it, it now **wears your hanging bridge
+  instead of the generated planks and rails**. What you walk and ride on is still the generated deck, so it cannot become harder to
+  cross. From your audit's numbers we expect the main trail's creek crossings (and the wider ravine-path crossings) to wear it, and
+  the road, track and narrow footpath bridges to keep the generated look. If it looks wrong, untick **"Use Pack Footbridge"** in the
+  builder settings and Rebuild.
+- **The cog icon** (Layer Lab). The pause card's Settings row shows your cog. If the image is not imported as a Sprite it is skipped
+  and the Console says so. The map icon is not used: no row suits it.
+- The **Asset Audit** has a new section, **Pack fittings (1.14)**: the bridge it found and measured (or why not), how many footbridges
+  wear it, and the cog.
+
+**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**. **"More hidden places"** must be
+on in the builder settings for the Nurse Log and the chipmunks and box turtle there (it is on by default). Then run **WildLens ▸ Asset
+Audit Report** and paste the whole report.
+**What to look at and screenshot:**
+- Paste the Console lines that start `[WildLens] Wildlife models`, `[WildLens] Small life:` (all of it), `[WildLens] Reserve:`,
+  `[WildLens] Footbridge:`, `[WildLens] Pause icons:` and any `Material guard` lines.
+- The **chipmunk** at the Old-Growth Grove bench in the morning; the **vulture** over the Ridge Overlook between 11:00 and 15:30 on a
+  fair day, and on its snag early (its colour and size); the **oriole** across Cattail Pond; the **bunting** at the brush in front
+  of the Meadow Blind at midday (do you hear it singing?); the **box turtle** on the grove floor after rain.
+- The **three flower drifts**: by the pond, from inside the blind, on the road verge.
+- Through the macro lens (M): the garden spider's web from the path, a cicada and a conk on bark, a mourning cloak opening on a trunk,
+  a trillium colony in the grove, a fairy ring the day after rain (and the same spot on a dry day), a cardinal flower on the creek
+  bank, a toad, a goldenrod with a bee on it.
+- **The Nurse Log:** its Capture Comparison Shot, a shot beside it, one crouched at it, the root plate from the front and the side,
+  and any end that floats above the ground.
+- **A trail footbridge over the creek** from the side (are your feet on the planks? is either end buried or floating at the banks?),
+  and riding the bike across it.
+- **Esc:** the pause card (is the cog beside Settings?).
+**Not yet verified:** all of it. Nothing in 1.14 has run in Unity. The stand-ins' tints may read poorly (the oriole has no black
+hood; the bunting may look dull). The spider's web strands are very thin and may shimmer from more than 2 m away. The Nurse Log's
+moss and soil are generated textures. Whether feet meet the pack bridge's planks rests on measurements of the model, not on sight.
+The fairy ring's bare circle stays on dry days, when the mushrooms are gone. The drifts add about 300,000 triangles. The cicada has no
+sound yet. **Still open from before:** the 1.13.1 fixes (the groundhog's size, the magenta blobs) are unconfirmed, and nobody has
+heard the voices yet.
+
 ## [1.13.1] Rooting Around: true sizes, and magenta with a name
 From your screenshots and Asset Audit of 1.13.0 (Unity 6000.6.10f1, URP). **1.13.0 compiles and runs on Unity 6**, and you said
 "it is looking great though". The keeper print, the viewfinder with its grade word, the Reserve Road and the stylised conifers among

@@ -17,7 +17,7 @@ Per-system detail and tuning numbers are in [Systems.md](Systems.md).
 - **The builder pipeline** (`Editor/WildLensSliceBuilder.cs`): trail loop → trailhead → reserve plan (sites chosen
   from the terrain, landforms, creek, falls, ford, tracks by A*, pull-offs) → scenery by density zone and kit role →
   destinations → ecosystem (bridges, creek life, residences, anchors) → discoveries → **late geography** (Hemlock Ravine
-  and four hidden places, `GeographyBuilder` / `HiddenPlacesBuilder`; late **on purpose**: it runs after every pass that
+  and four hidden places, `GeographyBuilder` / `HiddenPlacesBuilder`, and since 1.14 the Nurse Log, `NurseLogBuilder`; late **on purpose**: it runs after every pass that
   uses the shared random sequence, so ground carved here moves no tree, and it settles what stood where the ground
   moved) → macro subjects (plants, small life from packs, then generated small life) → terrain paint and grass → wind,
   light, sky → **grounding pass** → **sign check**.
@@ -39,12 +39,13 @@ Per-system detail and tuning numbers are in [Systems.md](Systems.md).
     `WildLens.MasterVolume`, `.Voices`, `.VoiceVolume`, `.MouseSensitivity`, `.InvertY`, `.Quality`, `.Fullscreen`;
     loaded and applied in `WildLensGame.Awake`); the look code reads `GameSettings.LookScale` and `YSign`.
 - **Data, not code, for content:** species are `SpeciesDefinition` assets (`SpeciesDefaults`), small subjects are
-  `NaturalistSubject` (`SubjectDefaults`, 33 since 1.12, most with generated models in `SmallLifeShapes`). Thirty-three
+  `NaturalistSubject` (`SubjectDefaults`, 47 since 1.14, most with generated models in `SmallLifeShapes`). Thirty-eight
   species, each with optional `WeatherHabits` (natural events are data too; basking is `awayUnlessFair` and
   `fairFromHour`; a bank dweller has `maxStepDown`). Enums are serialized as integers: **append, never reorder.**
   Species assets and journal saves are versioned and migrated. A new species must be added to `WildlifeSpawner`'s
-  own-stream set and to the **newest late-stream set** (three exist: 1.8 and earlier use none, 1.10's four use the
-  first, 1.13's boar and muskrat the second; so existing animals keep their places and timing) and to
+  own-stream set and to the **newest late-stream set** (four schemes: 1.8 and earlier use none, 1.10's four use the
+  first, 1.13's boar and muskrat the second, 1.14's five the third; a species added after 1.14 ships needs a fourth set; so
+  existing animals keep their places and timing) and to
   `WildlifePackSetup`'s name table (and given a real size in `AnimalPrefabFactory.RealSize`).
 - **Store assets are found, not shipped:** the Environment Kit (scenery by ecological role), Animal Model Setup and
   Wildlife Pack Setup (animals), Macro Subjects From Packs (small life) and the Asset Audit use what the user imported
@@ -113,9 +114,10 @@ Scripts/
   UI/            HudController (owns views), ViewfinderView, PhotoPreviewView (prints, keeper), ShutterEffectView,
                  NoticeView (1.9: quiet notices, the hidden-place name), PromptView (1.9: context prompts), ControlsCardView (1.9:
                  H, the controls card; opens over the pause card since 1.13), PauseMenuView (1.13: Esc, the pause card and the settings
-                 page, keyboard driven, drawn in the controls card's style), UiStyle (1.9: the one look), JournalUI (two pages since 1.9), UIFactory
+                 page, keyboard driven, drawn in the controls card's style; 1.14: the pack cog on the Settings row), PauseIcons (1.14:
+                 data only, the pack sprites the builder found for the pause card), UiStyle (1.9: the one look), JournalUI (two pages since 1.9), UIFactory
   Data/          SpeciesDefinition (all per-species tuning), SpeciesDefaults, SpeciesDatabase, AnimalActivity,
-                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9); thirty-three species since 1.13
+                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9, 47 since 1.14); thirty-eight species since 1.14
   Debugging/     CameraDiagnostics (F3 overlay, F4 zoom self-test)
 Editor/
   WildLensSliceBuilder (pipeline), WildLensBuilderWindow, SliceBuildSettings, TrailBuilder, PropBuilder,
@@ -134,7 +136,11 @@ Editor/
   GeographyBuilder and HiddenPlacesBuilder (1.9: VegetationBuilder partials: the late geography step, Hemlock Ravine and
   four hidden places), SmallLifeShapes (1.9: the recipes of the generated small-life models, plain C#), SmallLifeGeometry
   (their geometry, no UnityEngine), SmallLifeModels (1.9: turns them into meshes, materials and prefabs; ModelVersion),
-  AssetAuditExtras (1.13: the audit's pack inventory, bridges and structures, icons and UI art, UI prefabs and scripts)
+  AssetAuditExtras (1.13: the audit's pack inventory, bridges and structures, icons and UI art, UI prefabs and scripts),
+  NurseLogBuilder (1.14: VegetationBuilder partial: the Nurse Log hidden place, planned and built after every older place),
+  MacroBuilderSmallWonders (1.14: VegetationBuilder partial beside MacroBuilder: the fourteen 1.14 subjects, flower drifts and the Nurse Log's small
+  life, each from its own stream after every older subject), PackFittings (1.14: the hanging footbridge and the cog icon
+  from the director's packs, measured and fitted at build time; nothing without the packs; the audit's "Pack fittings" section)
 Shaders/         WildLensSignText.shader (1.12.1: depth-tested sign lettering, "WildLens/Sign Text")
 Art~/            free, redistributable art: CC0 Poly Haven skies, terrain, surfaces, models, foliage cards (CREDITS.md)
 Documentation~/  Systems.md (systems and tuning), VisualRoadmap.md (assets, licensing, weaknesses),
@@ -241,7 +247,8 @@ Key flows:
 - **Bank dwellers.** `SpeciesDefinition.maxStepDown` → `GroundAnimal.IsWalkable` / `Locomote` (a cornered flee freezes and settles,
   `WildlifeAwareness.EndFlee(suspicion)`), `WildlifeSchedule` (no home in the water), `WildlifeSpawner` (`SettleBankMember`).
 - **Late-stream species.** `WildlifeSpawner.LateStreamSpecies` (mallard, painted turtle, striped skunk, garter snake) take separate place,
-  seed and schedule-salt counters so existing animals keep their places and timing. Builders: `ReserveBuilder.BuildPondBank` and `DryBank`
+  seed and schedule-salt counters so existing animals keep their places and timing (likewise `LateStream2Species`, 1.13, and
+  `W14LateStream3Species`, 1.14, each on counters of its own). Builders: `ReserveBuilder.BuildPondBank` and `DryBank`
   (Basking Log, mallards), `HiddenPlacesBuilder` (Hidden Pond residents, Sunken Log orientation, snakes by the shelter or ridge, the
   skunk's den), `GeographyBuilder` (the skunk and snake fallbacks when the ravine and hidden places are off).
 
@@ -254,7 +261,7 @@ Key flows:
 - **Upgrade rule.** `WildlifePackSetup.AutoSetUp` → `UpgradeBuilds` (uses `IsStrictUpgrade`, which sits inside the
   `<pure-begin>` block) for species the automatic route built; `AnimalPrefabFactory.FactoryVersion` is 3 (colours are baked
   into tinted copies). `SpeciesAssetMigrator` data version 4 → `SpeciesDefaults.ApplyHabits`.
-- **Small life without packs.** `SubjectDefaults` (29) → `MacroPackSetup.AutoSetUp` (pack models) → `MacroBuilder.BuildSmallLife`
+- **Small life without packs.** `SubjectDefaults` (29; 47 since 1.14) → `MacroPackSetup.AutoSetUp` (pack models) → `MacroBuilder.BuildSmallLife`
   places each instance from `prefab` else `SmallLifeModels.Prefab(key)` (built once from `SmallLifeShapes`/`SmallLifeGeometry`,
   saved in `Assets/WildLens/Generated/SmallLife/Models`) via `PlaceGenerated`; second tiers get `MacroSubject.tier`; fireflies
   get `stagger`; `MacroSubject.IsShowing` combines hours, rain flags and `NaturalConditions.Check`/`Tier`; `MacroMotion` moves

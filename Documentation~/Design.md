@@ -99,7 +99,7 @@ The complete list, with what to build instead: [Roadmap.md](Roadmap.md) ("Not to
 
 ### Wildlife
 
-Thirty-three species are in, each with a place first (a niche) and a body defined as data. **Since 1.9 each can also have
+Thirty-eight species are in, each with a place first (a niche) and a body defined as data. **Since 1.9 each can also have
 weather habits** (`WeatherHabits`: where it goes in rain, after rain, in fair weather only; a livelier window after rain; a
 hint sentence in its field notes). Habits are data, the rules are `WeatherHabitRules`, and the day is the same every time.
 **The upgrade rule (1.9):** a model WildLens chose itself is replaced when a strictly better one is imported (a real Fox
@@ -108,22 +108,25 @@ need to be photorealistic or share one style.** Recognisable silhouette → anim
 species → realism, in that order. A stylised owl is a fine barred owl; one tinted songbird model can be five species.
 Mixed packs are fine, and since 1.13 so is a mixed look in the scenery (below).
 
-**Since 1.10 they also have voices** (`VoiceBank`: 24 of the 33 species, the wild boar being the newest; the fox,
-cottontail, raccoon, opossum, black bear, turtle, skunk, snake and muskrat are silent on purpose). A new species should
+**Since 1.10 they also have voices** (`VoiceBank`: 27 of the 38 species, the 1.14 chipmunk, oriole and bunting being the
+newest; the fox, cottontail, raccoon, opossum, black bear, turtle, skunk, snake, muskrat, turkey vulture and box turtle are
+silent on purpose). A new species should
 get a voice, or a stated reason for silence.
 
 **Since 1.11 four more** (mallard, painted turtle, striped skunk, common garter snake) live on banks, a log, a den and a
 rock, and the turtle and snake **bask only in fair weather** (`awayUnlessFair`; when not out they are simply not there).
 **Since 1.13 two more:** the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the bear; in cover in rain,
 rooting afterwards; from the director's Wild Boar pack, a placeholder without it; a grunt voice) and the **common
-muskrat** (the banks of Cattail Pond and the Hidden Pond; silent; from the free Quirky Series pack).
+muskrat** (the banks of Cattail Pond and the Hidden Pond; silent; from the free Quirky Series pack). **Since 1.14 five more,
+at the director's request for biodiversity:** the eastern chipmunk, turkey vulture, Baltimore oriole, indigo bunting and
+eastern box turtle, each a tinted stand-in on a model already in the project (the asset order in section 6).
 
-**Next:** confirm the 1.13.1 fixes, then playtest 1.13 (the boar at dawn and dusk under the old oaks, the muskrat on the
+**Next:** confirm the 1.13.1 fixes, then playtest 1.14 and 1.13 (the five new species, the boar at dawn and dusk under the old oaks, the muskrat on the
 bank, the voices by ear, the pack birds and insects through the lens) and fix what the pictures and the director's ears
 show. Then **real models for the turkey** and the placeholders (heron, raccoon, owl, sandpiper, groundhog), plus a truer
 opossum: the model search is finished (see [ProjectState.md](ProjectState.md)), the director downloads them in a browser
-and the upgrade rule swaps a better model in. Candidates still waiting for a model: goose, woodpecker, vulture, chipmunk,
-dove, bat, beaver. New species need a place they would really live, never a count, a voice or a stated silence, an entry
+and the upgrade rule swaps a better model in. Candidates still waiting for a model: goose, woodpecker, dove, bat, beaver
+(and real models for the 1.14 stand-ins). New species need a place they would really live, never a count, a voice or a stated silence, an entry
 in `WildlifePackSetup`'s name table, a real size and the spawner's own-stream set plus the **newest** late-stream set.
 
 Detail: [WildlifeCampaign.md](WildlifeCampaign.md) (the plan), [WildlifeAssetStrategy.md](WildlifeAssetStrategy.md)
@@ -155,7 +158,7 @@ Detail: [EnvironmentMigration.md](EnvironmentMigration.md), [ReserveExpansion.md
 Two lenses, one ritual. **Telephoto** (1 to 16×, FOV 50° → 3.34°) for wildlife at a distance, graded on frame fill,
 focus, behaviour and composition, with live brackets. **Macro** (M, since 1.5) for small life at your feet, graded on
 frame fill, focus within about 12% of distance, and centring, recorded in the journal's field notebook (its own page,
-A / D, since 1.9: only what you found). 33 subjects since 1.12, most with models WildLens generates (a pack's model
+A / D, since 1.9: only what you found). 47 subjects since 1.14, most with models WildLens generates (a pack's model
 always wins); they come out for conditions (sun, sun after rain, warm hours, fair evenings, wet nights). Keep new modes
 *beside* the telephoto pipeline, not inside it. Grades stay words (Poor/Good/Excellent). The journal is the only
 record: no scores, no completion.
@@ -164,6 +167,10 @@ Detail: [Systems.md](Systems.md) (Camera, Photography, Macro).
 
 ## 6. Asset strategy
 
+- **What matters in a model, in order** (director, 28 November 2026, the decision behind 1.14): **recognisable wildlife,
+  biodiversity, animation quality, personality, realism.** "A recognizable owl is better than no owl." So a species whose
+  shape reads (a tinted stand-in, if need be) is worth shipping before a perfect model exists, and realism comes last. It
+  sits beside the mixed-look decision ([Roadmap.md](Roadmap.md), "Not to build"): reject by place, never by style.
 - **Committed: free, and free to pass on** (director, November 2026: "assets no longer need to be CC0, just free"). Any
   free licence that allows redistribution is welcome in `Art~`: CC0, and attribution licences such as CC-BY **with the
   author credited** in [`Art~/CREDITS.md`](../Art~/CREDITS.md). So far: Poly Haven skies, terrain, surfaces, rocks, wood,

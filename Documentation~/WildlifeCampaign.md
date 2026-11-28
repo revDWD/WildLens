@@ -1,10 +1,18 @@
-# Wildlife enhancement campaign (1.7 plan, filled in from the audit in 1.8, status as of 1.11)
+# Wildlife enhancement campaign (1.7 plan, filled in from the audit in 1.8, status as of 1.14)
 
 The plan for filling Willow Creek with life from the animal packs imported into the Unity project. Since 1.8 it is
 filled in from the director's real Asset Audit. It covers the audit, which species to keep, replace and add, the order
 to do it in, small life for the macro lens, the bike, and where everything belongs in the reserve. Rules it rests on: [WildlifeAssetStrategy.md](WildlifeAssetStrategy.md)
 (style), [WildlifeExpansion.md](WildlifeExpansion.md) (a species needs a place), [Roadmap.md](Roadmap.md) (what never
 to build).
+
+**Status, 1.14.** **Thirty-eight species.** At the director's request (more biodiversity; "A recognizable owl is better than no
+owl") 1.14 added the **eastern chipmunk** (the Old-Growth Grove floor, and the Nurse Log, Fern Glade and Hidden Overlook rocks), the
+**turkey vulture** (the Ridge Overlook's snag, soaring over the ridge on fair middays), the **Baltimore oriole** (the trees across
+Cattail Pond), the **indigo bunting** (the blind meadow's brush, singing through midday) and the **eastern box turtle** (the grove floor
+and the Nurse Log, out after rain). All five are **tinted stand-ins** on models the project already has (squirrel, shipped eagle,
+Living Birds robin and sparrow, shipped turtle) and all are unseen; see [Systems.md](Systems.md) "Small Wonders (1.14.0)". Fourteen
+macro subjects joined too (section 4). The 1.13 status follows.
 
 **Status, 1.13.** **Thirty-three species.** 1.13 added the **wild boar** (a sounder of two or three in the deep woods, away from the bear; the director's Wild Boar
 pack, URP or Mobile prefab; a placeholder body without it; a grunt) and the **common muskrat** (Cattail Pond and the Hidden Pond; the free Quirky
@@ -85,7 +93,7 @@ automatic setup looks for (exact names; then stand-ins, closest first).
 | Eastern cottontail | brush, meadow edge | **OpenGameArt rabbit** (1.10, unseen; long ears) | cottontail, rabbit, bunny, hare |
 | Red fox | meadow edge, grove | **OpenGameArt red fox** (1.10, unseen; replaces the tinted dog) | fox; else shiba, fennec, jackal, dog |
 | Coyote | open grass, ridge | **shipped CC0 wolf** (stand-in) | coyote; else wolf, dingo, dhole, jackal, husky, shepherd, dog |
-| Eastern gray squirrel | mature trees, falls | **OpenGameArt squirrel** (1.10, unseen) | squirrel, squirel; else chipmunk |
+| Eastern gray squirrel | mature trees, falls | **OpenGameArt squirrel** (1.10, unseen) | squirrel, squirel (since 1.14 "chipmunk" is the chipmunk's own word) |
 | Raccoon | creek, pond at dusk | **placeholder: no model in the packs** | raccoon, racoon; else badger, red panda, coati |
 | Virginia opossum | creek at night | **OpenGameArt rat** (1.10, unseen; a stand-in) | opossum, possum; else rat, mouse |
 | Groundhog | meadow edge | **placeholder: no model in the packs** | groundhog, woodchuck, marmot; else beaver, gopher, prairie dog, capybara, hamster, guinea pig |
@@ -155,12 +163,12 @@ place exists.
 
 | Candidate | Pack names that would serve | Where and when | Why it earns a place |
 |---|---|---|---|
-| **Eastern chipmunk** | chipmunk (today a squirrel stand-in) | Fern Glade and Hidden Overlook rocks; morning | Both hidden places have hotspots; the Fern Glade now has chickadees, the Hidden Overlook still has no resident |
+| **Eastern chipmunk** | (**done in 1.14**: a tinted squirrel stand-in until a chipmunk model is imported) | the grove floor, Fern Glade, Hidden Overlook rocks, the Nurse Log | |
 | **Canada goose** | goose (reserved: never a stand-in) | pond bank and pond meadow, grazing; dawn to dusk | A flock on the grass by the water; needs no swimming |
 | **Mallard / wood duck** | duck, mallard (**done in 1.11**: the mallard) | pond bank and ford gravel, loafing | Pond variety. On land only, until a marsh makes swimming worth building |
 | **Painted turtle** | (**done in 1.11**) | see the 1.11 rows in the table in section 1 |  |
 | **Pileated woodpecker** | woodpecker (reserved) | Old-Growth Grove snags; morning | The grove's missing voice; needs big dead trees, which the grove has |
-| **Turkey vulture** | vulture, condor (today a vulture is a hawk stand-in) | soaring above the ridge at midday | Shares the hawk's brain; gives the telescope something to find |
+| **Turkey vulture** | (**done in 1.14**: the shipped eagle, tinted, until a vulture model is imported) | the ridge's snag; soaring over the ridge on fair middays | |
 | **Striped skunk** | (**done in 1.11**) | see the 1.11 rows in the table in section 1 |  |
 | **Mourning dove** | dove, pigeon | road verges, blind feeder | Common, close, easy |
 | **Little brown bat** | bat | over the pond at dusk and night | A dusk silhouette against the sky; wait for the night sky work |
@@ -206,8 +214,8 @@ Screenshots are the test at every step. An animal that looks wrong at 16× is no
 subject and placed in its habitat on the next rebuild (models over 3 m are ignored). Behaviour is deliberately simple and
 patience always works.
 
-**Since 1.9 small life no longer needs packs.** Twenty-six stylised models are **generated in code** (and saved in the user's
-project), so all 33 subjects (29 in 1.9, 33 since 1.12) appear with nothing imported; a pack model, if one is found, always wins; the builder setting
+**Since 1.9 small life no longer needs packs.** Twenty-six stylised models (forty-three since 1.14) are **generated in code** (and saved in the user's
+project), so all the subjects (29 in 1.9, 33 since 1.12, 47 since 1.14) appear with nothing imported; a pack model, if one is found, always wins; the builder setting
 `generatedSmallLife` turns the generated ones off. They are unseen in the engine. Subjects, hours and conditions are in
 [Systems.md](Systems.md) 1.9.0. **What the director's packs gave (1.8):** the mushrooms only; no butterflies, frogs, insects, newts
 or snails. The "no model in the packs yet" notes below describe packs, not the reserve.
@@ -218,8 +226,8 @@ or snails. The "no model in the packs yet" notes below describe packs, not the r
 | Monarch Butterfly | monarch, butterfly | on the loop's dandelions | morning to golden hour, not in rain | settles on a flower, flutters to the next |
 | Common Eastern Bumble Bee | bumblebee, bee; else wasp | on flowers | daytime, not in rain | works a flower, moves on |
 | Common Whitetail (dragonfly) | dragonfly, damselfly | pond, ford, creek banks | daytime, not in rain | holds a perch, darts out, returns to it |
-| Northern Leopard Frog | frog; else toad | water's edge | any hour, rain or shine | sits; one hop away if you rush it |
-| Carolina Mantis | mantis; else grasshopper, cricket, stick insect | loop verges | morning to dusk | still |
+| Northern Leopard Frog | frog (since 1.14 "toad" is the toad's) | water's edge | any hour, rain or shine | sits; one hop away if you rush it |
+| Carolina Mantis | mantis; else cricket, stick insect (since 1.14 "grasshopper" is the grasshopper's) | loop verges | morning to dusk | still |
 | Spotted Lady Beetle | ladybug, ladybird, lady beetle; else beetle, bug | loop verges | daytime | still |
 | Luna Moth | luna, moth | on logs in the woods | dusk, night, dawn | still |
 | Eastern Newt (red eft) | newt, salamander, eft; else lizard, gecko | grove and glade floor | after rain | still |
@@ -232,6 +240,13 @@ or snails. The "no model in the packs yet" notes below describe packs, not the r
 (damselfly, creek only), western honey bee, green frog, gray treefrog (trunks, wet evenings), eastern red-backed salamander
 (after rain), whose conditions are in Systems.md. Monarchs sit on milkweed first; one insect per flower.
 
+**Added in 1.14** (all generated, unseen): six-spotted tiger beetle (sunny woodland path edges and logs), Carolina grasshopper
+(warm meadow verges, hops), American toad (woodland floor, more after rain and at dusk; a trill), spotted salamander (beside
+logs on wet nights), dog-day cicada (trunks on warm days; silent for now), mourning cloak (basking on trunks), spring azure
+(violets, then trillium), common green darner (still water only), yellow garden spider (its web on the meadow verge, facing
+the path). Plants and fungi below. Flower drifts (up to three dense patches with butterflies and bees) and the Nurse Log's
+fungi, moss and snail add instances of existing subjects. Detail: [Systems.md](Systems.md) "Small Wonders (1.14.0)".
+
 ### Plants
 | Subject | Source | Where |
 |---|---|---|
@@ -240,14 +255,14 @@ or snails. The "no model in the packs yet" notes below describe packs, not the r
 | Woodland fern (1.9) | shipped fern scan, graded on its crown | shady woodland floor |
 | Common milkweed, black-eyed Susan, common blue violet, haircap moss (on boulders), common cattail (ponds only) (1.9) | generated | meadow verges, woods, boulders, pond edge |
 | Oxeye Daisy | pack: daisy, oxeye; else flower, wildflower (not a pot, vase, bouquet, tree, bush or bed). **No model in the packs yet** | loop verges |
-| *Next:* trillium in the grove, goldenrod at the blind meadow | pack or CC0 scan | as named |
+| White trillium (colonies, most in the Old-Growth Grove), Canada goldenrod (meadow verge), cardinal flower (creek and pond banks) (1.14) | generated | as named |
 
 ### Fungi
 | Subject | Source | Where |
 |---|---|---|
 | Yellow fly agaric, turkey tail (1.9) | generated | woodland floor under old trees; logs and stumps |
 | Honey Mushroom | **found: SinuousShrooms** (11 static mushrooms; up to six variants used, sizes varied, at most two on one log or stump; the rest on the woodland floor) | on logs and stumps in the woods |
-| *Next:* bracket fungus on the Grandmother Oak, a fairy ring in the Fern Glade after rain | pack or CC0 scan (Poly Haven) | as named |
+| Artist's conk (a bracket fungus on big trunks), fairy ring mushroom (verge short grass, only the day it rained and the next) (1.14) | generated | as named |
 
 **The pairings are the point:** a monarch *on* a dandelion, a dragonfly *at* the ford where the kingfisher fishes, a
 newt in the glade only after the day-3 shower. Each gives a reason to be in a place at a time, the same way the
@@ -287,14 +302,14 @@ roosting at the trailhead at dusk): Systems.md 1.9.0. Species with no model yet 
 | **Trailhead and bike bay** | crows and robins (1.8) | a dove | Life before you have started the bike |
 | **Meadow Loop** | deer, cottontail, fox, hawk, squirrel, groundhog, robins and song sparrows (1.8) | monarch and bee on dandelions, mantis and lady beetle on the verge, fireflies at dusk; skunk at dusk | Look far, then look down |
 | **Reserve Road and pull-offs** | deer crossing, turkeys, a crow group at one pull-off (1.8) | doves on the verge | Reasons to slow down |
-| **Ridge Overlook** | hawks, coyote | vulture soaring at midday | Something for the telescope |
+| **Ridge Overlook** | hawks, coyote; turkey vultures (1.14) | | Something for the telescope |
 | **Cattail Pond** | deer, heron, blackbird, raccoon, song sparrows in the brush (1.8) | dragonflies and frogs at the edge; geese on the bank (mallards and turtles: done in 1.11) | The busiest place in the reserve, at every hour |
 | **Old-Growth Grove** | squirrel, fox, owl, jay, chickadees (1.8) | mushrooms, snails and a luna moth on the logs (mushrooms from SinuousShrooms if a rebuild finds them); newts after rain; woodpecker | The grove rewards a slow walk as well as a long lens |
 | **Wildflower Meadow Blind** | deer, cottontail, cardinal, turkey, goldfinches (1.8) | daisies with bees and butterflies in front of the blind | Macro subjects within reach of the bench |
 | **Willow Creek and the Ford** | kingfisher, sandpiper, heron, opossum | dragonflies on the gravel bar, frogs on the bank | Sit on the log seat; everything comes to the water |
 | **Willow Falls** | phoebe, squirrel | frogs at the plunge pool; newts after the spate | Wet rock, small life |
-| **Fern Glade (hidden)** | periwinkle, chickadees (1.8) | chipmunk; newts, snails, mushrooms | A hidden place with something living in it |
-| **Hidden Overlook** | a perch only | chipmunk on the rocks | A companion on the log seat |
+| **Fern Glade (hidden)** | periwinkle, chickadees (1.8); a chipmunk (1.14) | newts, snails, mushrooms | A hidden place with something living in it |
+| **Hidden Overlook** | a perch; a chipmunk on the rocks (1.14) | | A companion on the log seat |
 | **Creek Alcove (hidden)** | raccoon, song sparrow (1.8) | frogs | A quiet bend with a small voice |
 | **Hemlock Ravine** (1.9, where the land allows) | waterthrush at the run, phoebe on the cascade's ledge | frogs and salamanders after rain (generated small life near water and on the wet floor) | A cascade in shade |
 | **Cascade Overlook (hidden, 1.9)** | the ravine's life below | | The cascade from above |

@@ -80,7 +80,7 @@ ground does**, not on size.
   and away from paths (the default seed 7 does: about 186 m long, up to 8.2 m deep, the cascade about 8.5 m in three drops, the footpath about 294 m and under 8° from gentlest to steepest; across eight test seeds a ravine appears on 4, cascades run 3.5 to 10.4 m and no wall is steeper than 50°); elsewhere it is skipped and one Console line says why. The run's water ribbon is 2.3 m each side of its line, with the bed below both edges, and the plunge pool is an ellipse along the flow. One footpath leads in
   from the existing tracks, with one sign (HEMLOCK RAVINE, "to the cascade") and a log seat that looks up at the cascade.
   *Why a photographer comes:* the cascade in shade, the hemlocks, a waterthrush bobbing on the wet stones, a phoebe on the ledge.
-* **Four more hidden places** (seven in all; unmarked, found and named once, never counted, on no sign or map):
+* **Four more hidden places** (seven in all, eight since the 1.14 Nurse Log; unmarked, found and named once, never counted, on no sign or map):
 
   | Place | Chosen where | Why a photographer comes | Residents |
   |---|---|---|---|
@@ -109,6 +109,24 @@ Four new residents, each where it would really live (no new places; see [Systems
 
 The turtles and snakes are out only in fair weather and otherwise simply not there, so the same spot is empty in rain.
 
+## 1.14.0 Small Wonders (written, not yet run in Unity)
+
+* **The Nurse Log**, an eighth hidden place (with "More hidden places" on): a fallen giant 14 to 18 m long in two or three
+  lengths, moss on its back and a row of young trees growing from it, its root plate standing over a bare pit, with ferns, a
+  smaller log, stumps and boulders. Chosen in deep woods (density 0.5 or more), on ground under 9 degrees, every part at least 45 m
+  from every path and away from water, destinations, the other hidden places and every older rock, log and stump; some seeds have
+  no such ground and then there is none (one Console note says why). Planned and built after every older place from its own
+  random stream, and it clears only trees and bushes, so nothing older moves. *Why a photographer comes:* the oldest thing in the
+  woods, on its way to becoming the next forest; fungi, moss and a snail on the wood, a chipmunk and a box turtle living there.
+  Detail: [Systems.md](Systems.md) "Small Wonders (1.14.0)".
+* **New residents in existing places:** chipmunks on the Old-Growth Grove floor, at the Fern Glade and on the Hidden Overlook's
+  rocks; a box turtle on the grove floor; turkey vultures at the Ridge Overlook (something for the telescope); Baltimore orioles in
+  the trees across Cattail Pond; an indigo bunting at the blind meadow's brush.
+* **Flower drifts:** up to three dense wildflower patches with butterflies and bees, by the pond, in front of the Meadow Blind and
+  on a sunny Reserve Road verge.
+* **Footbridges:** the trail's creek crossings may wear the director's hanging bridge (look only; the generated deck stays the
+  walkable one).
+
 ## Next steps (proposed, in order)
 
 1. ~~**Time of day.**~~ Done in 0.9. ~~**Weather**~~ done in 1.4 (a four-day forecast), and wildlife now answers it (1.9).
@@ -117,7 +135,8 @@ The turtles and snakes are out only in fair weather and otherwise simply not the
    ~~A tributary and a second, smaller cascade~~ (Hemlock Run and its cascade, 1.9).
 3. **Wetland edge.** Widen the pond into a marsh: a boardwalk loop, sedges, a second blind. Natural home for a
    future heron or wood duck (new species are data plus a model). (1.11: mallards and painted turtles already use the banks.)
-   ~~Hidden places~~ (1.5): a hidden overlook, a fern glade, a creek alcove, unmarked. (1.9): four more, seven in all.
+   ~~Hidden places~~ (1.5): a hidden overlook, a fern glade, a creek alcove, unmarked. (1.9): four more, seven in all. (1.14): the
+   Nurse Log, eight.
 4. **Forest interior footpath.** A narrow path (no bikes, marked by a gate) through the grove to a hidden glade:
    intimacy and shade as a contrast to the open ridge. (The ravine footpath is the first of these.)
 5. **Ranger cabin.** Near the loop: the journal on a desk, maps on the wall, a porch for golden hour. No NPCs.

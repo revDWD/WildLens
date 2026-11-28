@@ -286,7 +286,7 @@ for every kind of file. *Lessons:* **ask for the audit before assuming a pack is
 re-asked when the director's taste says otherwise**; and a third late stream keeps older animals in place. Left honest: nothing in 1.13 has
 run in Unity.
 
-**1.13.1 Rooting Around, fixes and a compendium** (current). The director's first 1.13.0 screenshots and Asset Audit (Unity 6000.6.10f1, URP):
+**1.13.1 Rooting Around, fixes and a compendium**. The director's first 1.13.0 screenshots and Asset Audit (Unity 6000.6.10f1, URP):
 1.13.0 compiles and runs, "it is looking great though", the mixed look reads well. Two bugs: **"the groundhogs are huge!"** (the tinted Quirky
 Muskrat, an LODGroup prefab, stood taller than the conifers) and **magenta blobs** in the grass and on the road verge that were not animals
 (the audit showed 29 species prefabs with no undrawable material). 1.13.1 re-measures built models from the skinned vertices and corrects them, and
@@ -299,3 +299,23 @@ that links to the document holding each topic, with its detail moved to [Design.
 method and compare with the real size**; **magenta that is not an animal: guard and name every material in the scene, not only the animals'**;
 **an icon pack is not automatically usable** (most "casual" icons are coins, trophies and quests, which the design excludes). Left honest:
 nothing in 1.13.1 has run in Unity.
+
+**1.14.0 Small Wonders** (current). No new screenshots arrived after 1.13.1; a request did. The director called the wildlife pass "a
+major success" and asked for more biodiversity (insects, birds, amphibians, small wildlife), more reasons to use the macro lens, reserve
+polish and use of the imported packs, with an order for models: recognisable wildlife, biodiversity, animation quality, personality,
+realism ("A recognizable owl is better than no owl"). That set aside, for one release, the roadmap's "no new features until it looks and
+sounds right"; the tuning list stays open. Five species (chipmunk, turkey vulture, Baltimore oriole, indigo bunting, box turtle;
+thirty-eight in all), every one a tinted stand-in on a model the project already had; fourteen macro subjects with generated models
+(forty-seven); flower drifts; the **Nurse Log**, an eighth hidden place; and the first uses of the director's packs: the hanging bridge
+as the look of the footbridges whose span and width suit it (the generated deck stays the walkable one) and the cog on the pause card.
+Five implementation agents on disjoint files and two independent reviewers. The reviewers caught: the vulture popping in near the ground
+and vanishing mid-air (it had been given the ground baskers' "away unless fair"); a rhythm argument out of order; the Nurse Log deleting
+older rocks and logs, which would have moved older fungi and moss; insects hanging inside the goldenrod plume and floating over trillium
+and beside violets; salamanders 2 m from "their" log; a tiger beetle whose Good threshold sat under the analyzer's speck floor; the
+footbridge scaled by its overall width instead of its planks; the grounding pass able to stretch a pack bridge's "Post"; a pack conk posed
+as a fin; "locust" matching locust trees; drifts too sparse; a second chipmunk able to spawn inside the log. New this release: the small-life
+models were rendered outside Unity with a throwaway software rasteriser and judged from a contact sheet. *Lessons:* **an "absent" habit
+built for ground animals must not be given to a flyer**; **deleting scenery is as dangerous to "keep everything in place" as adding it:
+any list a later step draws from must not shrink**; **a sit point on a composite model must be a surface, not a box centre**; **scale a
+pack model by the part people use (the planks), not its bounds**. Left honest: nothing in 1.14 has run in Unity, the 1.13.1 fixes are
+unconfirmed, and the voices are unheard.

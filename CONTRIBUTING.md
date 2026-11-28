@@ -80,9 +80,9 @@ The reasons behind these are in [Lessons.md](Documentation~/Lessons.md).
 
 **Wildlife**
 - A new species → `SpeciesDefaults` (data, appended last); `WildlifeSpawner`'s own-stream set **and** the **newest
-  late-stream set** (three exist: 1.8 and earlier use none, 1.10's four use the first, 1.13's boar and muskrat the
-  second; add a new set, with its own salts in `WildlifeSpawner` and `WildlifeSchedule`, if the last one has shipped), so
-  animals that already exist keep their places and timing; `WildlifePackSetup`'s name table; a real size in
+  late-stream set** (four schemes: 1.8 and earlier use none, 1.10's four use the first, 1.13's boar and muskrat the
+  second, 1.14's five the third; a species added after 1.14 ships needs a fourth set, with its own salts in `WildlifeSpawner`
+  and `WildlifeSchedule`), so animals that already exist keep their places and timing; `WildlifePackSetup`'s name table; a real size in
   `AnimalPrefabFactory.RealSize`. It needs a place it would really live, never a count.
 - Retune a voice → edit its one line in `VoiceBank` (assets leave `voice` off). A new species gets a voice there too, or
   is silent on purpose (say why in the file).
@@ -90,12 +90,16 @@ The reasons behind these are in [Lessons.md](Documentation~/Lessons.md).
   `SpeciesDefaults.ApplyHabits` carries it to existing assets; never a trigger.
 - A species that should be **absent at times** (basking) → `awayUnlessFair` / `fairFromHour` in its `WeatherHabits` (the
   spawner gives it an `AnimalRetreat`), never a script. A **bank or ledge dweller** → `maxStepDown`.
+- **A flyer must never get `awayUnlessFair`** (it is for ground baskers: a bird would pop in near the ground and vanish
+  mid-air). Keep it present and on its perch in bad weather (`fairOnlyPeriods`, `foulPlace` Perch, `rainPlace` Perch).
 
 **Reserve and scenery**
 - New terrain shaping → carve it in the **late geography step** and settle what stands there; **prototype and measure
   first** (outside Unity), and use a private random stream.
 - New scenery → route through kit roles (`KitPlacement`); keep the random sequence unchanged when the kit is empty.
   Never take a new value from the builder's shared random sequence: use a separate, seeded `System.Random`.
+- **Never delete scenery that a later step draws from a list of** (rocks, logs and stumps for small life, for example):
+  a shorter list moves everything placed after the gap. Clear only what nothing later counts, or keep away from it.
 - A new roofed place → add a `RainShelter` sized from the roof's own numbers, in the builder that makes the roof.
 - New sign → `SignKit.Sign`/`SignKit.Panel`, positions in **reader space**; check the `SignCheck` Console line. Sign
   text uses `SignKit.TextMaterial`; never assign `font.material`.

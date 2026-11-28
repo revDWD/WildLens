@@ -2,7 +2,7 @@
 
 A quiet, first-person wildlife photography game set in a nature reserve. Walk the Meadow Loop or ride the trail bike
 along the Reserve Road to a ridge overlook, a reedy pond, an old-growth grove and a meadow blind; learn where and
-*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its thirty-three species are; approach without spooking them; and take photographs
+*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its thirty-eight species are; approach without spooking them; and take photographs
 worth keeping. The reserve changes from dawn mist to golden hour to dusk, and its wildlife keeps hours and answers the
 weather: deer shelter from rain and step out in the first sun, songbirds bathe after it, fireflies rise on fair evenings. Since 1.10
 the reserve has **sound**: bird song and a dawn chorus, frogs and crickets at dusk, all made in code and heard from the animal itself.
@@ -125,13 +125,27 @@ database, builder settings) and `Assets/WildLens/Generated/` (meshes, materials,
 
 ### Small life for the macro lens (1.7, generated since 1.9)
 Press **M** with the camera raised to photograph small subjects at your feet; the journal keeps a **Field notebook** page
-(A / D) of what you found, never a total. **33 subjects** (butterflies, a moth, a dragonfly and damselfly, two bees, a firefly,
-lady beetles, an ant, a caterpillar, a spider, a mantis, three frogs, two salamanders, a snail, three fungi, wildflowers, a fern, a moss and a cattail). Since
+(A / D) of what you found, never a total. **47 subjects** (butterflies, a moth, dragonflies and a damselfly, two bees, a firefly,
+beetles, an ant, a caterpillar, two spiders, a mantis, a grasshopper, a cicada, three frogs and a toad, three salamanders, a snail,
+five fungi, wildflowers, a fern, a moss and a cattail). Since
 1.9 **most of them have stylised models that WildLens generates**, so they appear with nothing imported (builder setting
 *Generated Small Life*); a model of your own from **WildLens ▸ Macro Subjects From Packs** always wins. They sit where they
 would live (flowers, trunks, boulders, the water's edge, logs, the woodland floor) and come out for the conditions: butterflies
 and bees in sunshine (more after a shower), dragonflies on warm days, fireflies on fair evenings, frogs after rain and at dusk,
 treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/Systems.md).
+
+### What's new in 1.14 ("Small Wonders")
+- **Five new species** (thirty-eight in all): an **eastern chipmunk** in the Old-Growth Grove, **turkey vultures** soaring over the
+  Ridge Overlook on fair middays, a **Baltimore oriole** across Cattail Pond, an **indigo bunting** singing through midday by the
+  Meadow Blind, and an **eastern box turtle** out after rain. Each is a tinted stand-in until a model of its own is imported.
+- **Fourteen new macro subjects** (forty-seven in all), among them a tiger beetle, a grasshopper, an American toad, a spotted
+  salamander, a cicada, a mourning cloak, a garden spider in its web, trillium, goldenrod, cardinal flower, a bracket fungus and a
+  fairy ring after rain. **Flower drifts**: dense wildflower patches with butterflies and bees by the pond, the blind and the road.
+- **The Nurse Log**, a new hidden place in the deep woods (with *More Hidden Places* on).
+- **Your packs:** footbridges that suit it wear your **hanging bridge** (the walkable deck is unchanged; untick *Use Pack
+  Footbridge* if it looks wrong), and the pause card's Settings row shows your **cog** icon.
+- Update the package, check the Console has no red errors (if it has, send them), then **Rebuild** and run the Asset Audit again.
+  Nothing in 1.14 has been seen in Unity yet: screenshots, please (the list is in [`CHANGELOG.md`](CHANGELOG.md)).
 
 ### What's new in 1.13.1 (fixes)
 - **Groundhogs and muskrats at their true size.** In 1.13.0 they came out as tall as trees. Models are now re-measured and corrected.

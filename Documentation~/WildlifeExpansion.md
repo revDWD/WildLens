@@ -3,9 +3,9 @@
 WildLens 1.0 ships five species and a framework for more. A new species is **data, not code**: a Species Definition
 asset (behaviour, senses, habitat, daily rhythm, generic placeholder body), optionally replaced by a purchased model.
 This document is the plan for growing the reserve's ecosystem without growing its mechanics. The candidate list
-still waiting for a model (chipmunk, goose, woodpecker, vulture, dove, bat, beaver; the duck, turtle, skunk and snake arrived in 1.11), each with its place and
+still waiting for a model (goose, woodpecker, dove, bat, beaver; the duck, turtle, skunk and snake arrived in 1.11, the chipmunk and vulture in 1.14 as tinted stand-ins), each with its place and
 hours, is in [WildlifeCampaign.md](WildlifeCampaign.md) §2. Crow, robin, chickadee, goldfinch, song sparrow and black
-bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below), and **mallard, painted turtle, striped skunk and common garter snake in 1.11**, and **wild boar and common muskrat in 1.13**: thirty-three species.
+bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below), and **mallard, painted turtle, striped skunk and common garter snake in 1.11**, and **wild boar and common muskrat in 1.13**, and **eastern chipmunk, turkey vulture, Baltimore oriole, indigo bunting and eastern box turtle in 1.14** (tinted stand-ins; [Systems.md](Systems.md) "Small Wonders (1.14.0)"): thirty-eight species.
 
 ## Principles
 1. **Every species earns its place in the reserve's story.** It should live somewhere specific and be active at a
@@ -51,7 +51,7 @@ their pattern.
    heron-like bird `MeasuredByHeight`). Without it a model is scaled from the placeholder's proportions, which is how
    every 1.7 songbird came out too big.
 10. **Add its id to `WildlifeSpawner.OwnStreamSpecies`** if it is appended after 1.7, so it draws from its own random
-    stream and moves no animal that was already there. **Since 1.11 also add it to `WildlifeSpawner.LateStreamSpecies`** (a place that holds only late-stream species takes its own place number, and its animals their own seed and schedule counters, so nothing already there moves). Append to `SpeciesDefaults.CreateAll()`; never reorder.
+    stream and moves no animal that was already there. **Since 1.11 also add it to the newest late-stream set** (1.10's four are in `LateStreamSpecies`, 1.13's in `LateStream2Species`, 1.14's in `W14LateStream3Species`; once a set has shipped, a new species needs a new set with its own salts in `WildlifeSpawner` and `WildlifeSchedule`). A place that holds only that set's species takes its own place number, and its animals their own seed and schedule counters, so nothing already there moves. Append to `SpeciesDefaults.CreateAll()`; never reorder.
 11. Later: import a free pack and run Wildlife Pack Setup (or Animal Model Setup for one model). **A species also needs
    an entry in `WildlifePackSetup.Names`** (its exact names and stand-ins) or no pack model will ever be matched to it;
    check `Reserved` too (woodpecker, hummingbird, duck, mallard, goose and swan are held back for their own species; the duck is now the mallard's own exact word, so a duck model can only be the mallard).
@@ -133,12 +133,14 @@ counter or anything aimed at the player. To give a species a habit:
 `WildlifeSpawner` then gives it an `AnimalRetreat`, and `WildlifeSchedule` tells it when to go away or come out. While away it is not
 rendered, photographable, startable or heard, and its brain stops; there is no dive or hide animation. Give it a hint sentence
 ("On sunny days from mid-morning, look for them basking on the log; on grey days they stay under."), and give its rhythm `Home` so
-the schedule never moves it. Detail: [Systems.md](Systems.md) "On the Bank (1.11.0)".
+the schedule never moves it. Detail: [Systems.md](Systems.md) "On the Bank (1.11.0)". **Never give it to a flyer** (1.14: the turkey
+vulture popped in near the ground and vanished mid-air): a bird that should not fly in bad weather keeps to its perch instead
+(`fairOnlyPeriods` with `foulPlace` Perch and `Habits(rainPlace: Perch)`, the hawk's data).
 
 ### Giving a species a voice (1.10)
 
-Every species has a voice or a stated reason for silence (the fox, cottontail, raccoon, opossum, black bear, turtle, skunk and snake are silent on
-purpose: see `VoiceBank`). A **new species should get a voice**:
+Every species has a voice or a stated reason for silence (the fox, cottontail, raccoon, opossum, black bear, turtle, skunk, snake, muskrat, turkey vulture
+and box turtle are silent on purpose: see `VoiceBank`). A **new species should get a voice**:
 1. Add **one entry** to `Scripts/Audio/VoiceBank.cs` (`Add("species_id", "one field-guide sentence", V(...))`): its calls as notes (a
    pitch sweep, length, gap and texture, written as birders describe it), then when and how far it is heard (calls per minute,
    dawn/dusk multipliers, rain and after-rain behaviour, range). Follow a similar species' line. Assets leave `voice` disabled; the

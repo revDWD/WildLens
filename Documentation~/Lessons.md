@@ -36,6 +36,12 @@ them are in [CONTRIBUTING.md](../CONTRIBUTING.md) ("Checklist for every change")
   door). Doorways are at least 1.0 m × 1.95 m, steps at most 0.4 m.
 - **A new species can quietly move every old one** (1.11). A shared counter or random stream does it: new species go in
   the newest late-stream set.
+- **Deleting scenery can move old things as surely as adding it** (1.14). The Nurse Log's first draft cleared rocks and logs
+  from its site; small life is placed by walking lists of them in order, so older fungi and moss would have moved. Any list
+  a later step draws from must not shrink: clear only what nothing later counts (the Nurse Log clears trees and bushes only,
+  and keeps 8 m from every older rock, log and stump).
+- **A sit point on a composite model must be a surface, not a box centre** (1.14). Insects hung inside the goldenrod's plume
+  and floated over trillium; find the surface by a ray, or name the part.
 
 ## 3. Signs, UI and input
 
@@ -74,6 +80,8 @@ them are in [CONTRIBUTING.md](../CONTRIBUTING.md) ("Checklist for every change")
   models whose scripts were removed.
 - **Matching parts by a bare word** (1.13). "fur", "hair", "shell" are also ordinary material names (the shipped
   Rabbit's only material is `Fur.001`); never delete by name without proving something else survives.
+- **Scale a pack model by the part people use, not its bounds** (1.14). The hanging bridge was first scaled by its overall
+  width (posts and rope anchors included), so its planks would not have met the generated deck. Measure the planks.
 - **Applying a rule beyond its reason** (1.6, 1.13). "Don't mix fidelities" was right for scenery and wrong for
   animals, and (1.13) wrong for scenery too: the director likes the mix. Reject by place and by what a pipeline can
   draw, not by style.
@@ -114,8 +122,11 @@ What the director's project holds today: [DirectorsPacks.md](DirectorsPacks.md).
 - **New systems during presentation milestones** (0.6). When the loop works and the look doesn't, fix the look.
 - **Decide what "absent" means before building it** (1.11). Not rendered, not photographable, not startled, not heard,
   brain stopped, never because of the player.
+- **An "absent" habit built for ground animals must not be given to a flyer** (1.14). The turkey vulture was first
+  "away unless fair" like the basking turtles: it popped in near the ground and vanished mid-air. A flyer stays present
+  and sits on its perch instead (the hawk's data).
 - **A rule must be re-asked when the director's taste says otherwise** (1.13).
-- **The authors never ran Unity** (0.7 to 1.13). Say what is unverified, every time, and say what to screenshot next.
+- **The authors never ran Unity** (0.7 to 1.14). Say what is unverified, every time, and say what to screenshot next.
 - **A baked skinned mesh must be placed with the renderer's own matrix (1.13.1).** `BakeMesh(mesh, true)` with a scale-one matrix divides the measure by the mesh node's scale: the Quirky muskrat came out tree-sized. Measure from skinned vertices and re-check the finished model against its real size.
 - **Terrain detail meshes are invisible to renderer-based material guards (1.13.1).** The terrain draws them itself, so a pack material URP cannot draw shows as magenta blobs in the grass. Check a detail mesh's material before giving it to the terrain.
 - **1.13.1 shipped without the independent reviewer** because the session was ending. Review `SkinnedBounds`, `DetailInstancingProblem` and `MaterialGuard.CheckScene` before building on them.
