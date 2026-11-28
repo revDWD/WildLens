@@ -1,419 +1,177 @@
 # AGENTS.md: WildLens
 
-**The handoff for anyone continuing WildLens, person or AI agent.** It says what the project is, why it is built the
-way it is, and **what to read next** for each topic. It is a map, not a manual: the detail lives in the linked
-documents. If you read nothing else, read §1, §5, §14 and §15.
+**The index of WildLens's project context, for anyone continuing it, person or AI agent.** It is a compendium, not a
+manual: each topic gets a few lines of orientation and a link to the document that holds the detail. If a fact is
+worth more than a line, it belongs in a linked document, not here.
 
----
+## 1. What it is
 
-## 1. Project Overview
+*Willow Creek Nature Reserve*: a quiet first-person wildlife photography game (**v1.13.1**, "Rooting Around"). You walk
+or ride a small trail bike around a generated reserve, notice animals, approach without spooking them, and photograph
+them with a telephoto or a macro lens. The day turns, the weather follows a forecast, and 33 species keep hours, answer
+the weather and have voices. **The place is the product; photography is the reason to be there.**
+It is a Unity UPM package (`com.revdwd.wildlens`, Unity 2021.3+, Unity 6 and URP tested). An editor builder generates
+the whole reserve into a scene; nothing is hand-edited. → [Design.md](Documentation~/Design.md), [README.md](README.md)
 
-**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.13.0). You walk or
-ride a small trail bike around a generated reserve (meadow loop, ridge overlook, Cattail Pond, old-growth grove,
-meadow blind, Willow Creek with its ford and falls, Reserve Road, footpaths, hidden places), notice animals,
-approach without spooking them, and photograph them with a telephoto or, since 1.5, a macro lens (small life from your packs since 1.7, generated small life since 1.9). The day turns, the
-weather follows a four-day forecast, and the wildlife keeps hours and **answers the weather** (since 1.9: deer shelter
-from rain and come out in the first sun, songbirds bathe after it, the hawk soars only in fair weather; fireflies, frogs
-and butterflies come out for their own conditions; since 1.11 turtles and snakes bask only in the sun). Since 1.10 the animals **have voices** (bird song, frogs, crickets, made
-in code, heard from the animal itself) and the blind, the Reserve Board and the Rock Shelter are dry. Since 1.13 **Esc opens a pause card** with settings, and the scenery may mix stylised and realistic art. These are natural events: conditions, never scripts. **The place is
-the product; photography is the reason to be there.**
+## 2. How work gets done
 
-**How it's built:** a Unity UPM package (`com.revdwd.wildlens`, Unity 2021.3+, Unity 6 tested, URP or Built-in).
-An editor builder (**WildLens ▸ Vertical Slice Builder ▸ (Re)build Slice In Open Scene**) generates the whole reserve
-into a scene; runtime scripts run the game. Nothing in the scene is hand-edited.
+- **You probably can't run Unity.** After every change run `Tools~/CompileCheck/compile-check.sh` (five configurations,
+  needs the .NET SDK 6+). It proves the code compiles, nothing more.
+- **The director** is a non-programmer playtester. They update by Package Manager git URL, rebuild, and send
+  screenshots, feedback and pasted **Asset Audit** reports. **Their screenshots are the truth.**
+- Give plain steps ("Update the package, check the Console for red errors, then Rebuild"). Commit and push finished
+  work to `main`. **Always say what to look at and screenshot next, and what is not yet verified.**
+- **The method (since 1.7):** the lead agent directs (plans, judges, integrates). Implementation goes to subagents that
+  own **disjoint files**, each compile-checked in a copy. An **independent, read-only reviewer who did not write the
+  code** reads every workstream before release, and its findings are fixed first. Do not skip the reviewer.
 
-**How work gets done:**
-- **You probably can't run Unity.** After every change run `Tools~/CompileCheck/compile-check.sh` (five
-  configurations, no Unity; needs the .NET SDK 6+, e.g. `apt-get install dotnet-sdk-8.0`). Then the user rebuilds and
-  playtests. **Their screenshots are the truth.**
-- **The user** is a non-programmer playtester and director. They install by Package Manager git URL
-  (`https://github.com/revDWD/WildLens.git`), use GitHub Desktop, and send screenshots with feedback. Give plain
-  steps ("Update the package, then Rebuild"), commit and push finished work to `main`, and always say what to look
-  at and screenshot next.
-- Release bookkeeping, the checklist for changes and the build → playtest loop: [CONTRIBUTING.md](CONTRIBUTING.md)
-  and §7 below.
-- **How the team works (since 1.7).** The lead agent acts as director: it plans, makes the art and design judgments,
-  reviews and integrates. It hands implementation to compartmentalised subagents that own **disjoint files** (wildlife,
-  small life, UI, reserve, assets, docs). Every workstream is compile-checked in a **copy** while the others keep
-  editing. An **independent, read-only reviewer who did not write the code** then reads each workstream for what only
-  real Unity would show, and its findings are fixed **before** release (this has caught 0.67 m songbirds, clips that did
-  not loop, frogs that could not hop, colours that never reached the models, a viewfinder row under the brackets...).
-  Terrain is prototyped and **measured outside Unity** before it ships. Then versions and docs, a final compile check, and a
-  push to `main`. Do not skip the reviewer: it has paid for itself every time.
+→ [CONTRIBUTING.md](CONTRIBUTING.md)
 
-## 2. Vision
+## 3. Non-negotiables
 
-A **naturalist's reserve**: somewhere people would happily spend an afternoon walking trails, riding to an
-overlook, watching wildlife and taking photographs. The direction has grown in steps, each from a playtest:
+Each is one line here. The reasons are in [Design.md](Documentation~/Design.md), [Lessons.md](Documentation~/Lessons.md)
+and [Roadmap.md](Documentation~/Roadmap.md) ("Not to build").
 
-- **0.7, a reserve, not a loop:** places worth travelling to, each with a reason to go.
-- **0.8, a simulation of a place, not a feature-heavy game:** ecological structure (dense, open, sparse), water that
-  connects places, habitats with identities, quiet stewardship, wildlife where it would really be.
-- **0.9, a place with rhythms:** dawn mist, golden hour, dusk; "I want the pond at dawn" should emerge from the world.
-- **1.4–1.5, elevation, weather and small life:** ridges and valleys, a forecast to plan around, a macro lens for
-  wildflowers, insects, frogs and fungi (as models arrive).
+- **No progression:** no XP, currency, unlocks, missions, quests, achievements, checklists, collectibles, inventory,
+  crafting, combat, hunting, survival or failure states. No faster bike. No bigger map without a reason to go there.
+- **Events are conditions, never scripts.** The hour, the weather now, the weather lately, the forecast. Never the
+  player, a counter, a marker or a reward.
+- **Nothing persistent on screen.** The screen is empty by default; no always-on HUD, markers or compass.
+- **Rebuild, don't hand-edit.** Everything in the scene is generated. Builder output changed → bump
+  `WildLensVersion.Environment`.
+- **Licence rule:** commit only files that are free **and** redistributable (CC0, or credited CC-BY), listed in
+  `Art~/CREDITS.md`. Never commit store packs, free ones included.
+- **A package cannot depend on a store pack's code,** and a pack is only "there" when the Asset Audit shows it.
+- **Serialized enums are append-only.** Species assets and journal saves are versioned and migrated.
+- **Never consume the builder's shared random sequence.** Use a private, seeded `System.Random`; carve terrain late.
+- **Unity 6 rejects instance-ID APIs** (`GetInstanceID`, `InstanceIDToObject`, `objectReferenceInstanceIDValue`) and
+  the compile check cannot see it. Grep for them before release.
+- **A mixed look is welcome.** The director: "keep them, i do not mind a mixed look, of stylized and realistic,
+  whichever model is better for the situation". Reject scenery by place, never by style.
 
-The question is never "what system is missing?" but **"what would make this place feel more real?"** Every playtest
-since 0.6 has rewarded realism of place (light, habitat, water, height, signs) and been indifferent to mechanics.
+## 4. Current state, in one paragraph
 
-Inspirations: *Pokémon Snap* (the photograph is the reward), *Firewatch* (a place that feels real, a calm pace), and
-real nature observation (patience, and the moment an animal accepts you).
-→ The full story of each step: [Documentation~/History.md](Documentation~/History.md).
+**1.13.0 compiles and runs on Unity 6000.6.10f1 (URP)**; the director, 28 November 2026: "it is looking great though".
+Two bugs came with it: tree-sized groundhogs (the Quirky Muskrat stand-in) and magenta blobs in the grass that are not
+animals. **1.13.1 addresses both and is not yet confirmed** (sizes re-measured and corrected; a scene-wide material
+guard that names what it replaces). Still unseen or unheard: the boar, the pause card, most of 1.9 to 1.13, and every
+voice. Four species are placeholder bodies; the turkey is a tinted chicken. The authors have never run Unity.
+→ [ProjectState.md](Documentation~/ProjectState.md)
 
-## 3. Design Philosophy
+## 5. What to do next
 
-**Priorities, in order:** feel of the encounter → camera feel → visual credibility → content breadth.
+1. Confirm the 1.13.1 fixes from the director's screenshots and the `[WildLens] Material guard (scene)` Console line.
+2. Tune 1.9 to 1.13 from screenshots and the director's ears. No new features until it looks and sounds right.
+3. Use the packs the audit finally showed: one hanging footbridge, a cog icon for the Settings row.
+4. Real models for the turkey and the placeholders (a browser job for the director).
+5. Then more relief, trees, night, and the journal's "???" rows (the director's decision).
 
-**The loop:** ride → spot something → stop → park (R) → raise the camera → walk the last stretch → back to the bike.
-Anything that adds friction to it is a bug.
+→ [Roadmap.md](Documentation~/Roadmap.md) (2.0 "True to Life"), [ProjectState.md](Documentation~/ProjectState.md) section 5
 
-**Working rules that have paid off** (each was learnt the hard way; see History):
-- **Approachable realism.** Behaviour is grounded in real animals but tuned so patience always works: standing still
-  always lets an animal settle.
-- **Encounters from placement, rhythms from the clock and the weather.** Hotspots, residences and schedule anchors put
-  animals where they'd be; time of day and weather move them, and since 1.9 the weather also brings natural events (a
-  bath after rain, a hawk that waits out the grey). Nothing spawns on cue. Patterns are consistent and learnable.
-- **Events are conditions, never scripts.** Something may happen because of the **hour**, the **weather now**, the
-  **weather lately** or the **forecast**. It never happens because of the **player**, a counter, a marker or a reward, and
-  the same hour and forecast always give the same result. A hint belongs in a species' field notes, not on the screen.
-- **Destinations, not distance; ecology over geography; elevation first.** Never grow the world without a reason to
-  visit; vary it by habitat; ask what the ground does before building anything.
-- **"Why would a photographer come here?"** Every landmark answers it with a subject, light or a view.
-- **Trail hierarchy.** The Reserve Road is for getting between places (riding); footpaths are for being somewhere
-  (walking). Roads stop at pull-offs.
-- **Stewardship, lightly.** Signs, bridges, benches and a register say "someone looks after this place", never a
-  theme park.
-- **A sign is read in two seconds from the trail:** big title, one short line, a pictogram, a number. Paragraphs go.
-- **Consolidate at entrances** (1.6). One deliberate structure says more than four loose signs.
-- **Hidden, not collected.** Optional places are found and named once, never counted or rewarded.
-- **Prove it, don't assume it.** When the player says something doesn't work, build a probe (F3 overlay, F4 zoom
-  self-test, stale-scene notice, `SignCheck`) before changing anything else.
-- **Rebuild, don't hand-edit.** Licence safety is absolute (§9).
+## 6. The compendium
 
-**The trail bike:** a small trail bike (Trail 125-like), quiet-ish, friendly, practical. Modest speed (≈45 km/h on
-the Reserve Road, ≈22 on footpaths, ≈20 across country), gentle acceleration, loud to wildlife on purpose so the last
-stretch is always on foot. No stunts, damage, fuel or upgrades. → [Documentation~/TrailBike.md](Documentation~/TrailBike.md).
-
-## 4. What Makes WildLens Successful
-
-From every playtest so far, the things players respond to:
-1. **The approach.** Animals notice you (Calm → Aware → Alert → Fleeing); you freeze, they settle, you creep closer.
-2. **A camera that feels like a camera.** Raise, zoom in steps, autofocus hunting and locking, the shutter
-   blackout, the print developing.
-3. **Fair, legible grading.** Frame fill, focus, behaviour and composition, with viewfinder brackets that show the
-   grade *before* you press the shutter. Poor / Good / Excellent, not numbers.
-4. **A place worth looking at through a 16× lens**: scanned ground, rock and wood, HDRI skies, real relief.
-5. **A place worth travelling through**: named destinations with signature details (the ridge telescope, the
-   canoe, the Grandmother Oak, the falls), connected by the creek and the road.
-6. **Time and weather that change the place**: the same spot is different at dawn, at dusk and after rain.
-
-## 5. Things We Deliberately Avoid
-
-Left out on purpose. Don't add them unless the director asks:
-- **Progression, XP, currency, unlocks, missions, quests, achievements, checklists, inventory, crafting.** WildLens
-  is about attention, not accumulation. The journal (species seen, best photo each, the field notebook) is the only
-  record.
-- **Combat, hunting, survival, failure states.** A fleeing animal is the only "fail", and it comes back.
-- **Collectibles**, **scripted or triggered wildlife events** (anything aimed at the player, counted or rewarded), quest
-  markers, compass HUDs, and **an always-on HUD** (the screen is empty by default since 1.9: a faint centre dot, quiet
-  prompts that retire, the viewfinder when the camera is up). Natural, condition-driven events (§3) are wanted.
-- **A faster or more capable bike.** Fix routes, not the vehicle.
-- **New systems during presentation milestones.** When the loop works and the look doesn't, fix the look.
-- **A bigger map without a reason** to go to the new part.
-
-→ The complete list, with what to build instead: [Documentation~/Roadmap.md](Documentation~/Roadmap.md).
-
-## 6. Current Project State (1.13.0, "Rooting Around")
-
-**Proven in Unity** (the 1.7 audit, the 1.8 playtest "a major success", the 1.9 screenshots in URP on Unity 6000.6, and screenshots
-after 1.11.1): the automatic pack pipeline and the pack animals, the approach-and-photograph loop, camera feel, legible grading, the
-viewfinder and keeper print, the generated wildflowers, the bike, the distant waterfall, named places with real elevation, the day
-cycle and forecast, Willow Creek, hidden places, the Reserve Road and footpaths, one sign standard and the Reserve Board. **The
-magenta birds are fixed for the cardinal and blue jay** (director, 1.12.1 screenshots; 1.11.1 found the cause: five birds pointed at a
-deleted material and every rebuild skipped them; models with a missing or undrawable material are now always rebuilt, and
-`MaterialGuard` repairs one at runtime). Unity 6 compile of 1.10.1 onward is implied by those screenshots.
-
-**Written since and not yet run in Unity** (each compiles in five configurations; read [CHANGELOG.md](CHANGELOG.md) for detail):
-- **1.13.0:** two species (33 in all, 24 with voices): the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the
-  bear; the user's Wild Boar pack, a placeholder without it) and the **common muskrat** (Cattail Pond and the Hidden Pond; silent;
-  the free Quirky Series model, also a tinted stand-in for the groundhog); the **pause card and settings** (Esc: Resume, Controls,
-  Settings, Journal; volume, voices, sensitivity, invert, quality, fullscreen, reset; saved); **a mixed look** (the Environment Kit
-  accepts stylised scenery and ranks by pipeline folder, size, prefab, LODs; §11); pack handling (pipeline folder first, heavy
-  models last, LOD prefabs flattened, fur shells removed, a pack model may replace a shipped stopgap); new **Asset Audit** sections
-  (pack inventory, bridges, icons and UI art, UI prefabs).
-- **1.12.0 and 1.12.1:** insects from the BugPack and Patchmesh packs, three new subjects (ant, cabbageworm, wolf spider), 33 subjects in
-  all; skunk and snake textures as files; **sign lettering on a depth-tested material** (`Shaders/WildLensSignText.shader`) so it no
-  longer shows through boards.
-- **1.11.x:** four species (mallard, painted turtle, striped skunk, garter snake), **basking** (turtles and snakes out only in fair
-  weather, `AnimalRetreat`), `maxStepDown` for bank dwellers; tints for the rabbit, fox, squirrel and turtle.
-- **1.10:** eight free animal models, **voices** (`VoiceBank`, judged only from spectrograms), **rain shelter** at three roofs, the material
-  repair. **1.9:** weather habits, 26 generated small-life models, the quieter screen, Hemlock Ravine and four hidden places.
-
-**The director's latest audit reported WildLens 1.11.1**, so 1.12.x may not have been installed when it was run. The director's Wild Boar and
-Quirky Series (muskrat), BugPack and Patchmesh packs are in the project. **The director's bridge, casual-icon and settings-menu packs were NOT visible in it**
-(wait for the next audit, now with sections for exactly these); bridges and icons are **not used yet**. The pause card was built into
-WildLens because a package cannot depend on a store pack's code.
-
-**Weakest, in order** (honest):
-1. **Placeholder bodies:** heron, raccoon, owl and sandpiper; the **groundhog** has only a tinted muskrat stand-in (when the Quirky pack
-   is present); the **turkey is still a tinted chicken** and the opossum a stand-in rat. The model search is finished (no free,
-   redistributable model found for the rest on the hosts the build machine can reach; poly.pizza asks for a browser check, kenney.nl
-   refuses, Quaternius' downloads sit on Google Drive): a **browser job for the director**, and the upgrade rule swaps a better model in.
-   → [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md).
-2. **Voices are unheard** (spectrograms only; the boar's grunt is the newest). Ask for ears.
-3. **Unseen:** the boar and muskrat (size, facing, colour), the snake and skunk textures, the pause card at real screen sizes, the
-   generated small life beyond the wildflowers, Willow Falls' curtain, the Rock Shelter's crag and the cascade's ledges. **If anything is
-   pink, read the audit's "animals as built" table and the Console's `materials:` and `Material guard` lines first.**
-4. **Three unidentified things from one wide screenshot (open):** a tan flat block on a rock by a viewing platform; a purple speck on
-   distant rocks; trees that read as low-poly (the mixed-look decision now makes such trees acceptable). Ask for close-ups and the
-   `[WildLens] Environment Kit` Console line.
-5. **Trees** read as lollipops at distance (leaf cards, no LODs or billboards); the Kit's SpeedTree route was never confirmed. Grass is
-   flat billboards unless the kit supplies mesh grass. Props are boxes; sign text is unlit TextMesh. → [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md).
-6. **Sky and water:** three HDRIs re-tinted, no night sky, no moving clouds; rain falls under tree canopy (three roofs stop it); no
-   refraction or foam. A game night lasts about 11 real seconds, so night voices are heard at dusk.
-7. **The journal's Wildlife page lists unseen species as "???" rows,** which sits uneasily with "no checklists" (§5): a decision for the director.
-8. **Untested at scale on low-end hardware** (about 200 small-life instances, 33 species, ten pooled voices).
-9. **The authors of 0.7 to 1.13 never ran Unity.** Everything visual was verified only through screenshots, sound only through
-   spectrograms. Expect tuning.
-
-→ Per-system state and tuning: [Systems.md](Documentation~/Systems.md). Visual weaknesses: [VisualRoadmap.md](Documentation~/VisualRoadmap.md).
-The recommended next milestone, **2.0 "True to Life"**: [Roadmap.md](Documentation~/Roadmap.md).
-
-## 7. Architecture Overview
-
-- **Two assemblies.** `Scripts/` (runtime, `WildLens.Runtime`) runs the game; `Editor/` (`WildLens.Editor`) builds
-  the reserve. Folders ending `~` (`Art~`, `Documentation~`, `Tools~`) are ignored by Unity.
-- **The builder pipeline** (`Editor/WildLensSliceBuilder.cs`): trail loop → trailhead → reserve plan (sites chosen
-  from the terrain, landforms, creek, falls, ford, tracks by A*, pull-offs) → scenery by density zone and kit role →
-  destinations → ecosystem (bridges, creek life, residences, anchors) → discoveries → **late geography** (Hemlock Ravine
-  and four hidden places, `GeographyBuilder` / `HiddenPlacesBuilder`; late **on purpose**: it runs after every pass that uses
-  the shared random sequence, so ground carved here moves no tree, and it settles what stood where the ground moved) →
-  macro subjects (plants, small life from packs, then generated small life) → terrain paint and grass → wind, light, sky →
-  **grounding pass** → **sign check**.
-- **Runtime:** `WildLensGame` bootstraps; `DayCycle` and `WeatherCycle` drive light and rhythms (`WeatherCycle` also owns the
-  one memory of the rain); `WildlifeSpawner` places residents; `WildlifeSchedule` moves them by the pure rules in
-  `WeatherHabitRules` (a species' rhythm plus its `WeatherHabits`); small life comes out by `NaturalConditions`;
-  `AnimalAgent` → `GroundAnimal`/`FlyingAnimal` run behaviour with `WildlifeAwareness`;
-  `CameraModeController` → `ZoomLens`/`FocusController` → `PhotoCamera` → `PhotoAnalyzer`/`MacroAnalyzer` →
-  `JournalService`; `TrailBike` rides. The screen is `HudController` composing `ViewfinderView`, `PromptView`, `NoticeView`,
-  `ControlsCardView` and the journal, all styled from `UiStyle`. **Since 1.10:** `VoiceDirector` (created at runtime) plays the
-  calls in `VoiceBank` (one recipe per species, rendered once by `VoiceSynth`, scheduled by the pure `VoiceRules`; `Scripts/Audio/`),
-  and `RainShelter` volumes (`Scripts/Environment/`) stop the rain and muffle its sound under three roofs. **Since 1.11:**
-  `AnimalRetreat` (`Scripts/Wildlife/`) puts a basking animal "away" (renderers, colliders, `Photographable` and awareness off, the
-  brain stopped) when `WildlifeSchedule` says so; it exists only on species with `awayUnlessFair`. **Since 1.13:** `PauseMenuView` (Esc; Resume,
-  Controls, Settings, Journal; keyboard driven, paused through `WildLensGame.SetUiOpen`) draws the settings that `GameSettings` owns (defaults, clamping,
-  `PlayerPrefs` keys `WildLens.MasterVolume`, `.Voices`, `.VoiceVolume`, `.MouseSensitivity`, `.InvertY`, `.Quality`, `.Fullscreen`; loaded and applied in
-  `WildLensGame.Awake`); the look code reads `GameSettings.LookScale` and `YSign`.
-- **Data, not code, for content:** species are `SpeciesDefinition` assets (`SpeciesDefaults`), small subjects are
-  `NaturalistSubject` (`SubjectDefaults`, 33 since 1.12, most with generated models in `SmallLifeShapes`). Thirty-three species,
-  each with optional `WeatherHabits` (natural events are data too; basking is `awayUnlessFair` and `fairFromHour`; a bank dweller has `maxStepDown`). Enums are serialized as integers: **append, never reorder.** Species
-  assets and journal saves are versioned and migrated. A new species must be added to `WildlifeSpawner`'s own-stream set
-  and to the **newest late-stream set** (three exist: 1.8 and earlier use none, 1.10's four use the first, 1.13's boar and muskrat the second;
-  so existing animals keep their places and timing) and `WildlifePackSetup`'s name table (and given a real size in `AnimalPrefabFactory.RealSize`).
-- **Store assets are found, not shipped:** the Environment Kit (scenery by ecological role), Animal Model Setup and
-  Wildlife Pack Setup (animals), Macro Subjects From Packs (small life) and the Asset Audit use what the user imported
-  into their own project.
-
-**Checklist for every change** (details in [CONTRIBUTING.md](CONTRIBUTING.md)):
-- The compile check passes. New file or folder → commit its `.meta`.
-- Builder output changed → bump `WildLensVersion.Environment` (old scenes are then flagged stale). `Art~` changed →
-  bump `ArtLibrary.ImportVersion` and update `Art~/CREDITS.md`.
-- Factory output changed, a species' colours changed, **or anything about how models' materials are made** → bump
-  `AnimalPrefabFactory.FactoryVersion` (auto-built models are then refreshed; colours are baked into the model's materials).
-- Retune a voice → edit its one line in `VoiceBank` (assets leave `voice` off). A new species gets a voice there too, or is
-  silent on purpose (say why in the file).
-- A new roofed place → add a `RainShelter` sized from the roof's own numbers, in the builder that makes the roof.
-- Changed a generated small-life model → bump `SmallLifeModels.ModelVersion`.
-- New terrain shaping → carve it in the **late geography step** and settle what stands there; **prototype and measure
-  first** (outside Unity), and use a private random stream.
-- New UI → style it from `UiStyle`; **nothing persistent on screen**; any uGUI, Input System or URP member you use must
-  exist in real Unity, not just in the compile-check stubs.
-- A species that should be **absent at times** (basking) → `awayUnlessFair` / `fairFromHour` in its `WeatherHabits` (the spawner
-  gives it an `AnimalRetreat`), never a script. A **bank or ledge dweller** → `maxStepDown`.
-- A new species → also the spawner's **newest late-stream set** (a new set, with its own salts in `WildlifeSpawner` and `WildlifeSchedule`, if the
-  last one has shipped), so animals that already exist keep their places and timing.
-- A new setting → `GameSettings` (default, clamp, key, setter that applies and saves), then a row in `PauseMenuView`; keys keep the `WildLens.` prefix.
-- **Before release, grep new code for Unity APIs that Unity 6 rejects** (anything instance-ID: `objectReferenceInstanceIDValue`,
-  `GetInstanceID`, `InstanceIDToObject`). The compile check uses 2021 libraries and cannot see them; reach such values by reflection.
-- New species habit → data in `SpeciesDefaults` (`WeatherHabits`, one hint sentence in the field notes), then
-  `SpeciesDefaults.ApplyHabits` carries it to existing assets; never a trigger.
-- Release → bump `package.json` and `WildLensVersion.Package`; update `Features`, `RecentChanges`, `ReleaseName`,
-  `ReleaseDate` (the Reserve Board shows them); `CHANGELOG.md`; `Systems.md`; and this file's §6.
-- New sign → `SignKit.Sign`/`SignKit.Panel`, positions in **reader space**; check the `SignCheck` Console line.
-- New prop on legs or posts → name supports `Post`/`Leg` (log seats `Seat Log`) so `GroundingPass` grounds them.
-- Anything walked into → doorways ≥ 1.0 m × 1.95 m, steps ≤ 0.4 m (CharacterController r 0.35, skin 0.05, h 1.8).
-- New scenery → route through kit roles (`KitPlacement`); keep the random sequence unchanged when the kit is empty.
-
-→ File map, key flows and packaging: [Documentation~/Architecture.md](Documentation~/Architecture.md).
-
-## 8. File and Documentation Map
-
-| Read | When you need… |
+### Start here
+| Read | When… |
 |---|---|
-| [README.md](README.md) | the player-facing introduction, install steps, controls |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | setup, the build → playtest loop, the release checklist |
-| [CHANGELOG.md](CHANGELOG.md) | what changed in each version |
-| [Documentation~/Architecture.md](Documentation~/Architecture.md) | where code lives, the file map, key flows through the code |
-| [Documentation~/Systems.md](Documentation~/Systems.md) | how each system works, with tuning numbers (camera, awareness, day, weather, macro, signs, terrain…) |
-| [Documentation~/History.md](Documentation~/History.md) | why things are the way they are: every release and its lessons |
-| [Documentation~/Roadmap.md](Documentation~/Roadmap.md) | what to build next, in order, and what never to build |
-| [Documentation~/ReserveExpansion.md](Documentation~/ReserveExpansion.md) | the reserve's design: destinations, tracks, future places |
-| [Documentation~/WildlifeExpansion.md](Documentation~/WildlifeExpansion.md) | the species framework and adding a species |
-| [Documentation~/WildlifeAssetStrategy.md](Documentation~/WildlifeAssetStrategy.md) | animal models: direction, free sources, Wildlife Pack Setup |
-| [Documentation~/WildlifeCampaign.md](Documentation~/WildlifeCampaign.md) | the plan, filled in from the user's pack audit: species to keep, replace and add, small life, the bike, ecology by place |
-| [Documentation~/EnvironmentMigration.md](Documentation~/EnvironmentMigration.md) | the environment audit, free scenery packs, the Environment Kit |
-| [Documentation~/VisualRoadmap.md](Documentation~/VisualRoadmap.md) | art sourcing, licensing, visual weaknesses |
-| [Documentation~/TrailBike.md](Documentation~/TrailBike.md) | the bike model, free models reviewed, dropping one in |
-| [Art~/CREDITS.md](Art~/CREDITS.md) | every committed art file, its source and licence |
-| `Tools~/CompileCheck/` | compiling without Unity (add a stub member when you use a new uGUI/Input System/URP API) |
+| [README.md](README.md) | you want the player's view: what the game is, install steps, controls |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | you are about to change anything: the loop, the checklist, releasing |
+| [Documentation~/ProjectState.md](Documentation~/ProjectState.md) | you need to know what works, what is broken and what nobody has seen |
+| [Documentation~/Roadmap.md](Documentation~/Roadmap.md) | you are choosing what to build, or wondering if something is off-limits |
 
-## 9. Asset Strategy
+### Design and direction
+| Read | When… |
+|---|---|
+| [Documentation~/Design.md](Documentation~/Design.md) | you need the vision, the philosophy, the loop, the bike principle, what players respond to, what we avoid, the wildlife, environment and photography directions, or the asset strategy |
+| [Documentation~/Roadmap.md](Documentation~/Roadmap.md) ("Not to build") | someone proposes a system, a reward or a marker |
+| [Documentation~/History.md](Documentation~/History.md) | a decision looks odd: most have a playtest behind them |
 
-- **Committed: free, and free to pass on** (director, November 2026: "assets no longer need to be CC0, just free"). Any
-  free licence that allows redistribution is welcome in `Art~`: CC0, and attribution licences such as CC-BY **with the
-  author credited** in `Art~/CREDITS.md`. So far: Poly Haven skies, terrain, surfaces, rocks, wood, plants; Quaternius
-  animals; and, since 1.10, eight animals from OpenGameArt by several authors (all CC0 but the skunk, CC BY 4.0, credited). Keep sizes modest (2k): `Art~` ships to every user.
-- **Store assets, free ones included, are never committed** (the Asset Store EULA forbids redistribution). The user
-  imports them locally; WildLens finds and places them: the **Environment Kit** for scenery (by ecological role),
-  **Animal Model Setup** and **Wildlife Pack Setup** for animals, a named-pivot model for the bike.
-- **Everything else is generated**: meshes, icons, materials, the terrain's landforms.
-- Still not committable, because their licences forbid passing the files on: Asset Store packs (free ones included),
-  "personal use only" models, re-uploads of paid packs. The user may import any free asset into their own project.
-  HDRP-only environments remain unusable.
+### Current state and plans
+| Read | When… |
+|---|---|
+| [Documentation~/ProjectState.md](Documentation~/ProjectState.md) | you need the newest evidence, the proven list, the unseen list per release, the weakest list |
+| [CHANGELOG.md](CHANGELOG.md) | you need what a version changed, and what the director was asked to screenshot |
+| [Documentation~/Roadmap.md](Documentation~/Roadmap.md) | you need the order of work for 2.0 and after |
+| [Documentation~/VisualRoadmap.md](Documentation~/VisualRoadmap.md) | you need the honest list of visual weaknesses and art sources |
 
-→ [VisualRoadmap.md](Documentation~/VisualRoadmap.md), [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md).
+### How systems work
+| Read | When… |
+|---|---|
+| [Documentation~/Architecture.md](Documentation~/Architecture.md) | you are lost in the code: the overview, the builder pipeline, the file map, key flows |
+| [Documentation~/Systems.md](Documentation~/Systems.md) | a number looks wrong, or you need how a system behaves: camera, grading, awareness, day, weather, habits, voices, macro, signs, terrain, the pause card |
 
-## 10. Wildlife Direction
+### Content
+| Read | When you work on… |
+|---|---|
+| [Documentation~/WildlifeExpansion.md](Documentation~/WildlifeExpansion.md) | a new species, a weather habit ("Events as data"), a voice |
+| [Documentation~/WildlifeCampaign.md](Documentation~/WildlifeCampaign.md) | which species to keep, replace and add; small life; ecology by place |
+| [Documentation~/WildlifeAssetStrategy.md](Documentation~/WildlifeAssetStrategy.md) | animal models: the upgrade rule, free sources, Wildlife Pack Setup, licence rules |
+| [Documentation~/Systems.md](Documentation~/Systems.md) (1.9.0 "Small life", Macro) | small life and the macro lens |
+| [Documentation~/ReserveExpansion.md](Documentation~/ReserveExpansion.md) | places, tracks, the ravine, hidden places, future places |
+| [Documentation~/EnvironmentMigration.md](Documentation~/EnvironmentMigration.md) | scenery, trees, grass, the Environment Kit |
+| [Documentation~/TrailBike.md](Documentation~/TrailBike.md) | the bike: its model, free models reviewed, dropping one in |
+| [Art~/CREDITS.md](Art~/CREDITS.md) | any committed art file: its source and licence |
 
-Thirty-three species are in, each with a place first (a niche) and a body defined as data. **Since 1.9 each can also have
-weather habits** (`WeatherHabits`: where it goes in rain, after rain, in fair weather only; a livelier window after rain; a
-hint sentence in its field notes). Habits are data, the rules are `WeatherHabitRules`, and the day is the same every time.
-**The upgrade rule (1.9):** a model WildLens chose itself is replaced when a strictly better one is imported (a real Fox
-over the tinted dog); a model chosen by hand in a setup window is never touched. **From 1.6, animals do not
-need to be photorealistic or share one style.** Recognisable silhouette → animation → variety → consistency within a
-species → realism, in that order. A stylised owl is a fine barred owl; one tinted songbird model can be five species.
-Mixed packs are fine, and since 1.13 so is a mixed look in the scenery too (see §11): director, November 2026, about stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is better for the situation".
+### Process
+| Read | When… |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) ("Checklist for every change") | you add a species, sign, prop, setting, roof, terrain or UI: what else must change |
+| [CONTRIBUTING.md](CONTRIBUTING.md) ("Release checklist") | you release: versions, changelog, which documents to update |
+| [Tools~/CompileCheck/README.md](Tools~/CompileCheck/README.md) | the compile check fails, or you use a new uGUI, Input System or URP member (add a stub) |
+| [Documentation~/Systems.md](Documentation~/Systems.md) (1.9.0, 1.10.0) | you change the pure rules (`WeatherHabitRules`, `VoiceRules`, `NaturalConditions`). There is no automated test suite: the compile check is the only automated check |
 
-**Since 1.10 they also have voices** (`VoiceBank`: 24 of the 33 species, the wild boar being the newest; the fox, cottontail, raccoon, opossum, black bear, turtle, skunk, snake and muskrat are
-silent on purpose). A new species should get a voice, or a stated reason for silence.
+### Evidence and probes
+What the director can send, and what each tells you. Ask for these before theorising.
+| Probe | What it tells you | Documented in |
+|---|---|---|
+| **Asset Audit** (WildLens ▸ Asset Audit Report, pasted) | the WildLens version actually installed, every pack and file kind, "animals as built" with materials, bridges, icons | [Systems.md](Documentation~/Systems.md) 1.7.0, 1.10.0, 1.13.0; [DirectorsPacks.md](Documentation~/DirectorsPacks.md) |
+| Console, red lines | why an update "did nothing": a compile error blocks everything | [Lessons.md](Documentation~/Lessons.md) section 6 |
+| Console `[WildLens] Wildlife models…` | which model each species got, its materials, fur and LOD messages | [Systems.md](Documentation~/Systems.md) 1.10.0, 1.13.0 |
+| Console `[WildLens] Material guard…` | which materials could not be drawn and were replaced (scene-wide since 1.13.1) | [Systems.md](Documentation~/Systems.md) 1.11.1, 1.13.1 |
+| Console `[WildLens] Environment Kit…`, `Small life:`, `Reserve:` | what the kit picked and rejected; macro subjects placed; the ravine and hidden places built | [Systems.md](Documentation~/Systems.md) 1.9.0, 1.13.0 |
+| Console `[WildLens] Sign check:` (`SignCheck`) | lettering that overflows or misses its board, after every build | [Systems.md](Documentation~/Systems.md) 1.4.0 |
+| **F3** overlay, **F4** zoom self-test | cameras, field of view, input backend, scene build version, shelter; measured zoom | [Systems.md](Documentation~/Systems.md) 0.5.0, 1.10.0 |
+| Stale-scene notice | the scene was not rebuilt since the update | [Systems.md](Documentation~/Systems.md) 0.6.0 |
+| Capture Comparison Shots | before and after views from every scenic viewpoint | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
-**Since 1.11 four more** (mallard, painted turtle, striped skunk, common garter snake) live on banks, a log, a den and a rock, and
-the turtle and snake **bask only in fair weather** (`awayUnlessFair`; when not out they are simply not there).
-**Since 1.13 two more:** the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the bear; in cover in rain, rooting afterwards; from the
-user's Wild Boar pack, a placeholder without it; a grunt voice) and the **common muskrat** (the banks of Cattail Pond and the Hidden Pond; silent; from the free
-Quirky Series pack).
+### Lessons
+| Read | When… |
+|---|---|
+| [Documentation~/Lessons.md](Documentation~/Lessons.md) | **before any change**: every mistake that cost a milestone, by theme |
+| [Documentation~/History.md](Documentation~/History.md) | you want the story behind a lesson, release by release |
 
-**Next:** playtest 1.13 (the boar at dawn and dusk under the old oaks, the muskrat on the bank, the voices by ear, the pack birds and insects
-through the lens) and fix what the pictures and the director's ears show. Then **real models for the turkey** and the placeholders (heron,
-raccoon, owl, sandpiper, groundhog), plus a truer opossum: the model search is finished (see §6), the director downloads them in a browser and the
-upgrade rule swaps a better model in. Candidates still waiting for a model: goose, woodpecker, vulture, chipmunk, dove, bat, beaver. New
-species need a place they would really live, never a count, a voice or a stated silence, an entry in `WildlifePackSetup`'s name table, a real
-size and the spawner's own-stream set plus the **newest** late-stream set. The plan: [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md).
-→ [WildlifeAssetStrategy.md](Documentation~/WildlifeAssetStrategy.md), [WildlifeExpansion.md](Documentation~/WildlifeExpansion.md).
+### The director's packs
+| Read | When… |
+|---|---|
+| [Documentation~/DirectorsPacks.md](Documentation~/DirectorsPacks.md) | you want to use a model, bridge or icon from a pack: what is imported, what WildLens does with it, what was rejected and why |
 
-## 11. Environment Direction
+### Code entry points
+The full file map is in [Architecture.md](Documentation~/Architecture.md).
+| File | What starts there |
+|---|---|
+| [Editor/WildLensSliceBuilder.cs](Editor/WildLensSliceBuilder.cs) | the builder pipeline, in order |
+| [Editor/ReserveBuilder.cs](Editor/ReserveBuilder.cs) | destinations, the creek, tracks, structures |
+| [Editor/GeographyBuilder.cs](Editor/GeographyBuilder.cs) | the late geography step (carve late and settle) |
+| [Editor/SignKit.cs](Editor/SignKit.cs) | every sign, in reader space |
+| [Editor/AnimalPrefabFactory.cs](Editor/AnimalPrefabFactory.cs) | how animal models are built, sized and given materials (`FactoryVersion`, `RealSize`) |
+| [Editor/WildlifePackSetup.cs](Editor/WildlifePackSetup.cs) | which pack model becomes which species (the name table) |
+| [Editor/EnvironmentKitScanner.cs](Editor/EnvironmentKitScanner.cs) | which pack scenery fills which ecological role |
+| [Editor/AssetAudit.cs](Editor/AssetAudit.cs) | the Asset Audit report |
+| [Scripts/Core/WildLensGame.cs](Scripts/Core/WildLensGame.cs) | the runtime bootstrap |
+| [Scripts/Core/WildLensVersion.cs](Scripts/Core/WildLensVersion.cs) | package and scene versions, the Reserve Board's release facts |
+| [Scripts/Data/SpeciesDefaults.cs](Scripts/Data/SpeciesDefaults.cs) | all 33 species as data, with their weather habits |
+| [Scripts/Wildlife/WildlifeSpawner.cs](Scripts/Wildlife/WildlifeSpawner.cs) | residents and the random streams that keep old animals in place |
+| [Scripts/Wildlife/WeatherHabitRules.cs](Scripts/Wildlife/WeatherHabitRules.cs) | the pure rules for natural events |
+| [Scripts/Audio/VoiceBank.cs](Scripts/Audio/VoiceBank.cs) | one voice recipe per species |
+| [Scripts/UI/UiStyle.cs](Scripts/UI/UiStyle.cs) | the one style for everything on screen |
 
-**Grounded, and free to mix.** Scanned surfaces, real relief (landforms regenerate WildLens's own terrain each
-build), density that varies with habitat, water that connects places, light that changes through the day and the
-weather. Never flatten land to make placement easy. **A mixed look is welcome** (1.13: the old rule "the environment stays photographic, never mix stylised scenery" is withdrawn): use whichever model is better for the situation, stylised or realistic, low-poly or scanned. What still matters is that things belong in an eastern woodland reserve (no palms, cacti, snow or fantasy trees; the Environment Kit rejects by place, never by style), sit on the ground properly and read well through the lens. Ground every prop. The
-biggest open gain is **trees** (via the Environment Kit's SpeedTree route, unproven in Unity), then grass, props,
-night sky and wet weather. **Since 1.9 geography is a lever too:** Hemlock Ravine was carved in a **late** step that moves
-nothing built before it (measured on eight seeds first). The world is 900 m with about 26 to 30 m of relief and a mean slope
-of about 4°, so more relief is the next lever, never more distance.
-→ [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md), [ReserveExpansion.md](Documentation~/ReserveExpansion.md).
+## 7. Reading order for a new agent
 
-## 12. Photography Direction
+1. This file (5 minutes), then [CONTRIBUTING.md](CONTRIBUTING.md). Run the compile check once.
+2. [ProjectState.md](Documentation~/ProjectState.md) and the latest [CHANGELOG.md](CHANGELOG.md) entry.
+3. [Design.md](Documentation~/Design.md) and [Roadmap.md](Documentation~/Roadmap.md): what it is for, what is next, what is off-limits.
+4. [Lessons.md](Documentation~/Lessons.md), then [Architecture.md](Documentation~/Architecture.md).
+5. The content document for your topic (section 6), and [History.md](Documentation~/History.md) for the part you are
+   changing, **before** you change it. Then ask the director for current screenshots.
 
-Two lenses, one ritual. **Telephoto** (1–16×, FOV 50° → 3.34°) for wildlife at a distance, graded on frame fill,
-focus, behaviour and composition, with live brackets. **Macro** (M, since 1.5) for small life at your feet, graded on
-frame fill, focus within ~12% of distance, and centring, recorded in the journal's field notebook (its own page, A / D, since
-1.9: only what you found). 33 subjects since 1.12, most with models WildLens generates (a pack's model always wins); they come
-out for conditions (sun, sun after rain, warm hours, fair evenings, wet nights). Keep new modes
-*beside* the telephoto pipeline, not inside it. Grades stay words (Poor/Good/Excellent). The journal is the only
-record: no scores, no completion.
-→ [Systems.md](Documentation~/Systems.md) (Camera, Photography, Macro).
-
-## 13. Future Opportunities
-
-**Recommended next milestone: 2.0 "True to Life"** (detail in [Roadmap.md](Documentation~/Roadmap.md)), in order: **playtest
-1.13 and send the new Asset Audit** → **tuning from the screenshots and the director's sound feedback** (1.9 to 1.13 are largely unproven; no
-new features) → **bridges and icons** from the packs the audit finally shows (the settings card has hidden icon slots) → **models** for the turkey and the placeholders (a browser job for the director) →
-**more relief** and more hidden places → **trees** via the Environment Kit → **night** (a game night lasts about 11 real seconds, so
-night work must first decide whether nights should be playable) → the journal's "???" rows. After that: real prop shapes and lit sign
-text, bike bodywork, wet weather, a hand-authored free-licence terrain.
-
-## 14. Common Mistakes
-
-Each of these has cost at least one milestone. Details and stories in [History.md](Documentation~/History.md).
-- **Not rebuilding.** A scene not rebuilt since an update shows none of it (0.6: two milestones of art were
-  invisible). The stale-scene notice exists for this; bump `WildLensVersion.Environment` when builder output changes.
-- **Trusting code over screenshots.** "It should work" is not evidence. Build a probe, then ask for a screenshot.
-- **Input magnitudes.** The two input backends report the scroll wheel on different scales (0.4 divided ±1 by 120, so
-  zoom did nothing on Unity 6): use direction only.
-- **Signs in the wrong space.** `SignKit` positions are in **reader space** (x = the reader's right; a sign's front
-  faces +Z, so the reader's right is its −X). 1.3 shipped mirrored lettering that only a screenshot caught.
-- **Fitting text instead of shortening it.** Long lines shrink to unreadable capitals. Two seconds, from the trail.
-- **Placing from a single point on a slope.** Posts, legs and seats float. Name supports for the grounding pass.
-- **Consuming the shared random sequence.** New detail from the builder's RNG moves every tree after it; use a
-  separate, seeded `System.Random`, and never change the sequence for users who haven't opted in.
-- **Openings sized to the model, not the player.** Doorways narrower than the CharacterController (0.7 m blind door).
-- **Probes rendered once.** A reflection probe baked at build time is a photograph of the wrong sky.
-- **Mirror-smooth water.** It reflects the sky's most saturated colour exactly where players look.
-- **The noise "forest field" is not the forest.** Paint and plant from where trees actually stand.
-- **Shipping terrain changes unmeasured.** Prototype landforms outside Unity and measure relief and slope first.
-- **A convention used in one direction only** (centred text hid the sign mirroring for releases).
-- **Guessing an inventory you cannot see.** The user's packs live in their project, not the repository (1.7): build the
-  probe that reports them (the Asset Audit) instead of assuming what they contain.
-- **Building what's already there.** Players asked for species added a release earlier: check before building more.
-- **Applying a rule beyond its reason.** "Don't mix fidelities" was right for scenery and wrong for animals, and (1.13) wrong for scenery too: the director likes the mix. Reject by place and by what a pipeline can draw, not by style.
-- **Sizes from proportions instead of real measurements** (1.8: every songbird came out 0.67 m): give a species its real size.
-- **Old pack scripts that do not compile block every update** (1.8: the Living Birds pack's `scripts` and `demo` folders on
-  Unity 6; WildLens needs only its models and clips). If a pasted audit shows an older WildLens version than the one
-  released, **ask for the Console's red lines first**.
-- **Baked colours.** A species' colours are baked into its model's materials when the model is built: bump
-  `AnimalPrefabFactory.FactoryVersion` whenever colours or factory output change, or existing models never change.
-- **Carving terrain early.** It moves every tree after it through the shared random sequence and changes every earlier
-  decision made from slope and path: **carve late and settle** (1.9).
-- **Assuming a ground subject can be approached to 8 cm.** The camera is 1.65 m up standing and 0.95 m crouched, so a
-  subject on the ground is never nearer than about a metre. Set grading thresholds from that arithmetic (1.9), and grade a
-  tall plant on one part.
-- **Events that react to the player.** A natural event answers the hour, the weather and the forecast; if it needs the
-  player to be present, near or watching, it is a script (§3).
-- **World-coordinate meshes under a moved parent (1.9):** a mesh built in world coordinates must sit on an identity transform, and `MeshPart` takes a LOCAL position. Willow Falls' water and the pond's lily pads were drawn far away for four releases because nobody could see they were missing: ask for a screenshot of each new thing, not just of the place.
-- **A shader's NAME does not tell you whether URP can draw it** (1.10: magenta birds). Test its passes, fill empty slots, and print
-  what each model ended up with.
-- **Sounds and animation events from a pack's clips call the pack's scripts:** turn `Animator.fireEvents` off on models whose
-  scripts were removed.
-- **Version strings:** 1.10 comes after 1.9; never compare them as text (nothing in WildLens does: scenes compare the integer
-  `Environment`).
-- **APIs that newer Unity turns into errors (1.10.0):** one obsolete member broke the whole package on Unity 6000.6, and the
-  compile check could not see it. Avoid instance-ID APIs, use reflection for version-dependent members, and when an update "does
-  nothing", ask the user for the Console's red lines first.
-- **Default text materials ignore depth** (1.12.1): `TextMesh` with the font's own material is drawn over everything, so sign
-  lettering showed through boards. Sign text uses `SignKit.TextMaterial` ("WildLens/Sign Text"); never assign `font.material`.
-- **A package cannot depend on a store pack's code** (1.13): the director's settings-menu pack may not be in anyone's project, so the pause card is built into WildLens, with an icon hook for later.
-- **Assuming a pack is imported** (1.13): the director's bridge, icon and menu packs were not in the audit. Ask for the audit (it now lists every kind of file) before building on a pack.
-- **Matching parts by a bare word (1.13):** "fur", "hair", "shell" are also ordinary material names (the shipped Rabbit's only material is `Fur.001`); never delete by name without proving something else survives.
-- **Committing store assets** (free ones included), secrets or generated `Assets/` content.
-
-## 15. Recommended Reading Order For New Agents
-
-1. **This file**, all of it (15 minutes).
-2. [CONTRIBUTING.md](CONTRIBUTING.md): how to build, check and release. Run the compile check once.
-3. [Documentation~/Roadmap.md](Documentation~/Roadmap.md): what's next, and what's off-limits.
-4. [Documentation~/Architecture.md](Documentation~/Architecture.md): find your way around the code.
-5. The topic you're working on:
-   - animals → [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md), [WildlifeAssetStrategy.md](Documentation~/WildlifeAssetStrategy.md), [WildlifeExpansion.md](Documentation~/WildlifeExpansion.md)
-   - natural events (weather habits, the schedule) → [Systems.md](Documentation~/Systems.md) 1.9.0, then [WildlifeExpansion.md](Documentation~/WildlifeExpansion.md) ("Events as data")
-   - small life and the macro lens → [Systems.md](Documentation~/Systems.md) 1.9.0 and Macro, [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md) §4
-   - the screen, prompts and journal → [Systems.md](Documentation~/Systems.md) 1.9.0 (UI), then `Scripts/UI/UiStyle.cs`
-   - scenery, trees, terrain → [EnvironmentMigration.md](Documentation~/EnvironmentMigration.md), [VisualRoadmap.md](Documentation~/VisualRoadmap.md)
-   - places, the ravine, hidden places → [ReserveExpansion.md](Documentation~/ReserveExpansion.md), then [Systems.md](Documentation~/Systems.md) 1.9.0 (geography)
-   - any system's behaviour or numbers → [Systems.md](Documentation~/Systems.md)
-   - the bike → [TrailBike.md](Documentation~/TrailBike.md)
-6. [Documentation~/History.md](Documentation~/History.md) for the part you're changing, **before** you change it: most
-   odd-looking decisions have a playtest behind them.
-7. The latest [CHANGELOG.md](CHANGELOG.md) entry, then ask the user for current screenshots.
-
-**What should I read next?** If you're about to build something, Roadmap. If you're about to change something,
-History. If you're lost in the code, Architecture. If a number looks wrong, Systems.
+**Keeping this file a compendium:** at a release change only the version, section 4 and section 5. New detail goes in
+the linked document; add a row here only when a new document or probe appears.

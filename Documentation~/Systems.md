@@ -192,9 +192,27 @@ All built by **WildLens ▸ Build Vertical Slice In Open Scene** (rebuild to app
   highlights, gentle bloom, faint vignette. Camera: HDR, post-processing, SMAA.
 * **Comparison captures**: **WildLens ▸ Capture Comparison Shots** renders fixed views to `<project>/WildLensCaptures/`.
 
+## Sizes and stray magenta (1.13.1)
+
+A fix release from the director's first 1.13.0 screenshots and audit. **Not run in Unity.** The evidence is in
+[ProjectState.md](ProjectState.md) section 1. This section is a summary written beside the code change: the code and its comments
+are the authority for exact names and thresholds.
+
+* **Giant groundhog and muskrat** (`Editor/AnimalPrefabFactory.cs`, `FactoryVersion` 7). Both are built from the Quirky Series
+  Muskrat, an LODGroup prefab, and the groundhog stood taller than the conifers. A built model is now re-measured from its baked mesh
+  and, when that disagrees with the species' real size (`RealSize`), corrected. The version bump rebuilds every auto-built model once.
+  The root cause of the wrong first measurement is not proven. **Probe:** Console lines that say `size corrected`.
+* **Magenta that is not an animal** (`Scripts/Wildlife/MaterialGuard.cs`). The audit showed no undrawable material on any animal
+  (29 prefabs, 41 slots), yet magenta blobs stood in the grass and on the road verge. The guard, which since 1.11.1 repaired animals
+  only, now also checks the scene's other renderers, gives an undrawable material a working one, and names the object and material.
+  **Probe:** the Console line that starts `[WildLens] Material guard (scene)`. It should say what the blobs were (small life from
+  packs, particles and kit ground cover are the suspects).
+* Nothing the builder places changed: `WildLensVersion.Environment` stays 26.
+
 ## Rooting Around (1.13.0)
 
-A boar and a muskrat, a pause card with settings, a mixed look, pack handling and new audit sections. **None of it has run in Unity.**
+A boar and a muskrat, a pause card with settings, a mixed look, pack handling and new audit sections. **It compiles and runs on Unity
+6000.6.10f1 (director, 28 November 2026); most of it is still unseen** ([ProjectState.md](ProjectState.md))**.**
 Comments in the code say "1.12.2" (the working name of this release); it ships as 1.13.0.
 
 ### The pause card and settings (`Scripts/UI/PauseMenuView.cs`, `Scripts/Core/GameSettings.cs`)

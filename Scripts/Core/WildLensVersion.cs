@@ -7,7 +7,7 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.13.0";
+        public const string Package = "1.13.1";
         public const string ReleaseName = "Rooting Around";
         public const string ReleaseDate = "November 2026";
 
@@ -65,6 +65,7 @@ namespace WildLens.Core
         /// <summary>Newest first; the board shows the first few.</summary>
         public static readonly string[] RecentChanges =
         {
+            "1.13.1  Fixes: groundhogs and muskrats at their true size; stray magenta replaced and named in the Console",
             "1.13  Rooting around: wild boar and muskrats, a pause card with settings (Esc), stylised scenery welcome",
             "1.12  Small company: ants, caterpillars and spiders; insects from your packs; damaged models always rebuilt",
             "1.11  On the bank: mallards, painted turtles, a skunk and a garter snake; turtles and snakes bask only in fair weather",

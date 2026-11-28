@@ -1,7 +1,8 @@
 # History and lessons
 
 Every release, why it was made and what it taught. Read this when you want to know *why* something is the way it
-is before changing it. The short form of the lessons is in [AGENTS.md](../AGENTS.md) ("Common mistakes").
+is before changing it. The lessons alone, grouped by theme, are in [Lessons.md](Lessons.md); the design they
+shaped is in [Design.md](Design.md); where the project stands now is in [ProjectState.md](ProjectState.md).
 
 ## Release history and lessons
 
@@ -274,7 +275,7 @@ now start from the real source, a damaged model is always rebuilt, and `Material
 BugPack and Patchmesh packs the second audit had listed. 1.12.1 fixed sign lettering that showed through boards (Unity's default text
 material ignores depth). *Lessons:* **never let a step skip a damaged thing silently**; and the audit, not guessing, said which packs existed.
 
-**1.13.0 Rooting Around** (current). A **wild boar** and a **muskrat** (thirty-three species), a **pause card with settings** on Esc, and a change
+**1.13.0 Rooting Around**. A **wild boar** and a **muskrat** (thirty-three species), a **pause card with settings** on Esc, and a change
 of mind. The director, looking at stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and
 realistic, whichever model is better for the situation." The rule "don't mix fidelities" had already proved wrong for animals (1.6); now it was
 wrong for scenery too, so the Kit rejects by place and by what URP can draw, never by style, and ranks by pipeline folder, size, prefab and LODs.
@@ -284,3 +285,17 @@ director's bridge, icon and menu packs were **not visible** in the last audit, s
 for every kind of file. *Lessons:* **ask for the audit before assuming a pack is imported** (and before building on it); **a rule must be
 re-asked when the director's taste says otherwise**; and a third late stream keeps older animals in place. Left honest: nothing in 1.13 has
 run in Unity.
+
+**1.13.1 Rooting Around, fixes and a compendium** (current). The director's first 1.13.0 screenshots and Asset Audit (Unity 6000.6.10f1, URP):
+1.13.0 compiles and runs, "it is looking great though", the mixed look reads well. Two bugs: **"the groundhogs are huge!"** (the tinted Quirky
+Muskrat, an LODGroup prefab, stood taller than the conifers) and **magenta blobs** in the grass and on the road verge that were not animals
+(the audit showed 29 species prefabs with no undrawable material). 1.13.1 re-measures built models from the baked mesh and corrects them, and
+adds a scene-wide material guard that replaces magenta materials and names them in the Console. Neither root cause is proven. The audit's new
+sections finally showed the director's bridge, icon and menu packs: one usable footbridge, two usable icons of fifteen, and a settings-menu
+folder with no files in it ([DirectorsPacks.md](DirectorsPacks.md)). At the director's request AGENTS.md became a **compendium**: a short index
+that links to the document holding each topic, with its detail moved to [Design.md](Design.md), [ProjectState.md](ProjectState.md),
+[Lessons.md](Lessons.md), [DirectorsPacks.md](DirectorsPacks.md), [Architecture.md](Architecture.md) and
+[CONTRIBUTING.md](../CONTRIBUTING.md). *Lessons:* **a model measured wrongly comes out giant: re-measure the finished model by an independent
+method and compare with the real size**; **magenta that is not an animal: guard and name every material in the scene, not only the animals'**;
+**an icon pack is not automatically usable** (most "casual" icons are coins, trophies and quests, which the design excludes). Left honest:
+nothing in 1.13.1 has run in Unity.

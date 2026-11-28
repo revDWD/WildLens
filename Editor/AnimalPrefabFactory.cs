@@ -491,6 +491,25 @@ namespace WildLens.EditorTools
             return true;
         }
 
+        /// <summary>
+        /// 1.13.1: which of the two measures of a model sizes it. The baked measure (the one used up to 1.13.0) stays whenever the skinned-vertex measure agrees with it
+        /// within 10%, so every model that was the right size keeps exactly the scale it had; the skinned vertices win when the two disagree by more, or the baked measure
+        /// found nothing. A skinned measure of nothing never wins.
+        /// </summary>
+        internal static bool PreferSkinnedMeasure(float baked, float skinned)
+        {
+            if (!(skinned > 0.0001f)) return false;
+            if (!(baked > 0.0001f)) return true;
+            return System.Math.Abs(skinned / baked - 1f) > 0.10f;
+        }
+
+        /// <summary>1.13.1: a finished model more than 25% off its target size (either way) is corrected; one that cannot be measured is left alone.</summary>
+        internal static bool SizeNeedsCorrection(float measured, float target)
+        {
+            if (!(measured > 0.0001f) || !(target > 0.0001f)) return false;
+            return System.Math.Abs(measured / target - 1f) > 0.25f;
+        }
+
         // <pure-end>
 
         /// <summary>Bump when the factory's output improves enough that prefabs it made before should be rebuilt (1.8: real sizes, looping clips, pack scripts stripped, materials converted; 3: tinted copies bake the species colours, so changed colours need a rebuild; 4: every material slot is checked for what URP can really draw (a
@@ -498,8 +517,10 @@ namespace WildLens.EditorTools
         /// recreated, pack animation events are silenced, and lighter tints on textured stand-ins; 5 (1.11.1): prefabs with a MISSING material are rebuilt from the
         /// best pack prefab instead of being stamped current, colourless shipped models are tinted, an unusual pack shader's albedo texture is found by name; 6 (1.11.2): a texture is
         /// bound by file name beside a shipped model (the skunk's and snake's own colours), a procedural shader's noise texture is never taken as albedo and its colour property is
-        /// used instead, damaged prefabs are rebuilt fresh).</summary>
-        internal const int FactoryVersion = 6;
+        /// used instead, damaged prefabs are rebuilt fresh; 7 (1.13.1): a model is measured from its SKINNED VERTICES (each vertex through its bones, in world space), which does not
+        /// depend on the scale of the renderer's own transform: the Quirky Series muskrat (the groundhog's stand-in too) came out many times too big. Every finished model is measured
+        /// again and corrected when it is more than 25% off its target).</summary>
+        internal const int FactoryVersion = 7;
 
         /// <summary>Every clip in the given assets (models, animation FBXs, clips, controllers).</summary>
         public static List<AnimationClip> ClipsIn(IEnumerable<Object> sources)
@@ -618,7 +639,8 @@ namespace WildLens.EditorTools
             GameObject root = null, model = null, prefab;
             float scale = 1f;
             int converted = 0, tinted = 0, repaired = 0;
-            string conversionNote = "", repairNote = "", materialLine = "", lodAndFur = "";
+            string conversionNote = "", repairNote = "", materialLine = "", lodAndFur = "", sizeNote = "";
+            Vector3 finalSize = Vector3.zero;
             Color fallbackColour = species.primaryColor; fallbackColour.a = 1f;
             try
             {
@@ -649,15 +671,43 @@ namespace WildLens.EditorTools
                 var idleClip = Clip(clips, ClipRole.Idle, ClipRole.Look);
                 if (idleClip != null) idleClip.SampleAnimation(animator.gameObject, 0f);
 
+                // 1.13.1: two measures. The old one bakes each skinned mesh (kept so that models it measured correctly keep the exact scale they had); the new one
+                // (SkinnedBounds) puts every vertex through its bones in world space and cannot be fooled by a scaled renderer transform. When they disagree by more
+                // than 10% the skinned vertices win: that disagreement is what made the Quirky Series muskrat a giant.
                 var bounds = PosedBounds(model, root.transform);
-                float measured = IsMeasuredByHeight(species.speciesId) ? bounds.size.y
-                    : IsBird(species) ? bounds.size.z : Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                float measured = SizeAlongSpeciesAxis(species, bounds);
+                bool haveSkinned = SkinnedBounds(model, root.transform, out Bounds skinned);
+                float measuredSkinned = haveSkinned ? SizeAlongSpeciesAxis(species, skinned) : 0f;
+                if (PreferSkinnedMeasure(measured, measuredSkinned))
+                {
+                    sizeNote = $"measured {measuredSkinned:0.###} m from its skinned vertices (the baked measure said {measured:0.###} m: a scaled renderer transform)";
+                    measured = measuredSkinned;
+                }
                 if (measured > 0.0001f) scale = size / measured;
                 else Debug.LogWarning($"[WildLens] {species.displayName}: the model '{source.name}' has no measurable size (no mesh, or its renderers only appear at runtime), so it was left at scale 1. Pick another model or set its scale by hand.");
                 model.transform.localScale = model.transform.localScale * scale;
                 if (idleClip != null) idleClip.SampleAnimation(animator.gameObject, 0f);
-                bounds = PosedBounds(model, root.transform);
+
+                // The guard (1.13.1): whatever went wrong above, the FINISHED model is measured again from its skinned vertices and, when it is more than 25% off the
+                // target, its scale is corrected from that measurement and the Console says so.
+                if (measured > 0.0001f && SkinnedBounds(model, root.transform, out Bounds check))
+                {
+                    float got = SizeAlongSpeciesAxis(species, check);
+                    if (SizeNeedsCorrection(got, size))
+                    {
+                        float k = size / got;
+                        model.transform.localScale = model.transform.localScale * k;
+                        scale *= k;
+                        if (idleClip != null) idleClip.SampleAnimation(animator.gameObject, 0f);
+                        Debug.LogWarning($"[WildLens] {species.displayName}: size corrected from {got:0.##} m to {size:0.##} m (measured from the skinned vertices of '{source.name}')");
+                        sizeNote += (sizeNote.Length > 0 ? "; " : "") + $"size corrected from {got:0.##} m to {size:0.##} m";
+                    }
+                }
+
+                // Grounded from the skinned vertices when they can be read (true whatever the transforms' scales are), else from the baked measure as before.
+                bounds = SkinnedBounds(model, root.transform, out Bounds placed) ? placed : PosedBounds(model, root.transform);
                 model.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                finalSize = SkinnedBounds(model, root.transform, out Bounds done) ? done.size : bounds.size;
 
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false; // the AI moves the animal; clips only animate the body
@@ -695,7 +745,8 @@ namespace WildLens.EditorTools
             try { RecordBuild(species, source, size, yaw, tint, manual); } catch (System.Exception e) { Debug.LogWarning("[WildLens] Could not record the build of " + species.displayName + ": " + e.Message); }
             AssetDatabase.SaveAssets();
             try { WildlifePackSetup.SetKeepPlaceholder(species.speciesId, false); } catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: could not clear the keep-placeholder mark of " + species.displayName + ": " + e.Message); } // a model was set: no longer kept as a placeholder
-            message = $"{species.displayName}: {prefabPath} (scale {scale:0.###}" + (converted > 0 ? $", {converted} materials converted for URP" : "") +
+            message = $"{species.displayName}: {prefabPath} (scale {scale:0.###}, built {finalSize.x:0.##}×{finalSize.y:0.##}×{finalSize.z:0.##} m for a target of {size:0.##} m" +
+                      (sizeNote.Length > 0 ? "; " + sizeNote : "") + (converted > 0 ? $", {converted} materials converted for URP" : "") +
                       (tinted > 0 ? $", {tinted} materials tinted" : "") + (repaired > 0 ? $", {repaired} more repaired after the tint" : "") +
                       (string.IsNullOrEmpty(lodAndFur) ? "" : "; " + lodAndFur) + (string.IsNullOrEmpty(conversionNote) ? "" : "; " + conversionNote) + (string.IsNullOrEmpty(repairNote) ? "" : "; " + repairNote) +
                       ") " + materialLine;
@@ -1573,7 +1624,89 @@ namespace WildLens.EditorTools
             return SaveInPlace(m, path); // same name every run, updated in place (1.9.1: never deleted and recreated)
         }
 
-        /// <summary>Bounds of the model as posed now (skinned meshes baked), relative to <paramref name="root"/>.</summary>
+        /// <summary>The side a species is sized by: standing height for the heron, beak-to-tail length (+Z) for birds, else the largest side.</summary>
+        private static float SizeAlongSpeciesAxis(SpeciesDefinition species, Bounds b) =>
+            IsMeasuredByHeight(species.speciesId) ? b.size.y : IsBird(species) ? b.size.z : Mathf.Max(b.size.x, b.size.y, b.size.z);
+
+        /// <summary>
+        /// 1.13.1: the model's bounds as posed now, relative to <paramref name="root"/>, from the VERTICES THEMSELVES: every vertex of a skinned mesh is put through its
+        /// bones (bone.localToWorldMatrix × bind pose, weighted), a rigid mesh through its transform. Nothing here depends on the scale of the renderer's own transform, on
+        /// Renderer.bounds (stale until drawn) or on how BakeMesh treats scale, so it is the independent measure the factory's guard and the small-life guard use. False when
+        /// no mesh could be read this way (no meshes, or a skinned mesh without bones, weights or bind poses: an "optimised" import), so the caller keeps its old measure.
+        /// </summary>
+        internal static bool SkinnedBounds(GameObject model, Transform root, out Bounds bounds)
+        {
+            bounds = new Bounds();
+            if (model == null) return false;
+            bool any = false;
+            Vector3 origin = root != null ? root.position : Vector3.zero;
+            Vector3 min = Vector3.zero, max = Vector3.zero;
+            try
+            {
+                foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (smr == null || smr.sharedMesh == null) continue;
+                    var mesh = smr.sharedMesh;
+                    var verts = mesh.vertices;
+                    if (verts == null || verts.Length == 0) return false;
+                    var bones = smr.bones;
+                    var bind = mesh.bindposes;
+                    if (bones == null || bones.Length == 0)
+                    {
+                        if (bind != null && bind.Length > 0) return false; // skinned, but its bones are hidden (optimised hierarchy): cannot be read here
+                        var m = smr.transform.localToWorldMatrix;          // a skinned renderer with a rigid mesh (blend shapes only)
+                        for (int i = 0; i < verts.Length; i++) Grow(m.MultiplyPoint3x4(verts[i]) - origin, ref any, ref min, ref max);
+                        continue;
+                    }
+                    var weights = mesh.boneWeights;
+                    if (bind == null || bind.Length < bones.Length || weights == null || weights.Length != verts.Length) return false;
+                    var mats = new Matrix4x4[bones.Length];
+                    var have = new bool[bones.Length];
+                    for (int i = 0; i < bones.Length; i++)
+                    {
+                        have[i] = bones[i] != null;
+                        if (have[i]) mats[i] = bones[i].localToWorldMatrix * bind[i];
+                    }
+                    for (int i = 0; i < verts.Length; i++)
+                    {
+                        var w = weights[i];
+                        Vector3 p = Vector3.zero; float total = 0f;
+                        Blend(mats, have, w.boneIndex0, w.weight0, verts[i], ref p, ref total);
+                        Blend(mats, have, w.boneIndex1, w.weight1, verts[i], ref p, ref total);
+                        Blend(mats, have, w.boneIndex2, w.weight2, verts[i], ref p, ref total);
+                        Blend(mats, have, w.boneIndex3, w.weight3, verts[i], ref p, ref total);
+                        if (total < 1e-4f) continue; // a vertex bound to nothing we can see
+                        Grow(p / total - origin, ref any, ref min, ref max);
+                    }
+                }
+                foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf == null || mf.sharedMesh == null) continue;
+                    var m = mf.transform.localToWorldMatrix;
+                    foreach (var v in mf.sharedMesh.vertices) Grow(m.MultiplyPoint3x4(v) - origin, ref any, ref min, ref max);
+                }
+            }
+            catch (System.Exception) { return false; }
+            if (!any) return false;
+            bounds = new Bounds((min + max) * 0.5f, max - min);
+            return true;
+        }
+
+        private static void Blend(Matrix4x4[] mats, bool[] have, int bone, float weight, Vector3 v, ref Vector3 sum, ref float total)
+        {
+            if (weight <= 0f || bone < 0 || bone >= mats.Length || !have[bone]) return;
+            sum += mats[bone].MultiplyPoint3x4(v) * weight;
+            total += weight;
+        }
+
+        private static void Grow(Vector3 p, ref bool any, ref Vector3 min, ref Vector3 max)
+        {
+            if (!any) { min = max = p; any = true; return; }
+            min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+        }
+
+        /// <summary>Bounds of the model as posed now (skinned meshes baked), relative to <paramref name="root"/>. The measure used up to 1.13.0: right while the skinned
+        /// renderer's own transform has a scale of one (see <see cref="SkinnedBounds"/> for the measure that is right in every case).</summary>
         private static Bounds PosedBounds(GameObject model, Transform root)
         {
             bool any = false;

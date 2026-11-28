@@ -153,7 +153,7 @@ purpose: see `VoiceBank`). A **new species should get a voice**:
 grove. Swimming locomotion would be a new system: avoid until a marsh makes it essential.
 
 **Not planned:** predators actively hunting other species, nests and breeding, population dynamics. These are
-simulation systems with little photographic payoff (see AGENTS.md: what not to build).
+simulation systems with little photographic payoff (see [Roadmap.md](Roadmap.md), "Not to build").
 
 ## Assets: what exists and how to use it
 

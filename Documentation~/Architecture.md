@@ -1,8 +1,54 @@
 # Architecture
 
 How WildLens is put together: packaging, assemblies, the file map and the key flows through the code. Start from
-[AGENTS.md](../AGENTS.md) for what the project is and why; come here when you need to find where something lives.
+[AGENTS.md](../AGENTS.md) (the index) and [Design.md](Design.md) for what the project is and why; come here when you need to find where something lives.
 Per-system detail and tuning numbers are in [Systems.md](Systems.md).
+
+## Overview
+
+(This overview used to sit in AGENTS.md; moved here in 1.13.1. The rules that go with it are in
+[CONTRIBUTING.md](../CONTRIBUTING.md), "Checklist for every change".)
+
+- **What it is, technically:** a Unity UPM package (`com.revdwd.wildlens`, Unity 2021.3+, Unity 6 tested, URP or
+  Built-in). An editor builder (**WildLens ▸ Vertical Slice Builder ▸ (Re)build Slice In Open Scene**) generates the
+  whole reserve into a scene; runtime scripts run the game. Nothing in the scene is hand-edited.
+- **Two assemblies.** `Scripts/` (runtime, `WildLens.Runtime`) runs the game; `Editor/` (`WildLens.Editor`) builds
+  the reserve. Folders ending `~` (`Art~`, `Documentation~`, `Tools~`) are ignored by Unity.
+- **The builder pipeline** (`Editor/WildLensSliceBuilder.cs`): trail loop → trailhead → reserve plan (sites chosen
+  from the terrain, landforms, creek, falls, ford, tracks by A*, pull-offs) → scenery by density zone and kit role →
+  destinations → ecosystem (bridges, creek life, residences, anchors) → discoveries → **late geography** (Hemlock Ravine
+  and four hidden places, `GeographyBuilder` / `HiddenPlacesBuilder`; late **on purpose**: it runs after every pass that
+  uses the shared random sequence, so ground carved here moves no tree, and it settles what stood where the ground
+  moved) → macro subjects (plants, small life from packs, then generated small life) → terrain paint and grass → wind,
+  light, sky → **grounding pass** → **sign check**.
+- **Runtime:** `WildLensGame` bootstraps; `DayCycle` and `WeatherCycle` drive light and rhythms (`WeatherCycle` also
+  owns the one memory of the rain); `WildlifeSpawner` places residents; `WildlifeSchedule` moves them by the pure rules
+  in `WeatherHabitRules` (a species' rhythm plus its `WeatherHabits`); small life comes out by `NaturalConditions`;
+  `AnimalAgent` → `GroundAnimal`/`FlyingAnimal` run behaviour with `WildlifeAwareness`;
+  `CameraModeController` → `ZoomLens`/`FocusController` → `PhotoCamera` → `PhotoAnalyzer`/`MacroAnalyzer` →
+  `JournalService`; `TrailBike` rides. The screen is `HudController` composing `ViewfinderView`, `PromptView`,
+  `NoticeView`, `ControlsCardView` and the journal, all styled from `UiStyle`.
+  - **Since 1.10:** `VoiceDirector` (created at runtime) plays the calls in `VoiceBank` (one recipe per species,
+    rendered once by `VoiceSynth`, scheduled by the pure `VoiceRules`; `Scripts/Audio/`), and `RainShelter` volumes
+    (`Scripts/Environment/`) stop the rain and muffle its sound under three roofs.
+  - **Since 1.11:** `AnimalRetreat` (`Scripts/Wildlife/`) puts a basking animal "away" (renderers, colliders,
+    `Photographable` and awareness off, the brain stopped) when `WildlifeSchedule` says so; it exists only on species
+    with `awayUnlessFair`.
+  - **Since 1.13:** `PauseMenuView` (Esc; Resume, Controls, Settings, Journal; keyboard driven, paused through
+    `WildLensGame.SetUiOpen`) draws the settings that `GameSettings` owns (defaults, clamping, `PlayerPrefs` keys
+    `WildLens.MasterVolume`, `.Voices`, `.VoiceVolume`, `.MouseSensitivity`, `.InvertY`, `.Quality`, `.Fullscreen`;
+    loaded and applied in `WildLensGame.Awake`); the look code reads `GameSettings.LookScale` and `YSign`.
+- **Data, not code, for content:** species are `SpeciesDefinition` assets (`SpeciesDefaults`), small subjects are
+  `NaturalistSubject` (`SubjectDefaults`, 33 since 1.12, most with generated models in `SmallLifeShapes`). Thirty-three
+  species, each with optional `WeatherHabits` (natural events are data too; basking is `awayUnlessFair` and
+  `fairFromHour`; a bank dweller has `maxStepDown`). Enums are serialized as integers: **append, never reorder.**
+  Species assets and journal saves are versioned and migrated. A new species must be added to `WildlifeSpawner`'s
+  own-stream set and to the **newest late-stream set** (three exist: 1.8 and earlier use none, 1.10's four use the
+  first, 1.13's boar and muskrat the second; so existing animals keep their places and timing) and to
+  `WildlifePackSetup`'s name table (and given a real size in `AnimalPrefabFactory.RealSize`).
+- **Store assets are found, not shipped:** the Environment Kit (scenery by ecological role), Animal Model Setup and
+  Wildlife Pack Setup (animals), Macro Subjects From Packs (small life) and the Asset Audit use what the user imported
+  into their own project ([DirectorsPacks.md](DirectorsPacks.md)).
 
 ## Packaging and workflow
 

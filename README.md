@@ -12,9 +12,13 @@ the reserve has **sound**: bird song and a dawn chorus, frogs and crickets at du
 
 | Document | What's in it |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | The handoff: what WildLens is, its philosophy, current state, common mistakes, and what to read next for every topic |
+| [`AGENTS.md`](AGENTS.md) | The index of the project's context: a few lines on each topic and a link to the document that holds it |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, the build → playtest loop, compile checks without Unity, release checklist |
 | [`CHANGELOG.md`](CHANGELOG.md) | Every release |
+| [`Documentation~/Design.md`](Documentation~/Design.md) | Vision, design philosophy, what we deliberately avoid, the wildlife, environment and photography directions, asset strategy |
+| [`Documentation~/ProjectState.md`](Documentation~/ProjectState.md) | Where the project stands: newest evidence, what is proven, what is unseen, what is weakest |
+| [`Documentation~/Lessons.md`](Documentation~/Lessons.md) | Every mistake that cost a milestone, by theme |
+| [`Documentation~/DirectorsPacks.md`](Documentation~/DirectorsPacks.md) | The asset packs in the director's project and what WildLens does with each |
 | [`Documentation~/Architecture.md`](Documentation~/Architecture.md) | Packaging, the file map and the key flows through the code |
 | [`Documentation~/Systems.md`](Documentation~/Systems.md) | How each system works and where to tune it |
 | [`Documentation~/History.md`](Documentation~/History.md) | Every release, why it was made and what it taught |
@@ -129,6 +133,13 @@ would live (flowers, trunks, boulders, the water's edge, logs, the woodland floo
 and bees in sunshine (more after a shower), dragonflies on warm days, fireflies on fair evenings, frogs after rain and at dusk,
 treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/Systems.md).
 
+### What's new in 1.13.1 (fixes)
+- **Groundhogs and muskrats at their true size.** In 1.13.0 they came out as tall as trees. Models are now re-measured and corrected.
+- **Stray magenta shapes** in the grass and by the road are replaced with a working material, and the Console names each one.
+- Update the package, check the Console has no red errors (if it has, send them), then **Rebuild**. Neither fix has been seen in
+  Unity yet: please screenshot a groundhog or muskrat beside the bike or a sign, and paste the Console lines that start
+  `[WildLens] Material guard`.
+
 ### What's new in 1.13 ("Rooting Around")
 - **Two new species** (thirty-three in all): a **wild boar** sounder in the old-growth woods (from your Wild Boar pack; a placeholder
   body without it) and **muskrats** on the banks of Cattail Pond and the Hidden Pond (from the free Quirky Series pack).
@@ -138,7 +149,7 @@ treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/S
   model for the place.
 - The **Asset Audit Report** has new sections (every kind of file, bridges, icons and UI art, UI prefabs) so more of your packs show.
 - Update the package, check the Console has no red errors (if it has, send them), then **Rebuild** and run the Asset Audit again.
-  Nothing in 1.13 has been seen in Unity yet: screenshots, please.
+  1.13.0 runs on Unity 6 (your screenshots, November 2026). The boar and the pause card have not been seen yet: screenshots, please.
 
 ### What's new in 1.11 ("On the Bank")
 - **Four new species** (thirty-one in all): **mallards** on the bank at Cattail Pond and the Hidden Pond, **painted turtles** on a new

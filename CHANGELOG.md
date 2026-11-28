@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.13.1] Rooting Around: true sizes, and magenta with a name
+From your screenshots and Asset Audit of 1.13.0 (Unity 6000.6.10f1, URP). **1.13.0 compiles and runs on Unity 6**, and you said
+"it is looking great though". The keeper print, the viewfinder with its grade word, the Reserve Road and the stylised conifers among
+the other trees all show. Two things were wrong, and this release is for them. **Not run in Unity.** It compiles in five configurations.
+
+### Fixed
+- **"The groundhogs are huge!"** The groundhog stood taller than the conifers. It is built from the Muskrat in your Quirky Series
+  pack, so the muskrat was very probably giant too. Animal models are now **re-measured from the finished model and corrected** to
+  the animal's real size. All automatically built models rebuild once on the next Rebuild.
+- **Magenta shapes in the grass and along the road.** They are not the animals: your audit shows every animal with materials that
+  draw. We do not yet know what they are (small life from a pack, particles or ground cover are the suspects). A **scene-wide
+  material guard** now gives any magenta thing a working material and **names it in the Console**, so your next paste tells us.
+
+### Your new packs
+The audit's new sections showed them at last. None is used yet.
+- **Bridges (MaxiBrut BridgesPack).** One fits: the **hanging bridge** (about 3 m wide and 8.75 m long) is the right size for the
+  footbridges. It has no colliders yet, so it needs work before you can walk on it: next release. The stone arch and the pontoon
+  are too wide for a footpath (the arch could one day carry the Reserve Road over the creek: an idea only). The small boat could
+  be a second boat on the pond: an idea only.
+- **Icons (Layer Lab 2D Casual Icon Pack).** Two of the fifteen fit: the **cog** (for the Settings row) and the **map**. The others
+  are coins, gems, trophies, a shop, missions and gifts, and Willow Creek has none of those on purpose.
+- **Settings menu (CitrioN).** The folder is there but the audit finds no files in it, so it is not really imported. Nothing is
+  lost: the pause card is built into WildLens and does not need it.
+- **Forst Conifers.** Only its Built-in pipeline prefabs were found, and those cannot be drawn under URP. If the pack has a URP
+  version, import that.
+
+### For contributors
+- `AGENTS.md` is now a **compendium**: a short index that links to the document holding each topic. Its detail moved, with nothing
+  dropped, to new documents: `Documentation~/Design.md` (vision, philosophy, directions, asset strategy),
+  `Documentation~/ProjectState.md` (current state and evidence), `Documentation~/Lessons.md` (common mistakes, by theme),
+  `Documentation~/DirectorsPacks.md` (the packs in the director's project). The checklist for every change is in
+  `CONTRIBUTING.md`; the architecture overview is in `Documentation~/Architecture.md`.
+
+**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**.
+**What to look at and screenshot:**
+- A **groundhog** and a **muskrat** next to something of known size: the bike or a sign.
+- Is any **magenta** left, anywhere? A close-up if so.
+- Paste the Console lines that start `[WildLens] Material guard`, and any that say `size corrected`.
+- Then the 1.13.0 list that is still open: the **boar** sounder under the old oaks at dawn or dusk, and **Esc**: the pause card and
+  its Settings page.
+**Not yet verified:** all of it. The size correction and the scene-wide guard have not run in Unity, and the cause of neither bug is
+proven. If the groundhog is still wrong, or magenta remains, the Console lines above are what we need most. The voices are still
+unheard by anyone.
+
 ## [1.13.0] Rooting Around
 A wild boar and a muskrat, a pause card with settings, and a change of mind about style: stylised scenery is welcome now. **None
 of 1.13 has run in Unity.** It compiles in five configurations.

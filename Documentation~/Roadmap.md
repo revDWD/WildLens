@@ -1,7 +1,7 @@
 # Roadmap
 
 What to build next, in order, and what not to build. Each step names the document with the detail. Reorder only on
-playtest evidence (screenshots). Every item must pass the questions in [AGENTS.md](../AGENTS.md): *would this make
+playtest evidence (screenshots). Every item must pass the questions in [Design.md](Design.md): *would this make
 the place feel more real?* and *why would a photographer come here?*
 
 ## Recommended next milestone: 2.0 "True to Life"
@@ -13,8 +13,16 @@ sections.** **The voices have never been heard**, most of 1.9 to 1.13 is unseen,
 owl, sandpiper and groundhog (a muskrat stand-in at most) are placeholder bodies. 2.0 is about making what exists true to life
 before adding more. In order:
 
-0. **Update, read the Console for red errors, rebuild, and run the Asset Audit again.** The last audit reported 1.11.1, and the
-   director's bridge, casual-icon and settings-menu packs were not visible in it; the new audit sections show them.
+0. **Confirm the 1.13.1 fixes.** 1.13.0 compiles and runs on Unity 6000.6.10f1 (director, 28 November 2026: "it is looking great
+   though"), with two bugs: tree-sized groundhogs and magenta blobs in the grass that are not animals. 1.13.1 re-measures and corrects
+   model sizes and adds a scene-wide material guard. Wanted: a groundhog and a muskrat beside the bike or a sign, whether any magenta is
+   left, and the pasted `[WildLens] Material guard (scene)` and `size corrected` Console lines. The state in full:
+   [ProjectState.md](ProjectState.md).
+0b. **Use what the new audit showed** ([DirectorsPacks.md](DirectorsPacks.md)). Fit `BridgeHanging` (MaxiBrut BridgesPack) to the
+   footbridges: it needs colliders and a deck height check. Put Layer Lab's cog icon on the Settings row (`PauseMenuView.SetIcon`).
+   Ask the director for the Forst Conifers URP variant (only Built-in prefabs were seen, and URP rejects them). Ideas, not plans: the
+   stone arch carrying the Reserve Road over the creek, a second boat on the pond. The settings-menu pack (CitrioN) is an empty
+   folder and is not needed.
 1. **Tuning from the screenshots and the director's ears (1.9 to 1.13).** A **tuning release: no new features until it looks
    and sounds right.** First the 1.13 list (the boar sounder at dawn and dusk, the muskrat on the bank, the Esc card and settings, the Console's
    `[WildLens] Wildlife models` lines, any stylised scenery the kit now accepts), then the 1.11 list (ducks on the bank, the Basking Log with turtles at midday and gone in rain, the Sunken Log, the snake and the skunk, and their colours and sizes), then the 1.10 list (any magenta on the cardinal and jay, the `[WildLens] Wildlife models refreshed` Console

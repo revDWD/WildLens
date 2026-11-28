@@ -2,7 +2,7 @@
 
 The bike is a Trail 125-style step-through trail bike built from primitives (`Scripts/Vehicles/TrailBikeModel.cs`):
 upswept exhaust, rack and cargo box, visible fork and twin rear shocks that move (1.5), a parked lean onto the
-kickstand. Its job is set by AGENTS.md: friendly, quiet-ish, practical, never racing. **Design rules don't change
+kickstand. Its job is set by [Design.md](Design.md) (section 2): friendly, quiet-ish, practical, never racing. **Design rules don't change
 here; only the model's looks do.**
 
 ## Free and open models reviewed (November 2026)
