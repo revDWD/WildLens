@@ -132,6 +132,9 @@ namespace WildLens.EditorTools
             public Vector3 p;
             public string kind;
             public bool used;
+            // 1.11.2: a generated plant's own stem (ground point and head), so a caterpillar can sit ON it; hosted = a caterpillar already lives there (one per plant).
+            public bool hasStem, hosted;
+            public Vector3 root, top;
         }
 
         // Which flowers each insect prefers, in order: monarchs milkweed first, swallowtails milkweed and black-eyed Susan, and so on.
@@ -164,6 +167,16 @@ namespace WildLens.EditorTools
         private static bool IsFlowerSubject(NaturalistSubject s) =>
             s.group == SubjectGroup.Wildflower && s.where == SubjectHabitat.MeadowVerge && s.behaviour == SubjectBehaviour.Still;
 
+        private static bool IsNewIn1112(string id) =>
+            id == "black_carpenter_ant" || id == "cabbage_white_caterpillar" || id == "wolf_spider" || id == "fourteen_spotted_lady_beetle";
+
+        /// <summary>
+        /// The groups whose pack models get a one-clip looping controller of WildLens's own even when the pack's prefab brings a controller (the insect packs of 1.11.2:
+        /// ants, spiders, caterpillars, bees, beetles), so the clip is chosen by name (an idle, never an attack) and written to the Console. Other groups keep a pack's own controller.
+        /// </summary>
+        private static bool OwnsAnimation(NaturalistSubject s) =>
+            s.group == SubjectGroup.Ant || s.group == SubjectGroup.Spider || s.group == SubjectGroup.Caterpillar || s.group == SubjectGroup.Bee || s.group == SubjectGroup.Beetle;
+
         /// <summary>The model a subject will be placed from: its own pack model, else a generated one (when allowed), else none.</summary>
         private bool HasModel(NaturalistSubject s) => s.prefab != null || GeneratedWanted(s);
 
@@ -176,9 +189,10 @@ namespace WildLens.EditorTools
                 if (s != null && s.count > 0 && !IsBundledPlant(s.subjectId) && HasModel(s)) list.Add(s);
             if (list.Count == 0) return;
             // Flowers first (an insect needs a flower to sit on), then the rest; each in id order, as before.
+            // 1.11.2: the subjects added after 1.11.1 come last of all, so every earlier subject is placed exactly where it was (their keep-outs cannot move anyone).
             list.Sort((a, b) =>
             {
-                int pa = IsFlowerSubject(a) ? 0 : 1, pb = IsFlowerSubject(b) ? 0 : 1;
+                int pa = IsFlowerSubject(a) ? 0 : IsNewIn1112(a.subjectId) ? 2 : 1, pb = IsFlowerSubject(b) ? 0 : IsNewIn1112(b.subjectId) ? 2 : 1;
                 return pa != pb ? pa.CompareTo(pb) : string.CompareOrdinal(a.subjectId, b.subjectId);
             });
 
@@ -201,7 +215,8 @@ namespace WildLens.EditorTools
                 var rng = new System.Random(unchecked(_s.seed * 613 + 29 + StableHash(s.subjectId)));
                 int placed = 0, placedExtra = 0;
                 int extraCount = s.extraWhen != SubjectExtra.None ? Mathf.Clamp(Mathf.RoundToInt(s.count * s.extraFraction), 0, s.count) : 0;
-                var onLog = new Dictionary<Transform, int>(); // 1.8: at most two of a species on one log or stump (1.9: or boulder, or trunk)
+                var onLog = new Dictionary<Transform, int>(); // 1.8: at most two of a species on one log or stump (1.9: or boulder, or trunk); 1.11.2: three ants
+                int perLog = s.group == SubjectGroup.Ant ? MaxPerLogAnts : MaxPerLog;
                 bool packModel = s.prefab != null;
                 string[] prefer = FlowerPreference(s.subjectId);
                 int waterMode = s.group == SubjectGroup.Damselfly ? 1 : s.subjectId == "common_cattail" ? 2 : 0; // creek only, pond only
@@ -218,6 +233,13 @@ namespace WildLens.EditorTools
                         ok = TryFireflySpot(rng, fireflyCentres, i, out surface);
                         onGround = false;
                     }
+                    else if (habitat == SubjectHabitat.Flowers && s.group == SubjectGroup.Caterpillar)
+                    {
+                        // 1.11.2: a caterpillar lives ON a plant, low on its stem (a butterfly sits at the head), one per plant; with no plant it goes to the verge.
+                        ok = TryHostPlant(rng, flowers, out surface);
+                        onGround = false;
+                        if (!ok) { habitat = SubjectHabitat.MeadowVerge; onGround = true; }
+                    }
                     else if (habitat == SubjectHabitat.Flowers)
                     {
                         ok = TryFlower(rng, flowers, prefer, out surface);
@@ -227,21 +249,21 @@ namespace WildLens.EditorTools
                     else if (habitat == SubjectHabitat.Trunk)
                     {
                         if (trunks == null) trunks = FindTrunks(envParent);
-                        ok = TryTrunk(rng, trunks, onLog, out surface, out normal);
+                        ok = TryTrunk(rng, trunks, onLog, out surface, out normal, perLog);
                         onGround = false;
                         if (!ok) habitat = SubjectHabitat.DeadWood;
                     }
                     else if (habitat == SubjectHabitat.Rock)
                     {
                         if (rocks == null) rocks = FindRocks(envParent);
-                        ok = TryDeadWood(rng, rocks, onLog, out surface);
+                        ok = TryDeadWood(rng, rocks, onLog, out surface, perLog);
                         onGround = false;
                         if (!ok) habitat = SubjectHabitat.WoodlandFloor;
                     }
                     if (!ok && habitat == SubjectHabitat.DeadWood)
                     {
                         if (wood == null) wood = FindDeadWood(envParent);
-                        ok = TryDeadWood(rng, wood, onLog, out surface);
+                        ok = TryDeadWood(rng, wood, onLog, out surface, perLog);
                         onGround = false;
                         if (!ok) { habitat = SubjectHabitat.WoodlandFloor; onGround = true; }
                     }
@@ -267,7 +289,8 @@ namespace WildLens.EditorTools
                     if (s.condition == SubjectCondition.FairEvening) placedSubject.stagger = (float)rng.NextDouble();
                     if (onGround) AddKeepOut(surface, 0.7f); // no tall terrain grass over a small subject
                     if (IsFlowerSubject(s) && placedSubject.focusPoint != null)
-                        flowers.Add(new FlowerSpot { p = placedSubject.focusPoint.position + Vector3.up * FlowerLift(s.subjectId), kind = s.subjectId });
+                        flowers.Add(new FlowerSpot { p = placedSubject.focusPoint.position + Vector3.up * FlowerLift(s.subjectId), kind = s.subjectId,
+                            hasStem = true, root = placedSubject.transform.position, top = placedSubject.focusPoint.position });
                     placed++;
                 }
                 total += placed;
@@ -276,6 +299,9 @@ namespace WildLens.EditorTools
                 summary.Append("\n  ").Append(s.displayName).Append(": ").Append(placed);
                 if (placedExtra > 0) summary.Append(" (").Append(placedExtra).Append(" in the second tier)");
                 summary.Append(packModel ? ", pack model" : s.generatedModel == SmallLifeModel.FernScan ? ", bundled fern scan" : ", generated");
+                if (packModel && _modelNotes.TryGetValue(s.subjectId, out var notes))
+                    foreach (var note in notes) summary.Append("\n      ").Append(note);
+                else if (packModel) summary.Append("\n      model: ").Append(s.prefab.name).Append(" (").Append(AssetDatabase.GetAssetPath(s.prefab)).Append("); no animation was set up for it");
             }
             if (total > 0)
                 Debug.Log($"[WildLens] Small life: {total} macro subjects placed ({generated} generated, {total - generated} from your packs; {extras} of them in second tiers that show only in the right weather)." + summary);
@@ -332,6 +358,40 @@ namespace WildLens.EditorTools
             float lift = f.kind == "common_dandelion" ? 0.01f : 0f; // generated flowers already carry their own lift
             float spread = f.kind == "common_milkweed" ? 0.025f : 0.015f;
             p = f.p + new Vector3((float)(rng.NextDouble() - 0.5) * 2f * spread, lift, (float)(rng.NextDouble() - 0.5) * 2f * spread);
+            return true;
+        }
+
+        /// <summary>
+        /// 1.11.2: a point on the stem of a generated plant (milkweed, black-eyed Susan, oxeye daisy) between 28% and 45% of the way up, 2 mm off the stem on a random side:
+        /// the first plant of the preferred kinds that has no caterpillar yet (starting from a random plant), else any such plant. One caterpillar per plant; a butterfly or bee on
+        /// the same plant's head is not in the way. False when no plant qualifies. Uses the subject's own random source and draws exactly three numbers per success.
+        /// </summary>
+        private static bool TryHostPlant(System.Random rng, List<FlowerSpot> flowers, out Vector3 p)
+        {
+            p = default;
+            if (flowers.Count == 0) return false;
+            string[] kinds = { "common_milkweed", "black_eyed_susan", "oxeye_daisy" };
+            int start = rng.Next(flowers.Count);
+            double up = rng.NextDouble(), ang = rng.NextDouble();
+            int pick = -1;
+            foreach (string kind in kinds)
+            {
+                for (int k = 0; k < flowers.Count && pick < 0; k++)
+                {
+                    int i = (start + k) % flowers.Count;
+                    var f = flowers[i];
+                    if (!f.hosted && f.hasStem && f.kind == kind && f.top.y - f.root.y > 0.12f) pick = i;
+                }
+                if (pick >= 0) break;
+            }
+            if (pick < 0) return false;
+            var h = flowers[pick];
+            h.hosted = true;
+            flowers[pick] = h;
+            float t = 0.28f + (float)up * 0.17f;
+            Vector3 onStem = Vector3.Lerp(h.root, h.top, t);
+            float a = (float)ang * Mathf.PI * 2f;
+            p = onStem + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.002f;
             return true;
         }
 
@@ -475,7 +535,7 @@ namespace WildLens.EditorTools
         /// On the lower trunk of a tree (0.4 to 1.6 m up), on the side facing the nearest path, found by a ray toward the trunk's axis; the
         /// normal is the bark's. At most two subjects of a species on one tree. False when there is no trunk (the caller falls back to dead wood).
         /// </summary>
-        private bool TryTrunk(System.Random rng, List<Transform> trunks, Dictionary<Transform, int> used, out Vector3 p, out Vector3 normal)
+        private bool TryTrunk(System.Random rng, List<Transform> trunks, Dictionary<Transform, int> used, out Vector3 p, out Vector3 normal, int maxPer = MaxPerLog)
         {
             p = default;
             normal = Vector3.up;
@@ -483,7 +543,7 @@ namespace WildLens.EditorTools
             for (int attempt = 0; attempt < 16; attempt++)
             {
                 var tree = trunks[rng.Next(trunks.Count)];
-                if (tree == null || (used.TryGetValue(tree, out int n) && n >= MaxPerLog)) continue;
+                if (tree == null || (used.TryGetValue(tree, out int n) && n >= maxPer)) continue;
                 var feature = tree.GetComponent<EnvironmentFeature>();
                 float radius = feature != null ? feature.radius : 0.3f;
                 // Of eight sides, the one whose bark is nearest a path (so it is seen), with a little randomness among the first few.
@@ -587,19 +647,20 @@ namespace WildLens.EditorTools
         }
 
         private const int MaxPerLog = 2;
+        private const int MaxPerLogAnts = 3; // 1.11.2: several ants on one log are natural
 
         /// <summary>
         /// On top of a log or stump: a spot along its long axis, found by a ray onto its collider (else the top centre). A log
         /// that already carries <see cref="MaxPerLog"/> subjects of this species (counted in <paramref name="used"/>) is skipped;
         /// with every log full this returns false and the caller sends the subject to the woodland floor.
         /// </summary>
-        private static bool TryDeadWood(System.Random rng, List<Transform> wood, Dictionary<Transform, int> used, out Vector3 p)
+        private static bool TryDeadWood(System.Random rng, List<Transform> wood, Dictionary<Transform, int> used, out Vector3 p, int maxPer = MaxPerLog)
         {
             p = default;
             if (wood == null || wood.Count == 0) return false;
             var open = new List<Transform>();
             foreach (var w in wood)
-                if (w != null && (!used.TryGetValue(w, out int n) || n < MaxPerLog)) open.Add(w);
+                if (w != null && (!used.TryGetValue(w, out int n) || n < maxPer)) open.Add(w);
             if (open.Count == 0) return false;
             Transform firstPick = null;
             for (int attempt = 0; attempt < 12; attempt++)
@@ -686,7 +747,7 @@ namespace WildLens.EditorTools
 
                 var animator = go.GetComponentInChildren<Animator>();
                 bool animated = animator != null || go.GetComponentInChildren<SkinnedMeshRenderer>() != null;
-                var controller = EnsureLoopingController(s, animator, controllers);
+                var controller = EnsureLoopingController(s, source, variantIndex, animator, controllers);
                 if (controller != null)
                 {
                     if (animator == null) animator = go.AddComponent<Animator>();
@@ -949,56 +1010,106 @@ namespace WildLens.EditorTools
 
         private readonly HashSet<string> _noMeshWarned = new HashSet<string>();
 
+        private readonly Dictionary<string, List<string>> _modelNotes = new Dictionary<string, List<string>>();
+        private readonly HashSet<string> _modelNoted = new HashSet<string>();
+
+        /// <summary>One Console line per subject model (shown under the subject in the "Small life" message): which model, which clip was chosen and every clip name found.</summary>
+        private void NoteModel(NaturalistSubject s, GameObject source, int variantIndex, string text)
+        {
+            string path = AssetDatabase.GetAssetPath(source);
+            if (!_modelNoted.Add(s.subjectId + "|" + path)) return;
+            if (!_modelNotes.TryGetValue(s.subjectId, out var list)) _modelNotes[s.subjectId] = list = new List<string>();
+            list.Add($"{(variantIndex == 0 ? "model" : "variant " + variantIndex)}: {source.name} ({path}); {text}");
+        }
+
+        /// <summary>"Idle [Idle], Walk [Walk], Bite [ignored], Spin" for the Console.</summary>
+        private static string DescribeClips(List<AnimationClip> clips)
+        {
+            var parts = new List<string>();
+            foreach (var c in clips)
+            {
+                string tag = AnimalPrefabFactory.IsIgnoredName(c.name) ? " [ignored]" : AnimalPrefabFactory.TryClassifyName(c.name, out var role) ? $" [{role}]" : "";
+                parts.Add(c.name + tag);
+            }
+            return parts.Count == 0 ? "none" : string.Join(", ", parts);
+        }
+
         /// <summary>
         /// A one-state, looping controller when the model has clips but nothing to play them (no Animator, or an Animator with
-        /// no controller). Clips that do not loop are copied into the controller asset with loop time on: the pack's import
-        /// settings are not touched. Null when the model brings its own controller or has no clips.
+        /// no controller), or (1.11.2) for the groups the insect packs serve even when the pack brings a controller (<see cref="OwnsAnimation"/>). The clip is chosen by
+        /// name (<see cref="AnimalPrefabFactory.PickMacroClip"/>: a flyer prefers a flying clip, everything else an idle, a caterpillar then an eating one; never an
+        /// attack, death or hit clip). Clips that do not loop are copied into the controller asset with loop time on: the pack's import
+        /// settings are not touched. One controller per source model (a variant has its own clips). Null when the model keeps its own controller or has no clips.
+        /// The choice and every clip name are recorded for the Console (<see cref="NoteModel"/>).
         /// </summary>
-        private static RuntimeAnimatorController EnsureLoopingController(NaturalistSubject s, Animator animator, Dictionary<string, RuntimeAnimatorController> cache)
+        private RuntimeAnimatorController EnsureLoopingController(NaturalistSubject s, GameObject source, int variantIndex, Animator animator, Dictionary<string, RuntimeAnimatorController> cache)
         {
-            if (animator != null && animator.runtimeAnimatorController != null) return null;
-            if (cache.TryGetValue(s.subjectId, out var cached)) return cached;
+            bool owns = OwnsAnimation(s);
+            string key = s.subjectId + "|" + AssetDatabase.GetAssetPath(source);
+            if (animator != null && animator.runtimeAnimatorController != null && !owns)
+            {
+                if (_modelNoted.Add(key + "|own"))
+                {
+                    var own = AnimalPrefabFactory.ClipsIn(new Object[] { source });
+                    if (!_modelNotes.TryGetValue(s.subjectId, out var l)) _modelNotes[s.subjectId] = l = new List<string>();
+                    l.Add($"{(variantIndex == 0 ? "model" : "variant " + variantIndex)}: {source.name} ({AssetDatabase.GetAssetPath(source)}); keeps the pack's own controller; clips found ({own.Count}): {DescribeClips(own)}");
+                }
+                return null;
+            }
+            if (cache.TryGetValue(key, out var cached)) return cached;
             RuntimeAnimatorController result = null;
             try
             {
-                var clips = AnimalPrefabFactory.ClipsIn(new Object[] { s.prefab });
-                if (clips.Count > 0)
+                var clips = AnimalPrefabFactory.ClipsIn(new Object[] { source });
+                if (clips.Count == 0)
                 {
-                    AnimationClip pick = clips[0];
-                    foreach (var key in new[] { "idle", "fly", "flap", "hover", "wing" })
+                    NoteModel(s, source, variantIndex, "no animation clips (a still model)");
+                }
+                else
+                {
+                    var names = new List<string>();
+                    foreach (var c in clips) names.Add(c.name);
+                    int index = AnimalPrefabFactory.PickMacroClip(names, s.behaviour == SubjectBehaviour.Flits, s.group == SubjectGroup.Caterpillar);
+                    if (index < 0)
                     {
-                        var hit = clips.Find(c => c.name.ToLowerInvariant().Contains(key));
-                        if (hit != null) { pick = hit; break; }
+                        NoteModel(s, source, variantIndex, $"every clip is a death, attack or hit clip, so none is played; clips found ({clips.Count}): {DescribeClips(clips)}");
                     }
-                    string folder = GeneratedAssets.Folder + "/SmallLife";
-                    GeneratedAssets.EnsureFolder(folder);
-                    string path = $"{folder}/{s.subjectId}_Animator.controller";
-                    AssetDatabase.DeleteAsset(path);
-                    var ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
-                    AnimationClip motion = pick;
-                    if (!pick.isLooping)
+                    else
                     {
-                        var copy = Object.Instantiate(pick);
-                        copy.name = pick.name + " (looped)";
-                        var settings = AnimationUtility.GetAnimationClipSettings(copy);
-                        settings.loopTime = true;
-                        AnimationUtility.SetAnimationClipSettings(copy, settings);
-                        AssetDatabase.AddObjectToAsset(copy, ctrl);
-                        motion = copy;
+                        AnimationClip pick = clips[index];
+                        string folder = GeneratedAssets.Folder + "/SmallLife";
+                        GeneratedAssets.EnsureFolder(folder);
+                        string path = variantIndex == 0 ? $"{folder}/{s.subjectId}_Animator.controller" : $"{folder}/{s.subjectId}_{variantIndex}_Animator.controller";
+                        AssetDatabase.DeleteAsset(path);
+                        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
+                        AnimationClip motion = pick;
+                        if (!pick.isLooping)
+                        {
+                            var copy = Object.Instantiate(pick);
+                            copy.name = pick.name + " (looped)";
+                            var settings = AnimationUtility.GetAnimationClipSettings(copy);
+                            settings.loopTime = true;
+                            AnimationUtility.SetAnimationClipSettings(copy, settings);
+                            AssetDatabase.AddObjectToAsset(copy, ctrl);
+                            motion = copy;
+                        }
+                        var sm = ctrl.layers[0].stateMachine;
+                        var state = sm.AddState(pick.name);
+                        state.motion = motion;
+                        sm.defaultState = state;
+                        EditorUtility.SetDirty(ctrl);
+                        result = ctrl;
+                        string role = AnimalPrefabFactory.TryClassifyName(pick.name, out var r) ? r.ToString() : "first usable clip";
+                        NoteModel(s, source, variantIndex, $"plays '{pick.name}' ({role}, looping); clips found ({clips.Count}): {DescribeClips(clips)}" +
+                            (s.behaviour == SubjectBehaviour.Flits ? "; the pack's own wing animation only (no procedural wings: those are for generated models)" : ""));
                     }
-                    var sm = ctrl.layers[0].stateMachine;
-                    var state = sm.AddState(pick.name);
-                    state.motion = motion;
-                    sm.defaultState = state;
-                    EditorUtility.SetDirty(ctrl);
-                    result = ctrl;
                 }
             }
             catch (System.Exception e)
             {
-                Debug.LogWarning($"[WildLens] Small life: no looping animation for '{s.displayName}': {e.Message}");
+                Debug.LogWarning($"[WildLens] Small life: no looping animation for '{s.displayName}' from '{source.name}': {e.Message}");
             }
-            cache[s.subjectId] = result;
+            cache[key] = result;
             return result;
         }
 

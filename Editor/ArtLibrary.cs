@@ -45,7 +45,7 @@ namespace WildLens.EditorTools
         /// <summary>1.6: animated CC0 animals (Quaternius) that Wildlife Pack Setup may use as stand-ins.</summary>
         public const string AnimalsFolder = Destination + "/Animals";
         private const string PrefabFolder = Destination + "/Prefabs";
-        private const string ImportVersion = "9"; // 9: embedded textures of the shipped animals are extracted (snake, skunk). 2: Foliage card textures. 3: rock faces (outcrops). 4: plank texture. 5: overcast sky. 6: macro plants. 7: animals. 8: free-licence animals (fox, rabbit, squirrel, rat, turtle, duck, skunk, snake)
+        private const string ImportVersion = "10"; // 10 (1.11.2): the skunk's and snake's colour textures ship as Animals/Skunk.png and Snake.png (extracted from the model files with Blender) and are bound by name, not by Unity's extraction. 9: embedded textures of the shipped animals are extracted (snake, skunk). 2: Foliage card textures. 3: rock faces (outcrops). 4: plank texture. 5: overcast sky. 6: macro plants. 7: animals. 8: free-licence animals (fox, rabbit, squirrel, rat, turtle, duck, skunk, snake)
 
         private struct ModelSpec
         {
@@ -166,6 +166,8 @@ namespace WildLens.EditorTools
             try
             {
                 if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter animal) || !assetPath.StartsWith(AnimalsFolder + "/")) return;
+                // 1.11.2: a texture shipped beside the model under the model's own name (Skunk.png) is bound by the factory; extracting the embedded copy too would only duplicate it.
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(Path.ChangeExtension(assetPath, ".png")) != null) return;
                 bool embedded = false;
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(assetPath)) if (o is Texture2D) { embedded = true; break; }
                 if (!embedded) return;
@@ -209,6 +211,19 @@ namespace WildLens.EditorTools
                 return;
             }
             if (!(importer is TextureImporter tex)) return;
+            if (assetPath.StartsWith(AnimalsFolder + "/"))
+            {
+                // 1.11.2: an animal's colour texture (Skunk.png, Snake.png): an ordinary sRGB colour texture, 1024 px at most, bound to the model's material by the factory.
+                tex.textureType = TextureImporterType.Default;
+                tex.sRGBTexture = true;
+                tex.alphaSource = TextureImporterAlphaSource.None; // the shipped PNGs are opaque; an alpha channel must never cut holes in an animal
+                tex.mipmapEnabled = true;
+                tex.wrapMode = TextureWrapMode.Repeat;
+                tex.anisoLevel = 4;
+                tex.maxTextureSize = 1024;
+                tex.SaveAndReimport();
+                return;
+            }
             string file = Path.GetFileName(assetPath).ToLowerInvariant();
             tex.anisoLevel = 8;
             tex.mipmapEnabled = true;

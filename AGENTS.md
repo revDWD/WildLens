@@ -8,7 +8,7 @@ documents. If you read nothing else, read §1, §5, §14 and §15.
 
 ## 1. Project Overview
 
-**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.11.0). You walk or
+**What it is:** *Willow Creek Nature Reserve*, a quiet first-person wildlife photography game (v1.12.0). You walk or
 ride a small trail bike around a generated reserve (meadow loop, ridge overlook, Cattail Pond, old-growth grove,
 meadow blind, Willow Creek with its ford and falls, Reserve Road, footpaths, hidden places), notice animals,
 approach without spooking them, and photograph them with a telephoto or, since 1.5, a macro lens (small life from your packs since 1.7, generated small life since 1.9). The day turns, the

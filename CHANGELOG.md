@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.12.0] Small Company
+Insects from your new packs, three new small subjects, and a rebuild rule that cannot be skipped. **None of 1.12 has run in
+Unity.** It compiles in five configurations; it did not get the usual independent review, to reach you quickly.
+
+### Your insect packs
+Your second audit after 1.11.1 listed them: BugPack (an animated ant, bee, caterpillar and spider) and Patchmesh's critters (two
+caterpillars; pink, red and yellow ladybugs). A pack's model always takes over from WildLens's generated one.
+- **Bee** → the bumble bee and the honey bee. **Red and pink ladybugs** → the Spotted Lady Beetle (red first, pink for variety).
+- **Three new field-notebook subjects**, each with a place: the **Black Carpenter Ant** on logs and stumps by day; the
+  **Cabbageworm** (the Cabbage White's caterpillar) on the stems of the verge flowers, a life cycle beside its butterfly; the
+  **Wolf Spider** on the woodland floor at dusk, night, dawn and on overcast days. All three also have simple generated models,
+  so they exist without the packs.
+- **The yellow ladybug** becomes a fourth subject, the **Fourteen-spotted Lady Beetle**, which appears only when a pack supplies
+  a yellow ladybug. 33 subjects in all.
+- The Console's `[WildLens] Small life:` message now lists, for each pack subject, the model chosen, the animation chosen and
+  every animation name it found. **Please paste it**: we have never seen these packs' animation names.
+
+### Damaged models
+- **The five birds** (cardinal, blue jay, red-winged blackbird, kingfisher, phoebe) were skipped again by 1.11.1's rebuild. You
+  deleted them by hand and rebuilt, which builds them fresh. From now on **any animal model with a missing or undrawable material
+  is deleted and rebuilt before anything else**, whatever its history, and if that fails the cause is printed in full and the
+  animal falls back to its placeholder body. Nothing in those steps fails silently any more.
+- The Asset Audit's "animals as built" section gains a **Build records** table (source, version, built by hand or not).
+
+### Textures
+- **Skunk and snake:** their pattern textures did not unpack from the model files in 1.11.1. They now ship as separate files
+  (`Skunk.png`: a white stripe on black; `Snake.png`: brown diamonds on tan) and are attached by name. The snake is no longer
+  tinted, since it has its own pattern.
+- **Pack mushrooms** were given a cloud-noise pattern as their texture. The conversion now ignores noise, mask and ramp textures
+  and takes the pack's colours instead.
+
+**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**. Paste the `[WildLens] Small
+life:` message and any `[WildLens] Wildlife models:` warning, and run the Asset Audit again.
+**What to look at:** the cardinal and a blue jay (textured, no magenta); through the macro lens (M): a ladybug or bee on the
+meadow flowers, an ant on a log, a caterpillar on a flower stem; the skunk at the cabin ruins at golden hour (a stripe?); the
+snake by the Rock Shelter mid-morning on a fair day (a pattern?); a mushroom close up (a plain cap colour, not clouds).
+**Still open:** the Forst conifers are listed under a Built-in pipeline folder and need the pack's URP version; five species
+still have placeholder bodies (heron, raccoon, owl, groundhog, sandpiper); nobody has reported hearing the voices yet.
+
 ## [1.11.1] The magenta birds, found and fixed
 Your Asset Audit showed the cause. **Five birds pointed at a material file that no longer existed**: the cardinal, blue jay,
 red-winged blackbird, kingfisher and phoebe, the five WildLens built first, in 1.8. Each later update was meant to rebuild them,

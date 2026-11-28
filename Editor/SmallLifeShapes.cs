@@ -15,6 +15,7 @@ namespace WildLens.EditorTools.SmallLife
             "Monarch", "Swallowtail", "CabbageWhite", "LunaMoth", "Whitetail", "Jewelwing", "BumbleBee", "HoneyBee", "Firefly", "LadyBeetle",
             "Mantis", "LeopardFrog", "GreenFrog", "GrayTreefrog", "RedEft", "RedBackedSalamander", "Snail", "HoneyMushroom", "YellowFlyAgaric",
             "TurkeyTail", "OxeyeDaisy", "Milkweed", "BlackEyedSusan", "Violet", "HaircapMoss", "Cattail",
+            "Ant", "Caterpillar", "WolfSpider", // 1.11.2
         };
 
         /// <summary>The authoring size (largest side, metres) of each model: what <see cref="Build"/> normalises to. The subject's own size is applied relative to this.</summary>
@@ -48,6 +49,9 @@ namespace WildLens.EditorTools.SmallLife
                 case "Violet": return 0.025f;
                 case "HaircapMoss": return 0.08f;
                 case "Cattail": return 0.14f;
+                case "Ant": return 0.012f;
+                case "Caterpillar": return 0.03f;
+                case "WolfSpider": return 0.025f;
                 default: return 0f;
             }
         }
@@ -83,6 +87,9 @@ namespace WildLens.EditorTools.SmallLife
                 case "Violet": m = Violet(key, 0.025f); break;
                 case "HaircapMoss": m = Moss(key, 0.08f); break;
                 case "Cattail": m = Cattail(key, 0.14f); break;
+                case "Ant": m = Ant(key, 0.012f); break;
+                case "Caterpillar": m = Caterpillar(key, 0.03f); break;
+                case "WolfSpider": m = WolfSpider(key, 0.025f); break;
                 default: return null;
             }
             Finish(m);
@@ -623,6 +630,98 @@ namespace WildLens.EditorTools.SmallLife
                 {
                     float lz = (0.0026f - l * 0.0028f) * k;
                     Gm.Stick(body, P(0.0022f * sgn * k, y - 0.0003f * k, lz), P(0.0045f * sgn * k, 0f, lz + 0.0006f * k), 0.00022f * k, 0.00015f * k, black, 3);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ 1.11.2: an ant, a caterpillar, a wolf spider (still life on a log, a stem, the leaf litter)
+
+        /// <summary>A black carpenter ant: gaster, node, thorax, head, mandibles, elbowed antennae and six legs. Head toward +Z, feet on y = 0.</summary>
+        private static Model Ant(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.6f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.012f; // written for a 1.2 cm ant
+            Col black = C(0x14110F), brown = C(0x2A1E17);
+            float y = 0.0023f * u;
+            Gm.Ellipsoid(body, P(0f, y + 0.0002f * u, -0.0039f * u), 0.0021f * u, 0.0021f * u, 0.0034f * u, black, 10, 6);   // the gaster
+            Gm.Ellipsoid(body, P(0f, y + 0.0007f * u, -0.0006f * u), 0.0006f * u, 0.0007f * u, 0.0008f * u, brown, 6, 4);     // the waist
+            Gm.Ellipsoid(body, P(0f, y + 0.0009f * u, 0.0014f * u), 0.0012f * u, 0.0013f * u, 0.0022f * u, black, 9, 5);      // the thorax
+            Gm.Ellipsoid(body, P(0f, y + 0.0002f * u, 0.0050f * u), 0.0016f * u, 0.0014f * u, 0.0016f * u, black, 8, 5);      // the head
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Stick(body, P(0.0007f * sgn * u, y - 0.0003f * u, 0.0063f * u), P(0.0004f * sgn * u, y - 0.0006f * u, 0.0073f * u), 0.0003f * u, 0.0001f * u, brown, 3); // mandibles
+                Gm.Stick(body, P(0.0007f * sgn * u, y + 0.0008f * u, 0.0058f * u), P(0.0022f * sgn * u, y + 0.0018f * u, 0.0075f * u), 0.00018f * u, 0.00014f * u, black, 3); // antenna, scape
+                Gm.Stick(body, P(0.0022f * sgn * u, y + 0.0018f * u, 0.0075f * u), P(0.0030f * sgn * u, y + 0.0004f * u, 0.0092f * u), 0.00014f * u, 0.0001f * u, black, 3);  // antenna, flagellum
+                for (int l = 0; l < 3; l++)
+                {
+                    float lz = (0.0026f - l * 0.0010f) * u, dz = (l - 1) * 0.0008f * u;
+                    Gm.Stick(body, P(0.0008f * sgn * u, y, lz), P(0.0033f * sgn * u, y + 0.0011f * u, lz + dz * 0.5f), 0.00022f * u, 0.00016f * u, black, 3);
+                    Gm.Stick(body, P(0.0033f * sgn * u, y + 0.0011f * u, lz + dz * 0.5f), P(0.0046f * sgn * u, 0f, lz + dz * 1.4f), 0.00016f * u, 0.0001f * u, black, 3);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>A cabbageworm: ten velvety green segments in a low arch, a pale yellow stripe along the back, a head and a few pairs of prolegs.</summary>
+        private static Model Caterpillar(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.35f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.03f; // written for a 3 cm caterpillar
+            Col green = C(0x7FB24B), green2 = C(0x6CA03D), stripe = C(0xD9E27A), headCol = C(0x5F8F3A), pale = C(0xA9C98A);
+            const int segs = 10;
+            for (int i = 0; i < segs; i++)
+            {
+                float t = i / (float)(segs - 1);
+                float z = (-0.0125f + 0.0250f * t) * u;
+                float arch = 0.0006f * (float)Math.Sin(Math.PI * t) * u;
+                float taper = 1f - 0.25f * Math.Abs(t - 0.45f);
+                float y = 0.0021f * u + arch;
+                Gm.Ellipsoid(body, P(0f, y, z), 0.0021f * u * taper, 0.0019f * u * taper, 0.0017f * u, i % 2 == 0 ? green : green2, 9, 5);
+                Gm.Ellipsoid(body, P(0f, y + 0.0016f * u * taper, z), 0.0004f * u, 0.0003f * u, 0.0015f * u, stripe, 5, 3); // the faint yellow stripe
+                if (i >= 1 && i <= 7 && i != 4)
+                    for (int sgn = -1; sgn <= 1; sgn += 2)
+                        Gm.Stick(body, P(0.0013f * sgn * u, y - 0.0012f * u, z), P(0.0017f * sgn * u, 0f, z + 0.0002f * u), 0.0004f * u, 0.0003f * u, pale, 3);
+            }
+            Gm.Ellipsoid(body, P(0f, 0.0020f * u, 0.0148f * u), 0.0016f * u, 0.0015f * u, 0.0015f * u, headCol, 8, 5);
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>A wolf spider: brown cephalothorax with a pale median stripe, a large abdomen, two big eyes and a row of small ones, eight bent legs.</summary>
+        private static Model WolfSpider(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.25f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.025f; // written for a 2.5 cm spider (leg tip to leg tip)
+            Col brown = C(0x5B4632), dark = C(0x3A2B1E), pale = C(0xB59A74), black = C(0x0F0C0A), leg = C(0x6A5238);
+            float y = 0.0032f * u;
+            Gm.Ellipsoid(body, P(0f, y, -0.0040f * u), 0.0034f * u, 0.0030f * u, 0.0050f * u, brown, 10, 6);                   // the abdomen
+            Gm.Ellipsoid(body, P(0f, y + 0.0020f * u, -0.0036f * u), 0.0010f * u, 0.0010f * u, 0.0040f * u, dark, 6, 4);       // its dark folium
+            Gm.Ellipsoid(body, P(0f, y + 0.0002f * u, 0.0026f * u), 0.0030f * u, 0.0021f * u, 0.0034f * u, brown, 10, 6);      // the cephalothorax
+            Gm.Ellipsoid(body, P(0f, y + 0.0017f * u, 0.0026f * u), 0.0008f * u, 0.0007f * u, 0.0030f * u, pale, 6, 4);        // the pale median stripe
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Ellipsoid(body, P(0.0008f * sgn * u, y + 0.0015f * u, 0.0053f * u), 0.0006f * u, 0.0006f * u, 0.0006f * u, black, 5, 3);   // the two big eyes
+                Gm.Ellipsoid(body, P(0.0018f * sgn * u, y + 0.0012f * u, 0.0049f * u), 0.0004f * u, 0.0004f * u, 0.0004f * u, black, 4, 3);
+                Gm.Stick(body, P(0.0008f * sgn * u, y - 0.0006f * u, 0.0058f * u), P(0.0008f * sgn * u, y - 0.0016f * u, 0.0070f * u), 0.0006f * u, 0.0004f * u, dark, 4);   // chelicerae
+                Gm.Stick(body, P(0.0013f * sgn * u, y - 0.0004f * u, 0.0058f * u), P(0.0016f * sgn * u, y - 0.0006f * u, 0.0078f * u), 0.0003f * u, 0.0002f * u, leg, 3);  // pedipalp
+                float[] lz = { 0.0036f, 0.0018f, -0.0002f, -0.0020f };
+                float[] reach = { 0.0030f, 0.0010f, -0.0008f, -0.0030f };
+                for (int l = 0; l < 4; l++)
+                {
+                    V3 root = P(0.0020f * sgn * u, y, lz[l] * u);
+                    V3 knee = P(0.0068f * sgn * u, y + 0.0032f * u, (lz[l] + reach[l] * 0.4f) * u);
+                    V3 foot = P(0.0105f * sgn * u, 0f, (lz[l] + reach[l]) * u);
+                    Gm.Stick(body, root, knee, 0.00045f * u, 0.00035f * u, leg, 4);
+                    Gm.Stick(body, knee, foot, 0.00035f * u, 0.00018f * u, leg, 4);
                 }
             }
             m.AddGroup("Focus", V3.Zero);

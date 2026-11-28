@@ -1046,6 +1046,29 @@ namespace WildLens.EditorTools
             if (rows > BuiltRowCap) sb.Append($"| +{rows - BuiltRowCap} more slots | | | | | | | | |\n");
             sb.Append(prefabs == 0 ? "\nNo species prefab has been built yet.\n\n" : $"\n{prefabs} species prefabs, {rows} material slots, {bad} that URP cannot draw{(bad > 0 ? " (these show magenta: Rebuild the slice, then run this audit again)" : "")}.\n\n");
 
+            // 1.11.2: what each prefab was built from (the record in the build settings), so a skipped or manual build is visible in the next paste.
+            sb.Append("Build records (what each species prefab was built from; `manual yes` = chosen in a setup window, which automatic set-up never rebuilds):\n\n");
+            sb.Append("| Species | Prefab is the factory's file | Record source | Factory version | Manual | Tint | Size | Yaw | Damaged now |\n|---|---|---|---|---|---|---|---|---|\n");
+            try
+            {
+                var settings = AssetDatabase.LoadAssetAtPath<SliceBuildSettings>(WildLensSliceBuilder.SettingsPath);
+                foreach (var sp in speciesList)
+                {
+                    if (sp == null) continue;
+                    string path = sp.prefab != null ? AssetDatabase.GetAssetPath(sp.prefab) : "";
+                    bool own = !string.IsNullOrEmpty(path) && path.StartsWith(AnimalPrefabFactory.Folder + "/", System.StringComparison.Ordinal);
+                    var rec = AnimalPrefabFactory.FindRecord(settings, sp.speciesId);
+                    if (rec == null && !own) continue;
+                    string src = rec == null ? "no record" : string.IsNullOrEmpty(rec.sourceGuid) ? "record without a source" : AssetDatabase.GUIDToAssetPath(rec.sourceGuid);
+                    if (string.IsNullOrEmpty(src)) src = "source no longer exists (guid " + rec.sourceGuid + ")";
+                    string damaged = !own ? "-" : WildlifePackSetup.HasDamagedMaterials(sp.prefab) ? "YES" : "no";
+                    sb.Append($"| {Esc(SpeciesName(sp.speciesId, speciesById))} | {(sp.prefab == null ? "no prefab" : own ? "yes" : "no: " + Esc(path))} | {Esc(src)} | " +
+                              (rec == null ? "- | - | - | - | - | " : $"{rec.factoryVersion} | {(rec.manual ? "yes" : "no")} | {(rec.tint ? "yes" : "no")} | {Num(rec.size)} | {Num(rec.yaw)} | ") + damaged + " |\n");
+                }
+            }
+            catch (System.Exception e) { sb.Append($"| (build records could not be read: {Esc(e.Message)}) | | | | | | | | |\n"); }
+            sb.Append('\n');
+
             // Small life from packs: the converted copies the macro builder made.
             string folder = GeneratedAssets.Folder + "/SmallLife/Materials";
             if (AssetDatabase.IsValidFolder(folder))

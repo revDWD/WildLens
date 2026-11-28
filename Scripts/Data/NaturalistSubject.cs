@@ -5,7 +5,7 @@ using WildLens.Environment;
 namespace WildLens.Data
 {
     /// <summary>What kind of small subject (append only: serialized as ints).</summary>
-    public enum SubjectGroup { Wildflower, Fungus, Butterfly, Dragonfly, Bee, Beetle, Firefly, Mantis, Frog, Salamander, Moth, Snail, Damselfly, Fern, Moss }
+    public enum SubjectGroup { Wildflower, Fungus, Butterfly, Dragonfly, Bee, Beetle, Firefly, Mantis, Frog, Salamander, Moth, Snail, Damselfly, Fern, Moss, Ant, Spider, Caterpillar }
 
     /// <summary>Where the builder places a small subject that has a model (append only: serialized as ints).</summary>
     public enum SubjectHabitat { MeadowVerge, Flowers, WaterEdge, WoodlandFloor, DeadWood, Trunk, Rock }
@@ -22,8 +22,9 @@ namespace WildLens.Data
     /// Sunshine: dry, not overcast, in daylight (butterflies, bees). Warm: the warm part of a dry day (dragonflies).
     /// FairEvening: a dry, clear evening with no rain that afternoon, from about 18:45 (fireflies, a little later each).
     /// WetNight: evening, night or dawn within about 14 game hours of rain (gray treefrogs).
+    /// GloomOrNight (1.11.2): dusk, night and dawn, or an overcast day (wolf spiders hunt in the dark and under grey skies, not in bright sun).
     /// </summary>
-    public enum SubjectCondition { None, Sunshine, Warm, FairEvening, WetNight }
+    public enum SubjectCondition { None, Sunshine, Warm, FairEvening, WetNight, GloomOrNight }
 
     /// <summary>
     /// A second tier of a subject's instances that is out only in some conditions (1.9; append only). SunAfterRain: sunshine within
@@ -41,6 +42,7 @@ namespace WildLens.Data
         None, Monarch, Swallowtail, CabbageWhite, LunaMoth, Whitetail, Jewelwing, BumbleBee, HoneyBee, Firefly, LadyBeetle, Mantis,
         LeopardFrog, GreenFrog, GrayTreefrog, RedEft, RedBackedSalamander, Snail, HoneyMushroom, YellowFlyAgaric, TurkeyTail,
         OxeyeDaisy, Milkweed, BlackEyedSusan, Violet, HaircapMoss, Cattail, FernScan,
+        Ant, Caterpillar, WolfSpider, // 1.11.2
     }
 
     /// <summary>
@@ -169,6 +171,8 @@ namespace WildLens.Data
             // 1.9
             Swallowtail(), CabbageWhite(), Jewelwing(), HoneyBee(), GreenFrog(), GrayTreefrog(), RedBackedSalamander(), YellowFlyAgaric(), TurkeyTail(),
             WoodlandFern(), Milkweed(), BlackEyedSusan(), BlueViolet(), HaircapMoss(), Cattail(),
+            // 1.11.2 (insect packs: ant, caterpillar, spider, a yellow lady beetle)
+            BlackCarpenterAnt(), CabbageWhiteCaterpillar(), WolfSpider(), FourteenSpottedLadyBeetle(),
         };
 
         /// <summary>What version 1 shipped as each subject's count (see <see cref="NaturalistSubject.UpgradeToV2"/>); 0 for subjects new in 1.9.</summary>
@@ -532,6 +536,62 @@ namespace WildLens.Data
             s.focusPartSize = 0.10f;
             s.fillForGrade = new Vector2(0.20f, 0.32f);
             s.generatedModel = SmallLifeModel.Cattail;
+            return s;
+        }
+
+        // ------------------------------------------------------------------ 1.11.2
+
+        // Fill thresholds by the arithmetic above (fill = 5.6 * size / d at the 1.7x step; Excellent at d <= 5.6 * size / fill.y).
+        private static readonly Vector2 AntFill = new Vector2(0.035f, 0.065f);          // 1.2 cm, on a log top ~0.5 m up: Excellent within 1.03 m, Good within 1.9 m
+        private static readonly Vector2 CaterpillarFill = new Vector2(0.10f, 0.16f);    // 3 cm, a third of the way up a stem: Excellent within 1.05 m, Good within 1.7 m
+        private static readonly Vector2 WolfSpiderFill = new Vector2(0.07f, 0.12f);     // 2.5 cm on the woodland floor: Excellent within 1.17 m (crouched, about a metre off), Good within 2 m
+
+        public static NaturalistSubject BlackCarpenterAnt()
+        {
+            var s = New("black_carpenter_ant", "Black Carpenter Ant", "Camponotus pennsylvanicus", SubjectGroup.Ant,
+                "A big, glossy black ant that chews galleries in damp, rotting wood to nest in; it does not eat the wood. Look along fallen logs and stumps " +
+                "by day for a few workers on their rounds, always on the same trails, and not in the rain.",
+                0.012f, "fallen logs and stumps", SubjectBehaviour.Still, SubjectHabitat.DeadWood, Light, 0f, 8);
+            s.hidesInRain = true;
+            s.fillForGrade = AntFill;
+            s.generatedModel = SmallLifeModel.Ant;
+            return s;
+        }
+
+        public static NaturalistSubject CabbageWhiteCaterpillar()
+        {
+            var s = New("cabbage_white_caterpillar", "Cabbageworm (Cabbage White caterpillar)", "Pieris rapae", SubjectGroup.Caterpillar,
+                "The velvety green caterpillar of the Cabbage White, with a faint yellow stripe down its back, so well matched to a stem that it is easy to miss. " +
+                "The butterflies over the meadow began like this: look low on the plants on dry days, even grey ones.",
+                0.03f, "meadow plants, low on the stem", SubjectBehaviour.Still, SubjectHabitat.Flowers, Daytime, 0f, 6);
+            s.hidesInRain = true;
+            s.fillForGrade = CaterpillarFill;
+            s.generatedModel = SmallLifeModel.Caterpillar;
+            return s;
+        }
+
+        public static NaturalistSubject WolfSpider()
+        {
+            var s = New("wolf_spider", "Wolf Spider", "Hogna carolinensis", SubjectGroup.Spider,
+                "A brown, hairy hunter that spins no web and runs its prey down instead; a mother carries her young on her back. " +
+                "Look in the leaf litter under the old trees and in the fern glade at dusk and dawn, or on a grey day, and not in rain.",
+                0.025f, "leaf litter in the grove and glade, dusk and grey days", SubjectBehaviour.Still, SubjectHabitat.WoodlandFloor, Always, 0f, 6);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.GloomOrNight;
+            s.fillForGrade = WolfSpiderFill;
+            s.generatedModel = SmallLifeModel.WolfSpider;
+            return s;
+        }
+
+        public static NaturalistSubject FourteenSpottedLadyBeetle()
+        {
+            // Pack-only on purpose (no generated model): a yellow lady beetle appears only when a pack supplies one (a "Ladybug Yellow" model), so it is
+            // never a recoloured stand-in for the pink-red spotted lady beetle. Introduced from Europe and now found across the northeastern United States and Canada.
+            var s = New("fourteen_spotted_lady_beetle", "Fourteen-spotted Lady Beetle", "Propylea quatuordecimpunctata", SubjectGroup.Beetle,
+                "Pale yellow with up to fourteen black, squarish spots: a lady beetle from Europe that has settled in meadows and gardens here. " +
+                "Look among the meadow flowers on dry days, hunting the same aphids as the pink-red ones.",
+                0.010f, "meadow flowers and stems", SubjectBehaviour.Still, SubjectHabitat.Flowers, Daytime, 0f, 5);
+            s.fillForGrade = new Vector2(0.05f, 0.10f); // 1 cm on a flower about half a metre up: Excellent within 0.56 m, Good within 1.1 m
             return s;
         }
 

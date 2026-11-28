@@ -442,7 +442,12 @@ namespace WildLens.EditorTools
         public static int AutoSetUp(SpeciesDatabase db)
         {
             if (db == null || Application.isPlaying) return 0;
-            int n = AutoSetUpModels(db);
+            int n = 0;
+            // 1.11.2, FIRST: a factory-built prefab with a missing or undrawable material is deleted and rebuilt fresh, whatever its record says
+            // (manual or not, current version or old, source traceable or not). Nothing below may skip it (see RebuildDamagedModels).
+            try { n += RebuildDamagedModels(db); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: rebuilding damaged models failed: " + e); }
+            n += AutoSetUpModels(db);
             // 1.9.1: whatever built them (this run, an older version, a setup window), species prefabs whose materials URP cannot draw are
             // repaired in place: only the undrawable material slots change, never the model, size, yaw or tint.
             try
@@ -451,8 +456,143 @@ namespace WildLens.EditorTools
                 if (lines.Count > 0)
                     Debug.LogWarning("[WildLens] Wildlife models: materials URP could not draw (they would show magenta) were repaired:\n  • " + string.Join("\n  • ", lines));
             }
-            catch (System.Exception e) { Debug.LogWarning("[WildLens] Checking wildlife materials failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: checking wildlife materials failed: " + e); }
+            // 1.11.2, LAST: anything still damaged is cleared, so the placeholder body is used (a placeholder is better than a magenta animal).
+            try { n += ClearStillDamaged(db); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: the final material check failed: " + e); }
             return n;
+        }
+
+        /// <summary>
+        /// 1.11.2: the one rule that cannot be skipped. For every species whose prefab is one of the factory's own files (under
+        /// <see cref="AnimalPrefabFactory.Folder"/>) and has a missing or undrawable material slot, whatever its build record says:
+        /// rebuild it FRESH from the best candidate model a new set-up would pick (a manual record keeps its recorded size, yaw, tint and
+        /// stays manual, and its recorded model if that still has clips). If the build throws or the result is still damaged, the damaged
+        /// prefab is deleted, the species loses its prefab and record, and the normal "species without a prefab" step builds it in the same
+        /// run. With no candidate at all nothing is touched here: RepairBuiltPrefabs fills the slots in place and <see cref="ClearStillDamaged"/>
+        /// falls back to the placeholder body. Every step is logged with the species, what was wrong and what was done.
+        /// </summary>
+        private static int RebuildDamagedModels(SpeciesDatabase db)
+        {
+            if (db == null || db.species == null) return 0;
+            var settings = AssetDatabase.LoadAssetAtPath<SliceBuildSettings>(WildLensSliceBuilder.SettingsPath);
+            List<Row> rows = null;
+            int count = 0;
+            var lines = new List<string>();
+            foreach (var sp in db.species)
+            {
+                if (sp == null || sp.prefab == null || string.IsNullOrEmpty(sp.speciesId)) continue;
+                string path = AssetDatabase.GetAssetPath(sp.prefab);
+                if (string.IsNullOrEmpty(path) || !path.StartsWith(AnimalPrefabFactory.Folder + "/", System.StringComparison.Ordinal)) continue; // not the factory's file: never touched
+                var reasons = DamageReasons(sp.prefab, true);
+                if (reasons.Count == 0) continue;
+                string id = sp.speciesId;
+                string why = string.Join("; ", reasons);
+                var rec = AnimalPrefabFactory.FindRecord(settings, id);
+                bool manual = rec != null && rec.manual;
+                string recordText = rec == null ? "no record" : $"record: factory v{rec.factoryVersion}, {(manual ? "manual" : "automatic")}, source {(string.IsNullOrEmpty(rec.sourceGuid) ? "none" : AssetDatabase.GUIDToAssetPath(rec.sourceGuid))}";
+                if (rows == null) { var models = FindAnimatedModels(); rows = models.Count == 0 ? new List<Row>() : BuildRows(db, models, settings); }
+                Row row = null;
+                foreach (var rr in rows) if (rr.species == sp) { row = rr; break; }
+
+                // The model to build from: a manual record's own model when it still has clips, else the best match a fresh set-up would pick.
+                GameObject src = null; List<AnimationClip> clips = null; string srcName = null; MatchKind kind = MatchKind.None;
+                if (manual && rec != null && !string.IsNullOrEmpty(rec.sourceGuid))
+                {
+                    string rp = AssetDatabase.GUIDToAssetPath(rec.sourceGuid);
+                    var recSrc = string.IsNullOrEmpty(rp) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(rp);
+                    if (recSrc != null && recSrc.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
+                    {
+                        var c = CollectClips(rp, recSrc);
+                        if (c.Count > 0) { src = recSrc; clips = c; srcName = recSrc.name + " (the recorded model)"; kind = MatchAsset(recSrc.name, System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(rp)), id, out _); }
+                    }
+                }
+                if (src == null)
+                {
+                    var pick = row != null ? row.Picked : null;
+                    if (pick != null) { src = pick.asset; clips = pick.clips; srcName = pick.asset.name + (pick.kind == MatchKind.StandIn ? " (stand-in)" : ""); kind = pick.kind; }
+                }
+                if (src == null)
+                {
+                    lines.Add($"{sp.displayName}: {why}. {recordText}. No model candidate was found in the project, so nothing was rebuilt here: the slots are filled in place next, and if that fails the placeholder body is used.");
+                    continue;
+                }
+                float size = manual && rec != null && rec.size > 0f ? rec.size : AnimalPrefabFactory.DefaultSize(sp);
+                float yaw = manual && rec != null ? rec.yaw : 0f;
+                bool tint = manual && rec != null ? rec.tint : TintByDefault(id, kind, src);
+                string result = null;
+                try
+                {
+                    AnimalPrefabFactory.Create(sp, src, AnimalPrefabFactory.Classify(clips), size, yaw, tint, out string message, manual: manual);
+                    var after = DamageReasons(sp.prefab, true);
+                    if (after.Count == 0) { result = $"REBUILT FRESH from {srcName}: {message}"; count++; }
+                    else result = "rebuilt from " + srcName + " but STILL DAMAGED (" + string.Join("; ", after) + ")";
+                }
+                catch (System.Exception e)
+                {
+                    result = "rebuilding from " + srcName + " THREW:\n" + e;
+                }
+                if (result.StartsWith("REBUILT FRESH"))
+                {
+                    lines.Add($"{sp.displayName}: was damaged ({why}); {recordText}. {result}");
+                    continue;
+                }
+                // Fallback: the damaged prefab goes, the species has no prefab and no record, and the normal step builds it in this same run.
+                string fb;
+                try
+                {
+                    string old = AssetDatabase.GetAssetPath(sp.prefab);
+                    Undo.RecordObject(sp, "Clear damaged species prefab");
+                    sp.prefab = null;
+                    EditorUtility.SetDirty(sp);
+                    if (!string.IsNullOrEmpty(old) && old.StartsWith(AnimalPrefabFactory.Folder + "/", System.StringComparison.Ordinal))
+                        fb = AssetDatabase.DeleteAsset(old) ? $"deleted {old}" : $"could not delete {old}";
+                    else fb = "nothing to delete";
+                    if (settings != null && settings.animalBuilds != null) { settings.animalBuilds.RemoveAll(x => x != null && x.speciesId == id); EditorUtility.SetDirty(settings); }
+                    AssetDatabase.SaveAssets();
+                    fb += "; the species has no prefab now and is built again below";
+                }
+                catch (System.Exception e) { fb = "the fallback itself failed:\n" + e; }
+                lines.Add($"{sp.displayName}: was damaged ({why}); {recordText}. {result}. Fallback: {fb}.");
+            }
+            if (lines.Count > 0)
+            {
+                AssetDatabase.SaveAssets();
+                Debug.LogWarning("[WildLens] Wildlife models: damaged animal models (a missing or undrawable material would show magenta or nothing):\n  • " + string.Join("\n  • ", lines));
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// 1.11.2, the last word: a factory-built prefab that is STILL damaged after every step above loses its prefab (and its file and
+        /// record), so the species shows its placeholder body. Returns how many were cleared.
+        /// </summary>
+        private static int ClearStillDamaged(SpeciesDatabase db)
+        {
+            if (db == null || db.species == null) return 0;
+            var settings = AssetDatabase.LoadAssetAtPath<SliceBuildSettings>(WildLensSliceBuilder.SettingsPath);
+            var lines = new List<string>();
+            foreach (var sp in db.species)
+            {
+                if (sp == null || sp.prefab == null) continue;
+                string path = AssetDatabase.GetAssetPath(sp.prefab);
+                if (string.IsNullOrEmpty(path) || !path.StartsWith(AnimalPrefabFactory.Folder + "/", System.StringComparison.Ordinal)) continue;
+                var reasons = DamageReasons(sp.prefab, true);
+                if (reasons.Count == 0) continue;
+                string id = sp.speciesId;
+                Undo.RecordObject(sp, "Clear damaged species prefab");
+                sp.prefab = null;
+                EditorUtility.SetDirty(sp);
+                bool deleted = AssetDatabase.DeleteAsset(path);
+                if (settings != null && settings.animalBuilds != null) { settings.animalBuilds.RemoveAll(x => x != null && x.speciesId == id); EditorUtility.SetDirty(settings); }
+                lines.Add($"{sp.displayName}: {path} was still damaged after every repair ({string.Join("; ", reasons)}); the file was {(deleted ? "deleted" : "NOT deleted")} and the placeholder body is used until a model builds cleanly.");
+            }
+            if (lines.Count > 0)
+            {
+                AssetDatabase.SaveAssets();
+                Debug.LogWarning("[WildLens] Wildlife models: placeholder bodies instead of damaged models:\n  • " + string.Join("\n  • ", lines));
+            }
+            return lines.Count;
         }
 
         private static int AutoSetUpModels(SpeciesDatabase db)
@@ -460,7 +600,7 @@ namespace WildLens.EditorTools
             var settings = AssetDatabase.LoadAssetAtPath<SliceBuildSettings>(WildLensSliceBuilder.SettingsPath);
             int refreshed = 0;
             try { refreshed = RefreshOldBuilds(db, settings); }
-            catch (System.Exception e) { Debug.LogWarning("[WildLens] Refreshing older wildlife models failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: refreshing older wildlife models failed: " + e); }
             settings = AssetDatabase.LoadAssetAtPath<SliceBuildSettings>(WildLensSliceBuilder.SettingsPath); // a record may just have created it
             bool anyMissing = false, anyUpgradable = false;
             foreach (var sp in db.species)
@@ -476,7 +616,7 @@ namespace WildLens.EditorTools
             var rows = BuildRows(db, models, settings);
             int upgraded = 0;
             try { upgraded = UpgradeBuilds(rows, settings); }
-            catch (System.Exception e) { Debug.LogWarning("[WildLens] Upgrading wildlife models failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: upgrading wildlife models failed: " + e); }
             refreshed += upgraded;
             if (!anyMissing) return refreshed;
             var sb = new StringBuilder();
@@ -495,7 +635,7 @@ namespace WildLens.EditorTools
                 }
                 catch (System.Exception e)
                 {
-                    sb.Append("\n  • ").Append(row.species.displayName).Append(" failed: ").Append(e.Message);
+                    sb.Append("\n  • ").Append(row.species.displayName).Append(" failed: ").Append(e);
                 }
             }
             if (done > 0 || sb.Length > 0 || unmatched.Count > 0)
@@ -631,8 +771,9 @@ namespace WildLens.EditorTools
                 }
                 catch (System.Exception e)
                 {
-                    failed.Add(sp.displayName + " (" + e.Message + ")");
-                    try { touched = true; AnimalPrefabFactory.WriteRecord(id, rec != null ? rec.sourceGuid : "", rec != null ? rec.size : AnimalPrefabFactory.DefaultSize(sp), rec != null ? rec.yaw : 0f, rec != null && rec.tint, false); } catch (System.Exception) { }
+                    failed.Add(sp.displayName + " (" + e + ")");
+                    try { touched = true; AnimalPrefabFactory.WriteRecord(id, rec != null ? rec.sourceGuid : "", rec != null ? rec.size : AnimalPrefabFactory.DefaultSize(sp), rec != null ? rec.yaw : 0f, rec != null && rec.tint, false); }
+                    catch (System.Exception e2) { Debug.LogWarning("[WildLens] Wildlife models: could not record the failed refresh of " + sp.displayName + ": " + e2); }
                 }
             }
             if (touched) AssetDatabase.SaveAssets(); // records written without a build (foreign or untraceable prefabs)
@@ -647,20 +788,37 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>Whether any material slot of a species prefab is missing (a deleted material) or, under URP, one URP cannot draw.</summary>
-        internal static bool HasDamagedMaterials(GameObject prefab)
+        internal static bool HasDamagedMaterials(GameObject prefab) => DamageReasons(prefab).Count > 0;
+
+        /// <summary>
+        /// Each damaged material slot of a prefab, as a short sentence: a null slot (a deleted material reads as null here; the null test comes
+        /// first) or, under URP, a material URP cannot draw (with the reason). Empty when the prefab is sound or null. <paramref name="hardOnly"/>
+        /// leaves out materials whose shader is URP's own (the structural test can doubt those; a rebuild cannot change them): the rule that
+        /// deletes and rebuilds, and the last-resort placeholder, use it.
+        /// </summary>
+        internal static List<string> DamageReasons(GameObject prefab, bool hardOnly = false)
         {
-            if (prefab == null) return false;
+            var list = new List<string>();
+            if (prefab == null) return list;
             bool urp = AnimalPrefabFactory.UrpActive();
             foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
             {
                 if (r == null) continue;
-                foreach (var m in r.sharedMaterials)
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
                 {
-                    if (m == null) return true;
-                    if (urp && AnimalPrefabFactory.UrpDrawIssue(m) != null) return true;
+                    var m = mats[i];
+                    if (m == null) { list.Add($"slot {i} on '{r.name}' is MISSING (a deleted material)"); continue; }
+                    if (!urp) continue;
+                    string issue = AnimalPrefabFactory.UrpDrawIssue(m);
+                    if (issue == null) continue;
+                    // "Hard" damage only: a URP shader that the structural test doubts is not worth deleting a model for (rebuilding cannot change it).
+                    string shaderName = m.shader != null ? m.shader.name : "";
+                    if (hardOnly && shaderName.StartsWith("Universal Render Pipeline/", System.StringComparison.Ordinal)) continue;
+                    list.Add($"slot {i} on '{r.name}' ('{m.name}') cannot be drawn by URP ({issue})");
                 }
             }
-            return false;
+            return list;
         }
 
         private static List<Row> BuildRows(SpeciesDatabase db, List<Model> models, SliceBuildSettings settings = null)
@@ -854,7 +1012,7 @@ namespace WildLens.EditorTools
             var db = AssetDatabase.LoadAssetAtPath<SpeciesDatabase>(WildLensSliceBuilder.DatabasePath);
             if (db == null) return; // no database yet: the first build will do it
             try { WildlifePackSetup.AutoSetUp(db); }
-            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife set-up after import failed: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: set-up after import failed: " + e); }
         }
     }
 }

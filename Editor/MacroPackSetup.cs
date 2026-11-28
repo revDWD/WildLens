@@ -40,7 +40,8 @@ namespace WildLens.EditorTools
             { "eastern_tiger_swallowtail", (new[] { "swallowtail", "papilio" }, new string[0]) },
             { "cabbage_white", (new[] { "cabbagewhite", "pieris" }, new string[0]) },
             { "ebony_jewelwing", (new[] { "jewelwing", "calopteryx", "damselfly" }, new string[0]) },
-            { "honey_bee", (new[] { "honeybee", "apis" }, new string[0]) },
+            // 1.11.2: a pack's plain "Bee" is the bumble bee's (exact) AND, as a stand-in, the honey bee's: both subjects take the same model.
+            { "honey_bee", (new[] { "honeybee", "apis" }, new[] { "bee" }) },
             { "green_frog", (new[] { "greenfrog", "clamitans" }, new string[0]) },
             { "gray_treefrog", (new[] { "treefrog", "grayfrog" }, new string[0]) },
             // "redback" alone is a spider and "redbacked" any red-backed animal: the salamander needs its own word beside it (the squashed
@@ -53,7 +54,91 @@ namespace WildLens.EditorTools
             { "common_blue_violet", (new[] { "violet" }, new string[0]) },
             { "haircap_moss", (new[] { "haircap", "polytrichum", "moss" }, new string[0]) },
             { "common_cattail", (new[] { "cattail", "typha" }, new string[0]) },
+            // 1.11.2: the insect packs. "ant" is a short key (whole word only: never Plant, Elephant, Antler or Antenna); a spider is also a tarantula stand-in.
+            { "black_carpenter_ant", (new[] { "carpenterant", "camponotus", "ant" }, new string[0]) },
+            { "cabbage_white_caterpillar", (new[] { "caterpillar", "cabbageworm", "inchworm", "larva" }, new string[0]) },
+            { "wolf_spider", (new[] { "wolfspider", "hogna", "lycosa", "spider" }, new[] { "tarantula" }) },
+            // The yellow lady beetle: only a model that says yellow AND ladybug/ladybird (the squashed name too: "LadybugYellow"), never a recoloured red one.
+            { "fourteen_spotted_lady_beetle", (new[] { "ladybugyellow", "ladybirdyellow", "yellowladybug", "yellowladybird", "yellowladybeetle", "ladybeetleyellow", "propylea", "fourteenspotted" }, new string[0]) },
         };
+
+        /// <summary>
+        /// 1.11.2: words that rule a model out for ONE subject only (a spider web is not a wolf spider, an elephant is no ant, a yellow ladybug is not the pink-red
+        /// spotted lady beetle: it is the fourteen-spotted one). Same matching as the name keys: a short word or one ending in "=" is a whole word, a longer one may sit inside a word.
+        /// </summary>
+        public static readonly Dictionary<string, string[]> SubjectNever = new Dictionary<string, string[]>
+        {
+            { "ladybird_beetle", new[] { "yellow" } },
+            { "wolf_spider", new[] { "web=", "spiderweb", "cobweb", "spiderman", "spiderlily", "lily=", "plant=", "robot=", "bite=" } },
+            { "black_carpenter_ant", new[] { "antler", "antenna", "hill=", "hole=", "farm=", "elephant", "plant=" } },
+            { "cabbage_white_caterpillar", new[] { "cocoon=", "chrysalis", "tractor=", "track=", "tracks=", "treads=" } },
+        };
+
+        /// <summary>
+        /// 1.11.2: among models that tie on kind, animation and prefab-ness, a name with one of these words comes first, in this order (the pink-red lady beetle
+        /// prefers a "Ladybug Red", then a "Ladybug Pink"; a model with none of them is later but still allowed).
+        /// </summary>
+        public static readonly Dictionary<string, string[]> SubjectPrefer = new Dictionary<string, string[]>
+        {
+            { "ladybird_beetle", new[] { "red", "pink" } },
+        };
+
+        /// <summary>Lower is preferred: the index of the first <see cref="SubjectPrefer"/> word that is a whole word of the stem; 1000 when none (0 for a subject with no preference).</summary>
+        internal static int PreferScore(string subjectId, string stem)
+        {
+            if (subjectId == null || !SubjectPrefer.TryGetValue(subjectId, out var words)) return 0;
+            var w = Words(stem ?? "");
+            for (int i = 0; i < words.Length; i++) if (w.Contains(words[i])) return i;
+            return 1000;
+        }
+
+        private static readonly string[] OtherPipelineWords = { "hdrp", "builtin", "birp", "legacy", "standard" };
+
+        /// <summary>
+        /// 2 for a model under a URP folder ("Prefabs/URP"), 0 under another pipeline's folder (HDRP, Built-in, Standard, Legacy), 1 otherwise. Used only to
+        /// break ties: the same Bee under Prefabs/URP and Prefabs/HDRP gives the URP one.
+        /// </summary>
+        internal static int PipelineScore(string[] ancestors)
+        {
+            bool urp = false;
+            if (ancestors != null)
+                foreach (var a in ancestors)
+                {
+                    var w = Words(a);
+                    foreach (var x in w)
+                    {
+                        if (x == "urp" || x == "universal") urp = true;
+                        foreach (var o in OtherPipelineWords) if (x == o) return 0;
+                    }
+                }
+            return urp ? 2 : 1;
+        }
+
+        /// <summary>A name's letters only, lower case ("Caterpillar 1" and "caterpillar" are the same stem).</summary>
+        internal static string Letters(string name)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in name ?? "") if (char.IsLetter(c)) sb.Append(char.ToLowerInvariant(c));
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// 1.11.2: whether a candidate is only another copy of a model the same pack already offers, so it must not be a "variant": a raw mesh (not a prefab) whose
+        /// stem is inside a prefab's stem in the same pack folder ("Meshes/Bee.fbx" beside "Prefabs/URP/Bee.prefab", "Meshes/Ladybug.fbx" beside "Ladybug Red.prefab"), or a
+        /// prefab of the same name under a lower-ranked pipeline folder (HDRP beside URP). Two prefabs of different names ("Caterpillar 1", "Ladybug Pink") are real variants.
+        /// </summary>
+        internal static bool IsDuplicateCopy(string pack, string stem, bool isPrefab, int pipeline, IList<string> packs, IList<string> stems, IList<bool> prefabs, IList<int> pipelines)
+        {
+            string l = Letters(stem);
+            for (int i = 0; i < stems.Count; i++)
+            {
+                if (packs[i] != pack) continue;
+                string o = Letters(stems[i]);
+                if (!isPrefab && prefabs[i] && o.Contains(l)) return true;
+                if (isPrefab && prefabs[i] && stems[i].ToLowerInvariant() == stem.ToLowerInvariant() && pipelines[i] > pipeline) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// Words that rule a model out for EVERY subject (a bee hive, a potted daisy, a lamp, a toy, a particle effect, and, since
@@ -132,6 +217,7 @@ namespace WildLens.EditorTools
         {
             if (!Names.TryGetValue(subjectId, out var n)) return Kind.None;
             if (IsExcluded(words)) return Kind.None;
+            if (SubjectNever.TryGetValue(subjectId, out var never) && Has(words, never)) return Kind.None;
             // A tree frog is the gray treefrog's and nobody else's: "Tree_Frog" must not become the leopard or green frog.
             if (subjectId != "gray_treefrog" && IsTreeFrog(words)) return Kind.None;
             if (Has(words, n.exact)) return Kind.Exact;
@@ -140,6 +226,7 @@ namespace WildLens.EditorTools
                 foreach (var dirWords in ancestorWords)
                 {
                     if (IsExcluded(dirWords)) continue;
+                    if (SubjectNever.TryGetValue(subjectId, out var folderNever) && Has(dirWords, folderNever)) continue;
                     if (subjectId != "gray_treefrog" && IsTreeFrog(dirWords)) continue;
                     if (Has(dirWords, n.exact) || Has(dirWords, n.standIn)) return Kind.ByFolder;
                 }
@@ -233,9 +320,13 @@ namespace WildLens.EditorTools
 
         private static bool Has(List<string> words, string[] names)
         {
-            foreach (var k in names)
+            foreach (var key in names)
+            {
+                bool whole = key.EndsWith("=");   // 1.11.2: "web=" is always a whole word
+                string k = whole ? key.Substring(0, key.Length - 1) : key;
                 foreach (var w in words)
-                    if (k.Length <= 4 ? (w == k || w == k + "s") : w.Contains(k)) return true;
+                    if (whole || k.Length <= 4 ? (w == k || w == k + "s") : w.Contains(k)) return true;
+            }
             return false;
         }
         /// <summary>Whether a folder-matched model may be a variant of the pick: the same rank, and 0.25 to 4 times its extent.</summary>
@@ -323,12 +414,22 @@ namespace WildLens.EditorTools
                 {
                     var kind = MatchName(c.stem, c.dirs, subject.subjectId);
                     if (kind == Kind.None) continue;
+                    // 1.11.2: a model matched only by its FOLDER ("BugPack") is nobody's stand-in when its own name is another subject's exact match (BugPack/Ant is the ant, not a lady beetle).
+                    if (kind == Kind.ByFolder && ExactForAnotherSubject(c, subject.subjectId)) continue;
                     if (subject.subjectId == "haircap_moss" && !MossModelOk(c.dirs, c.stem, c.height)) continue;
-                    int rank = (int)kind * 4 + (c.animated ? 2 : 0) + (c.isPrefab ? 1 : 0);
+                    // Exact before stand-in before folder-only; animated before static; prefab before raw model; then (1.11.2) a URP folder over another pipeline's.
+                    int rank = ((int)kind * 4 + (c.animated ? 2 : 0) + (c.isPrefab ? 1 : 0)) * 3 + PipelineScore(c.dirs);
                     kinds[c] = kind;
                     ranks[c] = rank;
                     if (rank > bestRank) { bestRank = rank; top.Clear(); }
                     if (rank == bestRank) top.Add(c);
+                }
+                // 1.11.2: a subject's preferred names (the lady beetle: Red, then Pink) decide among equally ranked models before size does.
+                if (top.Count > 1)
+                {
+                    int bestPrefer = int.MaxValue;
+                    foreach (var c in top) bestPrefer = Mathf.Min(bestPrefer, PreferScore(subject.subjectId, c.stem));
+                    top.RemoveAll(c => PreferScore(subject.subjectId, c.stem) != bestPrefer);
                 }
                 if (top.Count == 0) { sb.Append("\n  • ").Append(subject.displayName).Append(": no model found: stays out of the reserve"); continue; }
                 var extents = new List<float>(); var scores = new List<int>(); var tops = new List<string>();
@@ -355,12 +456,15 @@ namespace WildLens.EditorTools
                         // a similar size (a pack's "Models" folder also holds its leaves, stones and scenery).
                         if (bestKind == Kind.ByFolder && !SimilarFolderVariant(ranks[c], c.extent, bestRank, best.extent)) continue;
                         if (c.asset == best.asset) continue;
+                        if (IsCopyOfAnother(c, candidates, kinds)) continue; // a raw mesh or an HDRP copy of a model the pack already offers as a prefab
                         pool.Add(c);
                     }
                     pool.Sort((a, b) =>
                     {
                         int ta = ranks[a] == bestRank ? 0 : 1, tb = ranks[b] == bestRank ? 0 : 1;
-                        return ta != tb ? ta.CompareTo(tb) : string.CompareOrdinal(a.path, b.path);
+                        if (ta != tb) return ta.CompareTo(tb);
+                        int pa = PreferScore(subject.subjectId, a.stem), pb = PreferScore(subject.subjectId, b.stem);
+                        return pa != pb ? pa.CompareTo(pb) : string.CompareOrdinal(a.path, b.path);
                     });
                     for (int k = 0; k < pool.Count && used.Count < 5; k++) used.Add(pool[k]);
                     if (used.Count > 0)
@@ -392,6 +496,27 @@ namespace WildLens.EditorTools
                 Debug.Log($"[WildLens] Small life: {done} field-notebook subjects now use models from your packs." + sb +
                           (done > 0 ? "\nRebuild the slice to place them. Clear a subject's Prefab (Assets/WildLens/Data/Subjects) to take one out." : ""));
             return done;
+        }
+
+        /// <summary>Whether the candidate's own file name is an EXACT match for some subject other than <paramref name="subjectId"/>.</summary>
+        private static bool ExactForAnotherSubject(Candidate c, string subjectId)
+        {
+            var words = Words(c.stem);
+            foreach (var id in Names.Keys)
+                if (id != subjectId && MatchWords(words, null, id) == Kind.Exact) return true;
+            return false;
+        }
+
+        /// <summary>See <see cref="IsDuplicateCopy"/>: only models that matched the same subject at the same kind are compared.</summary>
+        private static bool IsCopyOfAnother(Candidate c, List<Candidate> all, Dictionary<Candidate, Kind> kinds)
+        {
+            var packs = new List<string>(); var stems = new List<string>(); var prefabs = new List<bool>(); var pipes = new List<int>();
+            foreach (var o in all)
+            {
+                if (o == c || !kinds.ContainsKey(o)) continue;
+                packs.Add(PackFolder(o.path)); stems.Add(o.stem); prefabs.Add(o.isPrefab); pipes.Add(PipelineScore(o.dirs));
+            }
+            return IsDuplicateCopy(PackFolder(c.path), c.stem, c.isPrefab, PipelineScore(c.dirs), packs, stems, prefabs, pipes);
         }
 
         /// <summary>
@@ -445,7 +570,13 @@ namespace WildLens.EditorTools
                 if (go == null) continue;
                 if (!HasMesh(go)) continue; // an empty prefab, a rig with no body: nothing to look at
                 float size = Extent(go);
-                if (size > MaxExtent) continue; // a tree, a building: not small life
+                // A tree, a building: not small life. 1.11.2: a rigged model's renderer bounds can be inflated by its armature's scale (a 1 cm ant authored with a 100x rig), so a
+                // model is rejected as too big only when the prefab's OWN scale agrees: its largest mesh, scaled by the transform it sits on, is also over the limit.
+                if (size > MaxExtent)
+                {
+                    float own = OwnScaleExtent(go);
+                    if (own < 0f || own > MaxExtent) continue;
+                }
                 string stem = System.IO.Path.GetFileNameWithoutExtension(path);
                 list.Add(new Candidate { asset = go, path = path, isPrefab = path.EndsWith(".prefab"), animated = IsAnimated(go), stem = stem, dirs = Ancestors(path), extent = size, height = Height(go) });
             }
@@ -490,6 +621,20 @@ namespace WildLens.EditorTools
             Bounds b = rs[0].bounds;
             foreach (var r in rs) b.Encapsulate(r.bounds);
             return b.size.y;
+        }
+
+        /// <summary>The largest mesh dimension of the asset, each mesh's own bounds times its renderer's lossy scale (the prefab's own scale, not the rig's); -1 when no mesh can say.</summary>
+        private static float OwnScaleExtent(GameObject go)
+        {
+            float best = -1f;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null;
+                if (mesh == null) continue;
+                Vector3 sz = mesh.bounds.size, sc = r.transform.lossyScale;
+                best = Mathf.Max(best, Mathf.Max(Mathf.Abs(sz.x * sc.x), Mathf.Max(Mathf.Abs(sz.y * sc.y), Mathf.Abs(sz.z * sc.z))));
+            }
+            return best;
         }
 
         /// <summary>Largest dimension of the asset's renderers (0 when it has none).</summary>

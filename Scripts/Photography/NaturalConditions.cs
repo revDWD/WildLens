@@ -114,6 +114,9 @@ namespace WildLens.Photography
         /// <summary>Evening, night or dawn within fourteen game hours of rain (gray treefrogs).</summary>
         public static bool WetNight { get { Refresh(); return (_hour >= 18.5f || _hour < 6.5f) && HoursSinceRain <= 14f; } }
 
+        /// <summary>Dusk, night or dawn, or an overcast day (wolf spiders): from 18:30 to 06:30, or whenever the cover is at least the sunny threshold.</summary>
+        public static bool GloomOrNight { get { Refresh(); return _hour >= 18.5f || _hour < 6.5f || _cover >= SunnyCover; } }
+
         public static bool Check(SubjectCondition condition, float stagger)
         {
             switch (condition)
@@ -122,6 +125,7 @@ namespace WildLens.Photography
                 case SubjectCondition.Warm: return Warm;
                 case SubjectCondition.FairEvening: return FairEvening(stagger);
                 case SubjectCondition.WetNight: return WetNight;
+                case SubjectCondition.GloomOrNight: return GloomOrNight;
                 default: return true;
             }
         }
