@@ -7,8 +7,8 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.13.1";
-        public const string ReleaseName = "Rooting Around";
+        public const string Package = "1.14.0";
+        public const string ReleaseName = "Small Wonders";
         public const string ReleaseDate = "November 2026";
 
         /// <summary>7: reserve destinations and tracks, trailhead kiosk, trail bike, open conifer tiers (0.7.0).
@@ -42,8 +42,10 @@ namespace WildLens.Core
         /// 24: four more small-life subjects (carpenter ant, cabbageworm, wolf spider, and a fourteen-spotted lady beetle when a pack supplies it) (1.12).
         /// 25: sign lettering on a depth-tested material, so it no longer shows through boards (1.12.1).
         /// 26: three new residences: the boar sounder in the woods away from the bear's den, muskrats on a bank of Cattail Pond and at the Hidden Pond (1.13).
-        /// 27: pack grass and flower detail meshes are drawn with their own material only when URP can draw it; undrawable scene materials are repaired at the end of a build (1.13.1).</summary>
-        public const int Environment = 27;
+        /// 27: pack grass and flower detail meshes are drawn with their own material only when URP can draw it; undrawable scene materials are repaired at the end of a build (1.13.1).
+        /// 28: the Nurse Log hidden place, nine residences for five new species (chipmunk, turkey vulture, oriole, indigo bunting, box turtle),
+        /// fourteen more small-life subjects, flower drifts, the pack hanging footbridge and the pause card's cog icon (1.14).</summary>
+        public const int Environment = 28;
 
         /// <summary>What a visitor can do. Shown on the trailhead board.</summary>
         public static readonly string[] Features =
@@ -66,6 +68,7 @@ namespace WildLens.Core
         /// <summary>Newest first; the board shows the first few.</summary>
         public static readonly string[] RecentChanges =
         {
+            "1.14  Small wonders: five new species, fourteen macro subjects, flower drifts, the Nurse Log, a hanging footbridge",
             "1.13.1  Fixes: groundhogs and muskrats at their true size; stray magenta replaced and named in the Console",
             "1.13  Rooting around: wild boar and muskrats, a pause card with settings (Esc), stylised scenery welcome",
             "1.12  Small company: ants, caterpillars and spiders; insects from your packs; damaged models always rebuilt",
