@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
+using WildLens.Core;
 using WildLens.Data;
 using WildLens.Journal;
 
@@ -42,6 +43,8 @@ namespace WildLens
             Journal = new JournalService(Species, path);
             Journal.Load();
             Time.timeScale = 1f;
+            GameSettings.Load();  // the player's options (1.12): saved volume, look, quality and window mode hold in every session
+            GameSettings.Apply();
         }
 
         private void OnDestroy()

@@ -66,6 +66,9 @@ namespace WildLens.EditorTools
             { "painted_turtle", (new[] { "turtle=", "terrapin" }, new[] { "tortoise" }) },
             { "striped_skunk", (new[] { "skunk=" }, new string[0]) },
             { "common_garter_snake", (new[] { "gartersnake", "garter=", "snake=" }, new[] { "serpent", "viper" }) },
+            // 1.12.2: the boar (feral swine in North America). "hog=" is whole-word, so "Groundhog" and "Hedgehog" are not it; a pig, a warthog or a peccary
+            // stands in. "Piggy_Bank", "Guinea_Pig" and the meat words are ruled out in SpeciesNever.
+            { "wild_boar", (new[] { "wildboar", "boar", "feralhog", "hog=", "razorback" }, new[] { "pig", "swine", "warthog", "peccary", "javelina" }) },
         };
 
         /// <summary>Words that rule a model out for ONE species only ("polar" is not a black bear, "red panda" is still a raccoon stand-in). "=" means whole word.</summary>
@@ -78,6 +81,7 @@ namespace WildLens.EditorTools
             { "mallard", new[] { "rubber=", "plush=" } },                     // "Rubber_Duck", "Plush_Duck"
             { "striped_skunk", new[] { "plush=", "cabbage=" } },              // "Plush_Skunk", "Skunk_Cabbage"
             { "common_garter_snake", new[] { "plush=", "plant=", "skin=" } }, // "Snake_Plant", "Snake_Skin"
+            { "wild_boar", new[] { "pork=", "bacon=", "ham=", "roast=", "piggybank", "bank=", "guinea=", "plush=", "piggy=" } }, // food, toys and "Guinea_Pig" are not boars
         };
 
         /// <summary>
@@ -253,10 +257,23 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>One model as the ranking sees it (no Unity types, so the ranking can be tested without Unity).</summary>
-        internal struct ModelRef { public string path, name, folder; public int clips; public bool prefab; }
+        internal struct ModelRef { public string path, name, folder; public int clips; public bool prefab; public bool shipped; }
 
         /// <summary>A model that matched a species, in rank order.</summary>
-        internal struct Ranked { public int model; public MatchKind kind; public int rank; public bool owned, hq; }
+        internal struct Ranked { public int model; public MatchKind kind; public int rank; public bool owned, hq, demoted; }
+
+        /// <summary>Whether a model path is one of WildLens's own shipped stopgap animals (Assets/WildLens/Art/Animals): a pack model of the same kind outranks it (1.12.2).</summary>
+        internal static bool IsShippedArt(string path) =>
+            !string.IsNullOrEmpty(path) && path.Replace('\\', '/').Contains("/WildLens/Art/Animals/");
+
+        /// <summary>The lower levels of detail of a pack's model ("Owl_LOD1", "Owl_lod2"): only the LOD0 or unmarked one is the animal.</summary>
+        internal static bool IsLowLod(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string n = name.ToLowerInvariant();
+            for (int d = 1; d <= 9; d++) if (n.Contains("lod" + d) || n.Contains("lod_" + d)) return true;
+            return false;
+        }
 
         internal static bool HasWord(string name, string word)
         {
@@ -296,12 +313,32 @@ namespace WildLens.EditorTools
                 bool owned = kind == MatchKind.StandIn && owners != null && owners.TryGetValue(m.path, out var o) && o.Count > 0;
                 list.Add(new Ranked { model = i, kind = kind, rank = rank, owned = owned, hq = HasWord(m.name, "hq") });
             }
+            // 1.12.2: the shipped stopgap animals rank below a pack model of the same kind that is at least as animated. Worked out once per
+            // candidate (so the sort stays a plain lexicographic order): a shipped Exact is demoted when ANY pack Exact has as many clip roles; a
+            // shipped stand-in when a pack stand-in of the same ownership and an equal or closer keyword has as many.
+            for (int x = 0; x < list.Count; x++)
+            {
+                var sx = list[x]; var mx = models[sx.model];
+                if (!mx.shipped) continue;
+                for (int y = 0; y < list.Count; y++)
+                {
+                    var sy = list[y]; var my = models[sy.model];
+                    if (my.shipped || sy.kind != sx.kind || my.clips < mx.clips || IsLowLod(my.name)) continue;
+                    if (sx.kind == MatchKind.StandIn && (sy.owned != sx.owned || sy.rank > sx.rank)) continue;
+                    sx.demoted = true; break;
+                }
+                list[x] = sx;
+            }
             list.Sort((a, b) =>
             {
                 if (a.kind != b.kind) return b.kind.CompareTo(a.kind);
                 if (a.owned != b.owned) return a.owned ? 1 : -1;
+                if (a.kind == MatchKind.Exact && a.demoted != b.demoted) return a.demoted ? 1 : -1;
                 if (a.rank != b.rank) return a.rank.CompareTo(b.rank);
+                if (a.demoted != b.demoted) return a.demoted ? 1 : -1;
                 var ma = models[a.model]; var mb = models[b.model];
+                bool la = IsLowLod(ma.name), lb = IsLowLod(mb.name);
+                if (la != lb) return la ? 1 : -1;
                 if (ma.clips != mb.clips) return mb.clips.CompareTo(ma.clips);
                 int pa = PreferScore(speciesId, ma.name, ma.folder), pb = PreferScore(speciesId, mb.name, mb.folder);
                 if (pa != pb) return pa.CompareTo(pb);
@@ -318,13 +355,18 @@ namespace WildLens.EditorTools
         /// up: the real animal over any stand-in; among stand-ins one that is nobody else's real animal over one that is; then the
         /// closer keyword ("shiba" before "dog"). A current model that no longer matches by name is left alone (it cannot be judged).
         /// </summary>
-        internal static bool IsStrictUpgrade(MatchKind curKind, bool curOwned, int curRank, MatchKind newKind, bool newOwned, int newRank)
+        internal static bool IsStrictUpgrade(MatchKind curKind, bool curOwned, int curRank, MatchKind newKind, bool newOwned, int newRank,
+            bool curShipped = false, bool newShipped = false, int curClips = 0, int newClips = 0)
         {
             if (curKind == MatchKind.None || newKind == MatchKind.None) return false;
             if (newKind != curKind) return newKind > curKind;
-            if (newKind == MatchKind.Exact) return false; // two models that are both the animal itself: keep what is there
+            // 1.12.2: the one exception to "equal never swaps": WildLens's own shipped stopgap model gives way to a pack model of the same kind that has at
+            // least as many clip roles. The pack model is not shipped, so the next run finds nothing better: no flip-flop.
+            bool packOverShipped = curShipped && !newShipped && newClips >= curClips;
+            if (newKind == MatchKind.Exact) return packOverShipped; // two models that are both the animal itself: keep what is there (unless the old one is shipped)
             if (newOwned != curOwned) return !newOwned;
-            return newRank < curRank;
+            if (newRank != curRank) return newRank < curRank;
+            return packOverShipped;
         }
 
         // <pure-end>
@@ -342,6 +384,7 @@ namespace WildLens.EditorTools
             public string path;
             public MatchKind kind;
             public int clipCount, rank;
+            public bool shipped; // one of WildLens's own stopgap animals (Art/Animals): a pack model of the same kind outranks it
             public bool ownedElsewhere; // exact match for another species: a poorer stand-in here
             public List<AnimationClip> clips;
             public string Label => $"{(kind == MatchKind.Exact ? "" : "stand-in: ")}{asset.name}  ({clipCount} clips)  {System.IO.Path.GetDirectoryName(path)}";
@@ -670,7 +713,7 @@ namespace WildLens.EditorTools
                 foreach (var c in row.candidates) if (c.path == curPath) { cur = c; break; }
                 var best = row.candidates[0];
                 if (cur == null || best == cur || best.path == curPath) continue;
-                if (!IsStrictUpgrade(cur.kind, cur.ownedElsewhere, cur.rank, best.kind, best.ownedElsewhere, best.rank)) continue;
+                if (!IsStrictUpgrade(cur.kind, cur.ownedElsewhere, cur.rank, best.kind, best.ownedElsewhere, best.rank, cur.shipped, best.shipped, cur.clipCount, best.clipCount)) continue;
                 try
                 {
                     AnimalPrefabFactory.Create(sp, best.asset, AnimalPrefabFactory.Classify(best.clips), AnimalPrefabFactory.DefaultSize(sp), 0f,
@@ -828,7 +871,7 @@ namespace WildLens.EditorTools
             foreach (var m in models)
                 refs.Add(new ModelRef
                 {
-                    path = m.path, name = m.asset.name, clips = m.clipCount, prefab = m.path.EndsWith(".prefab"),
+                    path = m.path, name = m.asset.name, clips = m.clipCount, prefab = m.path.EndsWith(".prefab"), shipped = IsShippedArt(m.path),
                     folder = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(m.path)),
                 });
             var ids = new List<string>();
@@ -841,7 +884,7 @@ namespace WildLens.EditorTools
                 foreach (var r in RankFor(species.speciesId, refs, owners))
                 {
                     var m = models[r.model];
-                    row.candidates.Add(new Candidate { asset = m.asset, path = m.path, kind = r.kind, rank = r.rank, ownedElsewhere = r.owned, clips = m.clips, clipCount = m.clipCount });
+                    row.candidates.Add(new Candidate { asset = m.asset, path = m.path, kind = r.kind, rank = r.rank, ownedElsewhere = r.owned, clips = m.clips, clipCount = m.clipCount, shipped = refs[r.model].shipped });
                 }
                 row.kept = IsKeptPlaceholder(settings, species.speciesId);
                 row.on = row.candidates.Count > 0 && species.prefab == null && !row.kept;

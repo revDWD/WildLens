@@ -73,12 +73,13 @@ namespace WildLens.Player
             _crouchToggled = false;
         }
 
-        /// <summary>Esc releases the mouse, a click captures it again. Also used while riding.</summary>
+        /// <summary>
+        /// A click captures a free mouse again (the app lost focus, or the Editor took the mouse back). Also used while riding.
+        /// Esc no longer frees the mouse (1.12): it opens the pause card, which does that itself (PauseMenuView).
+        /// </summary>
         public static void UpdateCursorLock()
         {
-            if (GameInput.CancelPressed && Cursor.lockState == CursorLockMode.Locked)
-                LockCursor(false);
-            else if (GameInput.PrimaryClickPressed && Cursor.lockState != CursorLockMode.Locked)
+            if (GameInput.PrimaryClickPressed && Cursor.lockState != CursorLockMode.Locked)
             {
                 LockCursor(true);
                 PhotoCamera.ClickConsumedFrame = Time.frameCount; // this click doesn't also take a photo
@@ -179,13 +180,13 @@ namespace WildLens.Player
         private void Look()
         {
             float blend = _mode != null ? _mode.Blend : 0f;
-            float scale = lookSensitivity * (_mode != null ? _mode.LookSensitivityScale : 1f);
+            float scale = lookSensitivity * GameSettings.LookScale * (_mode != null ? _mode.LookSensitivityScale : 1f); // the Settings page scales it (5 = 1)
             Vector2 raw = GameInput.Look * scale;
             // Raw look when walking; a touch of smoothing when holding the camera.
             _smoothedLook = Vector2.SmoothDamp(_smoothedLook, raw, ref _lookVelocity, cameraModeLookSmoothing * blend + 0.0001f);
             Vector2 look = Vector2.Lerp(raw, _smoothedLook, blend);
             _yaw += look.x;
-            _pitch = Mathf.Clamp(_pitch - look.y, -maxPitch, maxPitch);
+            _pitch = Mathf.Clamp(_pitch - look.y * GameSettings.YSign, -maxPitch, maxPitch);
             transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
             if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }

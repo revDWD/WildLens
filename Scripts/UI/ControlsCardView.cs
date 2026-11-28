@@ -57,7 +57,7 @@ namespace WildLens.UI
                 new[] { GameInput.Labels.Sprint, "Sprint" },
                 new[] { GameInput.Labels.Crouch, "Crouch, to creep closer" },
                 new[] { "Hold " + GameInput.Labels.Wait, "Let time pass" },
-                new[] { GameInput.Labels.Cancel, "Free the mouse" },
+                new[] { GameInput.Labels.Pause, "Pause & settings" },
                 new[] { GameInput.Labels.Controls, "This page" },
             }, null);
 
@@ -152,7 +152,28 @@ namespace WildLens.UI
         {
             if (_canvas == null || IsOpen == open) return;
             _canvas.gameObject.SetActive(open);
+            if (!open && _onClosed != null)
+            {
+                // Opened from the pause card: the world is already paused and the pause card owns that, so just hand back.
+                var back = _onClosed;
+                _onClosed = null;
+                back();
+                return;
+            }
             if (_game != null) _game.SetUiOpen(open);
+        }
+
+        private System.Action _onClosed;
+
+        /// <summary>
+        /// Shows the card on top of the pause card (1.12). The game stays paused and the pause card stays in charge of that:
+        /// when this card closes (H or Esc) it calls <paramref name="onClosed"/> instead of unpausing.
+        /// </summary>
+        public void OpenFromPause(System.Action onClosed)
+        {
+            if (_canvas == null || IsOpen) return;
+            _onClosed = onClosed;
+            _canvas.gameObject.SetActive(true);
         }
     }
 }

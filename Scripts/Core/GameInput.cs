@@ -110,6 +110,10 @@ namespace WildLens.Core
         public static bool CancelPressed => Pressed(Key.Cancel);
         public static bool NavigateUpPressed => Pressed(Key.Forward) || Pressed(Key.Up);
         public static bool NavigateDownPressed => Pressed(Key.Back) || Pressed(Key.Down);
+        /// <summary>Enter or Space: choose the highlighted row of the pause card (1.12).</summary>
+        public static bool ConfirmPressed => Pressed(Key.Enter) || Pressed(Key.Space);
+        /// <summary>Backspace: back out of the settings page to the pause list (Esc does the same).</summary>
+        public static bool BackspacePressed => Pressed(Key.Backspace);
         public static bool ToggleHintsPressed => Pressed(Key.Hints);
         /// <summary>H: the Field Guide controls card (the old always-on hint block is gone). Same key as <see cref="ToggleHintsPressed"/>.</summary>
         public static bool ControlsTogglePressed => Pressed(Key.Hints);
@@ -130,7 +134,7 @@ namespace WildLens.Core
         /// <summary>M: macro lens on/off with the camera raised (1.5).</summary>
         public static bool MacroPressed => Pressed(Key.Macro);
 
-        private enum Key { Forward, Back, Left, Right, Up, Down, Sprint, Shutter, Journal, JournalAlt, Cancel, Hints, CrouchToggle, CrouchHold, ZoomIn, ZoomOut, Diagnostics, ZoomSelfTest, Interact, Wait, Macro, LeftArrow, RightArrow }
+        private enum Key { Forward, Back, Left, Right, Up, Down, Sprint, Shutter, Journal, JournalAlt, Cancel, Hints, CrouchToggle, CrouchHold, ZoomIn, ZoomOut, Diagnostics, ZoomSelfTest, Interact, Wait, Macro, LeftArrow, RightArrow, Enter, Space, Backspace }
 
         /// <summary>
         /// Short on-screen names of the bindings, for prompts and the controls card. Both backends bind the same keys
@@ -155,6 +159,11 @@ namespace WildLens.Core
             public static readonly string Interact = Name(Key.Interact);
             public static readonly string Wait = Name(Key.Wait);
             public static readonly string Macro = Name(Key.Macro);
+            public static readonly string Pause = Name(Key.Cancel);
+            public static readonly string Up = Name(Key.Up);
+            public static readonly string Down = Name(Key.Down);
+            public static readonly string Confirm = Name(Key.Enter);
+            public static readonly string Backspace = Name(Key.Backspace);
             public const string RaiseCamera = "RMB";
             public const string ShutterClick = "LMB";
             public const string Scroll = "Scroll";
@@ -185,6 +194,9 @@ namespace WildLens.Core
                 case Key.Macro: return "M";
                 case Key.LeftArrow: return "Left";
                 case Key.RightArrow: return "Right";
+                case Key.Enter: return "Enter";
+                case Key.Space: return "Space";
+                case Key.Backspace: return "Backspace";
                 default: return "";
             }
         }
@@ -217,6 +229,9 @@ namespace WildLens.Core
                 case Key.Macro: return k.mKey;
                 case Key.LeftArrow: return k.leftArrowKey;
                 case Key.RightArrow: return k.rightArrowKey;
+                case Key.Enter: return k.enterKey;
+                case Key.Space: return k.spaceKey;
+                case Key.Backspace: return k.backspaceKey;
                 default: return null;
             }
         }
@@ -276,6 +291,9 @@ namespace WildLens.Core
                 case Key.Macro: return KeyCode.M;
                 case Key.LeftArrow: return KeyCode.LeftArrow;
                 case Key.RightArrow: return KeyCode.RightArrow;
+                case Key.Enter: return KeyCode.Return;
+                case Key.Space: return KeyCode.Space;
+                case Key.Backspace: return KeyCode.Backspace;
                 default: return KeyCode.None;
             }
         }

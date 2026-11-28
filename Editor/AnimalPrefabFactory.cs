@@ -306,6 +306,7 @@ namespace WildLens.EditorTools
             { "american_black_bear", 1.6f }, { "coyote", 1.25f }, { "raccoon", 0.80f }, { "virginia_opossum", 0.75f }, { "groundhog", 0.60f },
             // 1.10: a duck (beak to tail, a GroundBird, so measured along Z), a painted turtle's shell, a skunk with its tail, a garter snake's length.
             { "mallard", 0.58f }, { "painted_turtle", 0.16f }, { "striped_skunk", 0.65f }, { "common_garter_snake", 0.70f },
+            { "wild_boar", 1.3f }, // 1.12.2: nose to tail, the largest axis
         };
 
         /// <summary>Species whose size is the model's standing height (Y), not its length.</summary>

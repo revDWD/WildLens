@@ -5,7 +5,7 @@ using WildLens.Sound;
 namespace WildLens.Data
 {
     /// <summary>
-    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, and the four of 1.10's pond banks, rock and clearing: thirty-one in all). The editor builder writes these out as assets,
+    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.12.2 boar: thirty-two in all). The editor builder writes these out as assets,
     /// and the game falls back to them at runtime if no database asset is assigned. Tune the assets, not this file.
     /// </summary>
     public static class SpeciesDefaults
@@ -46,6 +46,8 @@ namespace WildLens.Data
                 EasternBluebird(), TuftedTitmouse(), LouisianaWaterthrush(),
                 // 1.10: four more, each because a place was waiting (the pond banks, the sunken log, the cabin ruins, the shelter's ledge).
                 Mallard(), PaintedTurtle(), StripedSkunk(), CommonGarterSnake(),
+                // 1.12.2: the user's boar pack. Appended LAST (a resident of the deep woods: a small sounder).
+                WildBoar(),
             };
         }
 
@@ -809,6 +811,52 @@ namespace WildLens.Data
             s.weatherHabits.awayUnlessFair = true;
             s.weatherHabits.fairFromHour = 9f;
             Hint(s, "On sunny days from mid-morning, look for it stretched out on the warm rock; on grey days it stays under. A slow approach lets you look.");
+            return s;
+        }
+
+        /// <summary>
+        /// 1.12.2: the wild boar, from the user's boar pack. In eastern North America it is the feral swine, an introduced animal, and the field notes say
+        /// so. A resident of the deep woods (groupCount 0): one sounder of two or three, placed by a residence away from the black bear's den.
+        /// </summary>
+        public static SpeciesDefinition WildBoar()
+        {
+            var s = New("wild_boar", "Wild Boar", "Sus scrofa",
+                "In North America this is the feral swine, an introduced animal descended from escaped farm pigs and imported wild boar, and it does the woods " +
+                "no good: a sounder roots up the forest floor with its snout for acorns, tubers and grubs, and leaves the ground looking ploughed. Stocky, " +
+                "dark and bristly, it moves in a small group at the edges of the day. Wary of people but easily settled: keep still and it goes back to rooting.",
+                PlaceholderBody.Generic);
+            // Stocky and low: a big head and snout on a short neck, short legs, a thin tail. About 1.3 m long and 0.75 m at the shoulder (the model's
+            // real size is AnimalPrefabFactory.RealSize: 1.3 m, the largest axis).
+            s.bodyPlan = new BodyPlan
+            {
+                archetype = BodyArchetype.Quadruped, length = 1.0f, height = 0.75f, legLength = 0.3f, neckLength = 0.1f,
+                headSize = 0.22f, snoutLength = 0.2f, earSize = 0.08f, tailLength = 0.18f, tailThickness = 0.03f,
+            };
+            s.primaryColor = new Color(0.16f, 0.12f, 0.09f);   // bristly dark brown-black
+            s.secondaryColor = new Color(0.3f, 0.23f, 0.17f);  // a paler, browner underside and snout
+            s.accentColor = new Color(0.07f, 0.055f, 0.045f);
+            s.habitat = HabitatPreference.ForestEdge;
+            s.groupCount = 0; s.groupSize = new Vector2Int(2, 3); // one sounder of two or three, resident in the woods (a residence places it)
+            s.spawnDistanceFromTrail = new Vector2(30f, 90f);
+            s.preferredHotspots = HotspotType.MatureTree; s.hotspotAffinity = 0.5f;
+            s.gait = GaitStyle.Walk;
+            s.walkSpeed = 1.0f; s.runSpeed = 8f; s.turnSpeed = 80f; s.gaitFrequency = 1.8f;
+            s.wanderRadius = 18f; s.behaviorChance = 0.8f; s.runLegChance = 0.03f; s.maxSlope = 35f;
+            // The deer's circle of notice (36 / 24 / 10) a little reduced, and a touch less patient: wary, but a still observer is soon ignored.
+            Awareness(s, aware: 30f, alert: 20f, flee: 9f, gain: 0.85f, decay: 0.1f, patience: 5f, startle: 0.95f);
+            s.fleeDistanceRange = new Vector2(14f, 24f);
+            // Photo arithmetic (the 16x frame is 0.1037 m wide per metre of distance): 1.3 m fills 12.5 / d of the frame width, and Excellent needs
+            // 0.25 x photoSizeScale, so with 0.95 it holds out to 53 m: the 25 m clear distance (outside the 20 m alert radius) is what binds.
+            s.photoSizeScale = 0.95f; s.clearPhotoDistance = 25f; s.observationTime = 1.2f;
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Foraging, 5f, 5f, 12f));       // rooting
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.LookingAround, 2.5f, 2f, 5f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Sniffing, 1.5f, 2f, 5f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Resting, 1.5f, 10f, 22f));     // the midday bias lengthens this
+            // In cover (Home, the sounder's wallow among the trees) by day; the woods at dawn and golden hour; the meadow's edge at dusk.
+            s.rhythm = new DailyRhythm(RhythmPlace.Woodland, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Woodland, RhythmPlace.MeadowEdge, RhythmPlace.Home);
+            // It stays in cover while it rains; afterwards, on soft ground, it is out rooting for a few hours (activeAfterRain: livelier then).
+            s.weatherHabits = Habits(RhythmPlace.Home, true, After(RhythmPlace.Woodland, 3f));
+            Hint(s, "At dawn and dusk, look for turned earth under the old oaks; in rain it keeps to cover, and soft ground afterwards brings it out to root.");
             return s;
         }
 

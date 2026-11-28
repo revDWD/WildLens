@@ -281,10 +281,10 @@ namespace WildLens.Vehicles
         {
             if (control)
             {
-                float scale = lookSensitivity * (_mode != null ? _mode.LookSensitivityScale : 1f);
+                float scale = lookSensitivity * GameSettings.LookScale * (_mode != null ? _mode.LookSensitivityScale : 1f);
                 Vector2 look = GameInput.Look * scale;
                 _lookYaw = Mathf.Clamp(_lookYaw + look.x, -120f, 120f);
-                _lookPitch = Mathf.Clamp(_lookPitch - look.y, -70f, 75f);
+                _lookPitch = Mathf.Clamp(_lookPitch - look.y * GameSettings.YSign, -70f, 75f);
                 // At speed, the head drifts back toward the road when you're not looking around.
                 if (Mathf.Abs(_speed) > 3f && look.sqrMagnitude < 0.0001f)
                     _lookYaw = Mathf.MoveTowards(_lookYaw, 0f, 25f * dt);

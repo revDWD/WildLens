@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-three of the thirty-one; the other eight are
+// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-four of the thirty-two; the other eight are
 // silent on purpose), three for small life (frogs). Each is a few lines: the calls as notes (pitch sweep, length, gap, texture) and then
 // when and how far it is heard. Tune a species by editing its entry; nothing else needs to change. Rendering is VoiceSynth, scheduling is
 // VoiceRules, playing is VoiceDirector.
@@ -204,6 +204,16 @@ namespace WildLens.Sound
                 alarm: C("quacks", 22050, Rep(4, N(1650, 1100, .13f, .06f, buzz: .85f, noise: .3f, noiseBw: .3f, am: 90, amDepth: .4f, atk: .01f, dec: .4f))),
                 songShare: .65f, perMin: 1.0f, period: P(.1f, 1.5f, 1.0f, .4f, 1.0f, 1.4f), rain: .3f, after: 1.6f, rest: true, flight: false,
                 alarmChance: .5f, alarmCd: 40, answer: .5f, minGap: 8, range: 100, near: 8, vol: .6f));
+
+            // The wild boar (1.12.2): the contented "uh-uh-uh" grunting of a feeding sounder, three or four short, low notes (about 230 falling to 170 Hz),
+            // buzzy and breathy; rare, a little more at dawn and golden hour. Its alarm is a sharp "woof": one short, noisy bark, 450 Hz falling to 180.
+            // The register is low for small speakers, so each note carries a strong buzz (harmonics up to about 1 kHz) and some noise to be heard at all;
+            // at 16 kHz the rendering is exact enough, and there is nothing finer to tune: it is a grunt.
+            Add("wild_boar", "A feeding sounder keeps up a low, contented uh-uh-uh, and a startled boar gives one sharp woof.", V(
+                call: C("uh-uh-uh", 16000, Rep(4, N(230, 170, .13f, .16f, buzz: .9f, noise: .3f, noiseBw: .35f, am: 55, amDepth: .3f, atk: .012f, dec: .5f))),
+                alarm: C("woof", 16000, N(450, 180, .2f, 0, buzz: .9f, noise: .55f, noiseBw: .4f, atk: .006f, dec: 1.1f)),
+                songShare: 0, perMin: .5f, period: P(.1f, 1.4f, .5f, .15f, 1.3f, 1.2f), rain: .1f, after: 1.6f,
+                alarmChance: .7f, alarmCd: 35, answer: .35f, minGap: 15, range: 65, near: 5, vol: .55f));
 
             // Mammals: nearly all silent. Their only voices are alarms, given when they first notice you.
             Add("white_tailed_deer", "A startled deer blows a sharp, breathy snort.", V(

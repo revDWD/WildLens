@@ -34,6 +34,7 @@ namespace WildLens.Wildlife
             "american_crow", "american_robin", "black_capped_chickadee", "american_goldfinch", "song_sparrow", "american_black_bear",
             "eastern_bluebird", "tufted_titmouse", "louisiana_waterthrush", // 1.9
             "mallard", "painted_turtle", "striped_skunk", "common_garter_snake", // 1.10: bank, log, den and rock residents
+            "wild_boar", // 1.12.2: the boar sounder in the woods
         };
 
         /// <summary>
@@ -41,11 +42,11 @@ namespace WildLens.Wildlife
         /// holds only these species does not take a place number, and their individuals have a seed counter of their own, so no animal
         /// that was already there (a crow, a bluebird...) gets a different spot or a different temper because a duck was added.
         /// </summary>
-        private static readonly HashSet<string> LateStreamSpecies = new HashSet<string> { "mallard", "painted_turtle", "striped_skunk", "common_garter_snake" };
+        private static readonly HashSet<string> LateStreamSpecies = new HashSet<string> { "mallard", "painted_turtle", "striped_skunk", "common_garter_snake", "wild_boar" };
 
         private int _lateStreamIndex;
 
-        /// <summary>Whether a species is one of the 1.10 residents (mallard, painted turtle, striped skunk, garter snake). WildlifeSchedule numbers these apart from every older animal.</summary>
+        /// <summary>Whether a species is one of the late residents (1.10: mallard, painted turtle, striped skunk, garter snake; 1.12.2: wild boar). WildlifeSchedule numbers these apart from every older animal.</summary>
         public static bool IsLateStream(string speciesId) => speciesId != null && LateStreamSpecies.Contains(speciesId);
 
         private static bool HasOwnStream(SpeciesDefinition s) => s != null && OwnStreamSpecies.Contains(s.speciesId);

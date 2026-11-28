@@ -168,6 +168,13 @@ namespace WildLens.Sound
             try { PlayerPrefs.SetInt("WildLens.Voices", on ? 1 : 0); } catch { }
         }
 
+        /// <summary>Sets the voices' master volume, 0..1 (kept between sessions). Used by the settings page.</summary>
+        public void SetVoiceVolume(float volume)
+        {
+            masterVolume = Mathf.Clamp01(volume);
+            try { PlayerPrefs.SetFloat("WildLens.VoiceVolume", masterVolume); } catch { }
+        }
+
         // ------------------------------------------------------------------ the loop
 
         private void Update()
