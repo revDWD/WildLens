@@ -12,7 +12,7 @@ photographic environment.
    ears, a fox's brush tail, an owl's round head, a heron's neck. If the outline is right, the style barely matters.
 2. **Animation.** A model that walks, grazes, looks up and flies sells life; a beautiful statue doesn't. Idle, walk,
    run, eat and look for mammals; perch, take-off, fly and land for birds.
-3. **Variety.** Twenty-seven species that each look like *something* is the goal; two perfect ones is not.
+3. **Variety.** Thirty-one species that each look like *something* is the goal; two perfect ones is not.
 4. **Consistency within a species.** Every deer in the reserve uses the same model. Styles may differ *between*
    species, never *within* one.
 5. **Realism**, last.
@@ -134,7 +134,7 @@ project**. It:
 
   The full tables, the ranking and the word rules are in [Systems.md](Systems.md) (1.7.0). **Reserved names:** woodpecker,
   hummingbird, duck, mallard, goose and swan are kept for future species, so a model with one of those words in its name
-  is **never** used as a stand-in. A species that is not in `WildlifePackSetup`'s name table is never matched.
+  is **never** used as a stand-in (since 1.11, "duck" and "mallard" are the mallard's own exact words, so a duck model is the mallard and nothing else). A species that is not in `WildlifePackSetup`'s name table is never matched.
 
 - shows one row per species (best match first: the real animal before a stand-in, then the closer look-alike, then the
   model with the most recognised clips, then path order so the pick is the same on every machine), with a size, a yaw correction and **tint** (on by default for stand-ins);
@@ -188,7 +188,7 @@ on**: CC0, or an attribution licence such as CC-BY with the author credited in `
 and "personal use" models can never be committed, because their licences forbid passing the files on; you may import anything
 free into your own project. **The model search finished within 1.10**: eight free animated models from OpenGameArt (a fox, rabbit, squirrel, rat, duck, turtle,
 snake and skunk; all CC0 but the skunk, CC BY 4.0, credited in `Art~/CREDITS.md`) are committed in `Art~/Animals` and swap in on the next Rebuild
-by the upgrade rule, unseen in Unity. Nothing free that may be passed on was found for a turkey, raccoon, owl, heron, groundhog or sandpiper
+by the upgrade rule, unseen in Unity. **Since 1.11 the duck, turtle, skunk and snake are in use**, each as the model of a species of its own (mallard, painted turtle, striped skunk, common garter snake); the turtle is a generic tortoise shape in its own colours (it may need a tint), and the snake and skunk rely on textures inside their model files. Nothing free that may be passed on was found for a turkey, raccoon, owl, heron, groundhog or sandpiper
 (poly.pizza wants a browser check, kenney.nl refuses, Quaternius' downloads are on Google Drive): that is a browser job for the director.
 Wildlife Pack Setup and the factory use whatever you import; Wildlife Pack Setup and Animal Model Setup use them from there and write prefabs to your own
 `Assets/WildLens/Animals`.

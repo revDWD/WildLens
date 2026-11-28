@@ -192,6 +192,137 @@ All built by **WildLens ▸ Build Vertical Slice In Open Scene** (rebuild to app
   highlights, gentle bloom, faint vignette. Camera: HDR, post-processing, SMAA.
 * **Comparison captures**: **WildLens ▸ Capture Comparison Shots** renders fixed views to `<project>/WildLensCaptures/`.
 
+## On the Bank (1.11.0)
+
+Four species with places, one new natural event (basking), and the small rules that keep bank dwellers out of the water.
+**None of it has run in Unity.** It supersedes earlier notes where they differ (corrections at the end).
+
+### The four species (`SpeciesDefaults`, all `groupCount 0`: residents only)
+
+| | Mallard | Painted turtle | Striped skunk | Common garter snake |
+|---|---|---|---|---|
+| Real size (`RealSize`) | 0.58 m (along Z) | 0.16 m | 0.65 m with tail | 0.70 m |
+| Walk / run (m/s) | 0.5 / 3 | 0.15 / 0.4 | 0.6 / 3 | 0.5 / 2.2 |
+| Wander radius | 6 m | 1.5 m | 12 m | 2.5 m |
+| Aware / alert / flee (m) | 30 / 18 / 8 | 9 / 4.5 / 1.8 | 20 / 11 / 4.5 | 10 / 5.5 / 2.5 |
+| Startle, patience (s) | 1.1, 4 | 1.5, 6 | 0.7, 7 | 1.5, 6 |
+| Flee distance (m) | 7 to 12 | 1.5 to 3 | 5 to 9 | 3 to 6 |
+| `maxStepDown` | 0.1 m | 0.12 m | off | 0.3 m |
+| Group | pair or trio (2 to 3 per residence) | one per residence | exactly one | one per residence |
+| Rhythm | Home all day | Home all day | Home by day; MeadowEdge at golden hour, dusk and night | Home all day |
+| Habits | rain does not move it; livelier just after rain | away unless fair, from 9:30 | overcast brings it out early; rain keeps it at Home | away unless fair, from 9:00 |
+| Photo scale / clear distance | 0.65 / 25 m | 0.45 / 11 m | 0.75 / 20 m | 0.5 / 14 m |
+
+Bodies are the generic placeholder plans (`BodyPlan`) for the species that have no model in the build, and shipped models otherwise
+(Duck, Turtle, Skunk, Snake from 1.10, all exact name matches). The turtle's 11 m clear distance is what limits it at 16x (its
+0.16 m shell fills the frame to about 13.7 m, but 11 m keeps it outside its 4.5 m alert circle). The skunk **never sprays**. The
+duck has no run or look clip. Behaviours: the duck dabbles (Foraging, the Peck clip), rests, looks, grooms; the turtle and snake
+mostly rest and sit (20 to 45 s), with a little looking about. There is no hide, dive or swim system, by design. The walk clip's
+blend threshold now follows the species' own walk speed (never below 0.1 m/s), so a 0.15 m/s turtle still plays its walk.
+
+### Basking (`WeatherHabits.awayUnlessFair`, `fairFromHour`)
+
+A basking animal is **out only when** its period is a fair-only period, the weather is fair (`WeatherCycle.IsFair`: not raining, not
+overcast, more than an hour since rain: the hawk's "fair"), and the hour is at or after `fairFromHour`. Otherwise it is **away**.
+`WeatherHabitRules.Decide` returns `away`; `HabitDecision.Key` carries it as bit 11 (zero for every other species, so their keys
+are unchanged). No player, counter or marker enters into it.
+
+| | Fair-only periods | From | So on a fair day |
+|---|---|---|---|
+| Painted turtle | Morning, Midday, Golden hour | 09:30 | 09:30 to 18:30 |
+| Common garter snake | Morning, Midday | 09:00 | 09:00 to 15:30 |
+
+Never out in rain, under overcast, at dusk or at night; after rain only once it has been fair for over an hour. On the four forecast
+days (default seed): **day 1** turtle 09:30 to 18:30, snake 09:00 to 15:30; **day 2** from about 11:15; **day 3** until about 12:30
+and (turtle) again 17:15 to 18:30; **day 4** never.
+
+### `AnimalRetreat` (`Scripts/Wildlife/AnimalRetreat.cs`)
+
+Added by `WildlifeSpawner.Spawn` only to species with `awayUnlessFair`; every other animal is untouched. `WildlifeSchedule.Apply` calls
+`Request(away)`.
+- **Away** switches off the renderers and colliders (each remembers whether it was on), `Photographable` (so it leaves the camera's
+  targets, the framing assistant, the "raise the camera" prompt and the first-sighting check), `WildlifeAwareness` (it cannot be
+  startled and is not in the shutter-noise list) and the brain (`AnimalAgent.Away`: `Update` returns, nothing moves, no timer runs).
+  `VoiceDirector` skips away animals. Awareness is reset to Calm first (`ResetCalm`), so nothing suspicious is carried under.
+- **Starts away**, so it is never seen for a frame it should not be. The schedule's **first** wish is applied at once.
+- **Going away waits for the animal to be Calm**, but never longer than **15 s**. Coming out is immediate when the schedule says so.
+  A poll every 0.25 s checks.
+- **Fail-safe:** with no wish from the schedule for **5 s** (no schedule or clock in the scene), it comes out, so it is never lost.
+- On going away or coming back it snaps to its home (`SnapHome`) and `GroundAnimal.OnAwayChanged` drops every target and starts a short rest.
+- The schedule staggers the move (a stable per-group and per-animal delay), so three turtles do not all appear in one frame. A
+  basking animal's change goes through the stagger even when the day period changed with it.
+
+### Bank dwellers (`maxStepDown`) and the cornered rule
+
+`SpeciesDefinition.maxStepDown` (0 = off): ground more than that many metres below the animal's home is "water". `GroundAnimal`
+refuses it in `IsWalkable` and in `Locomote`. A fleeing animal that is stopped by the water **freezes, shown as standing and looking**
+(not running on the spot), until its flee timer ends, then settles with suspicion 0.2 (`CorneredSuspicion`, below the Aware
+threshold of 0.25) through `WildlifeAwareness.EndFlee(suspicion)`. Before this, "arriving" at once ended the flee and awareness
+re-fled the animal every few frames while the player stayed near. Every other flee ends as before (suspicion 0.5). `WildlifeSchedule`
+also never gives a bank dweller a home in the water, and its home jitter shrinks to `min(3, max(0.3, wanderRadius * 0.6))` m for
+the tiny ranges of a turtle or snake (3 m for every species that roams 5 m or more).
+
+### Dry ground (`DryBank`) and the Basking Log (`Editor/ReserveBuilder.cs`)
+
+A pond's real waterline wanders about a metre from the circle the builders use (heightmap cells are 1.76 m). `DryBank(centre, nominal,
+level)` steps outward along the bearing in 0.25 m steps (up to 3 m) until the ground is at least 0.12 m above the water, and
+`WildlifeSpawner` also rejects a home lower than the residence's ground less `maxStepDown`, and pulls a group member back toward home
+in 30% steps (`SettleBankMember`, at least 0.5 m times its index apart). None of it draws random numbers.
+
+**`BuildPondBank`** (called at the end of `BuildPond`; no random draws, so nothing built later moves): the gentlest bank leaning north
+(+Z faces the sun, which runs through the south), clear of the jetty's open water (not within 0.8 of `-f`), 12 degrees slope at most,
+outside keep-outs and 4 m from the canoe. There it builds the **Basking Log**, a plain trunk 0.26 m across in the dark wood material, its
+inland end on dry bank and its water end on the shallow bed (it may be under water: that is the point), with a capsule collider and no
+keep-out. It is named "Basking Log" so small life and the grounding pass leave it alone. **Two turtle residences** sit on dry bank
+either side of the log's shore end (0.9 m along the tangent), radius 0.4 m. **Mallards** ("Pond mallards", radius 1.5 m) take the first
+dry, gentle bank found by scanning 70 degrees either side of the log, then round the pond from the north, away from the jetty and the log.
+
+### Residences elsewhere
+
+| Species | Where | How the spot is found |
+|---|---|---|
+| Mallard | Hidden Pond ("Hidden pond mallards", 1.2 m) | `DryBank` 2.2 m beyond the waterline at the gentle shore |
+| Painted turtle | Hidden Pond ("Sunken Log", 0.4 m) | at the log's bank end: the log's measured half-length from the waterline, at least 0.5 m past it, 0.5 m aside |
+| Garter snake | Rock Shelter ("Shelter ledge", 0.5 m, up to two) | in front of the sunniest outcrops (the outcrop's own radius plus 0.8 m), else beside the crag's mouth; outside the crag, slope 20 degrees at most, 1.2 m apart |
+| Garter snake | the ridge's outcrops ("Ridge outcrop", up to two) | when there is no Rock Shelter: the foot of the ridge's bedrock, recorded while the ridge was built |
+| Striped skunk | Old Cabin Ruins ("Cabin den", 1 m) | inside the foundation walls; its MeadowEdge is the clearing's meadow hotspot |
+| Striped skunk | the Meadow Blind's brushy edge ("Meadow-edge den") | when there is no cabin (ravine and hidden places both off, or no cabin site) |
+
+**The Sunken Log** (Hidden Pond) used to lie along the shore. It is now set square to the world axes, its longest horizontal extent is
+measured from its renderers' bounds (this works for the scanned log and the fallback trunk), and it is turned so that axis lies along
+the pond's radius, tilted 6 degrees with the bank end up, and shifted so its middle stays where it was.
+
+### Name rules for the four (`Editor/WildlifePackSetup.cs`)
+
+- `Names`: mallard (`mallard`, `duck`), painted turtle (`turtle=`, `terrapin`; stand-in `tortoise`), striped skunk (`skunk=`), common
+  garter snake (`gartersnake`, `garter=`, `snake=`; stand-ins `serpent`, `viper`). A key ending in `=` is whole-word only.
+- **Reserved** still lists woodpecker, hummingbird, duck, mallard, goose, swan, with **one exception**: a species' own exact keywords.
+  "Duck" is the mallard's exact keyword, so a duck model can only ever be the mallard, and "Birds/Duck" can never be a cardinal.
+  (`ReservedHit`.)
+- `SpeciesNever` (words that rule a model out for one species): turtle: `sea=`, `marine=`, `ninja=`, `leatherback`; mallard: `rubber=`,
+  `plush=`; skunk: `plush=`, `cabbage=`; snake: `plush=`, `plant=`, `skin=`. They are per species on purpose: as global
+  `NeverAnimals` words they would also have blocked real animals in other packs ("Deer_Skin"). `NeverAnimals` is unchanged.
+
+### Late-stream salts (existing animals keep their places and timing)
+
+`WildlifeSpawner.LateStreamSpecies` (the four) are also in the own-stream set. A place holding only late-stream species takes a
+separate place number (9000 and up), and their individuals' seeds count apart (200000 and up). `WildlifeSchedule` salts its home
+jitter and stagger delay by the animal's list index counted over the older animals only (empty slots included, as before), and numbers
+the late-stream animals separately (100000 and up). So adding a duck moves no crow, bluebird or deer.
+
+### The mallard's voice (`VoiceBank`)
+
+One recipe: the hen's descending quack run, five notes from about 1.7 kHz falling to 0.9 kHz, each shorter and lower than the
+last, buzzy with a little noise and a fast flutter. So 23 of the 31 species have a voice; the turtle, skunk and snake are silent on
+purpose (with the fox, cottontail, raccoon, opossum and black bear). Judged, like the others, only from spectrograms.
+
+### Corrections to earlier notes
+
+* **Species**: thirty-one, not twenty-seven (voices: 23 of 31, not 22 of 27).
+* **"Duck is reserved"** (1.7 notes, `WildlifePackSetup.Reserved`) is true except for the mallard's own match (above).
+* "Waiting for species of their own: a duck, a turtle, a snake and a skunk" (1.10) is over: they are species now.
+* The Hidden Pond's **Sunken Log** is no longer tangent to the shore.
+
 ## Voices, shelter and material repair (1.10.0)
 
 Three workstreams: wildlife voices, shelter from rain, and the repair of materials URP cannot draw (from the first 1.9
@@ -886,7 +1017,7 @@ deer, turkey, coyote and hawk models were in use). It supersedes the 1.7.0 and 1
   must be a whole word or its plural, so "Foxglove", "Bowl" and "Cattail" do not match; longer ones may sit inside a
   word ("RedSquirrel01"). A key ending in `=` is always whole-word.
 * **Reserved list** (`WildlifePackSetup.Reserved`): woodpecker, hummingbird, duck, mallard, goose, swan. A model with one
-  of these words in its name matches **no** species, not even as a stand-in, and the folder name is not tried for it
+  of these words in its name matches **no** species, not even as a stand-in (since 1.11 except the species that owns the word: the duck is the mallard's), and the folder name is not tried for it
   ("Birds/Woodpecker" must not become the cardinal). They are kept for future species (see WildlifeCampaign.md).
 * **NeverAnimals** (`WildlifePackSetup.NeverAnimals`): a model whose own name has one of these whole words (beetle, moth,
   bee, spider, bug, ant, butterfly, dragonfly, firefly, mantis, snail, fish, net, statue, toy, hat, mask, costume,

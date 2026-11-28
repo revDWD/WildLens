@@ -96,6 +96,19 @@ ground does**, not on size.
   changed by 0.00 m of height. This is now the pattern for any new terrain shaping (see Systems.md, "The reserve's geography").
 * The Rock Shelter's crag and the cascade's ledges are the **least proven shapes**; rain still falls through the shelter's roof.
 
+## 1.11.0 On the Bank (written, not yet run in Unity)
+
+Four new residents, each where it would really live (no new places; see [Systems.md](Systems.md) "On the Bank (1.11.0)"):
+
+| Place | New residents | Why a photographer comes |
+|---|---|---|
+| **Cattail Pond** | mallards on the dry bank; two painted turtles beside a new **Basking Log** on the sunny north bank | ducks dabbling in the reeds; turtles on a log in the midday sun (only in fair weather) |
+| **Hidden Pond** | a pair of mallards; one painted turtle at the **Sunken Log**, now lying with one end on the bank | still water with something small and quiet on it |
+| **Rock Shelter** | two garter snakes on the warm rock beside the crag (else at the foot of the ridge's outcrops) | a snake stretched out on sunny rock, mid-morning |
+| **Old Cabin Ruins** | one striped skunk, denned inside the old walls (else at the Meadow Blind's brushy edge) | a skunk grubbing at the clearing's edge at golden hour |
+
+The turtles and snakes are out only in fair weather and otherwise simply not there, so the same spot is empty in rain.
+
 ## Next steps (proposed, in order)
 
 1. ~~**Time of day.**~~ Done in 0.9. ~~**Weather**~~ done in 1.4 (a four-day forecast), and wildlife now answers it (1.9).
@@ -103,7 +116,7 @@ ground does**, not on size.
 2. **Creek, part two.** ~~Stepping stones at a ford~~ (the Creek Ford, 1.4). ~~A waterfall~~ (Willow Falls, 1.5).
    ~~A tributary and a second, smaller cascade~~ (Hemlock Run and its cascade, 1.9).
 3. **Wetland edge.** Widen the pond into a marsh: a boardwalk loop, sedges, a second blind. Natural home for a
-   future heron or wood duck (new species are data plus a model).
+   future heron or wood duck (new species are data plus a model). (1.11: mallards and painted turtles already use the banks.)
    ~~Hidden places~~ (1.5): a hidden overlook, a fern glade, a creek alcove, unmarked. (1.9): four more, seven in all.
 4. **Forest interior footpath.** A narrow path (no bikes, marked by a gate) through the grove to a hidden glade:
    intimacy and shade as a contrast to the open ridge. (The ravine footpath is the first of these.)

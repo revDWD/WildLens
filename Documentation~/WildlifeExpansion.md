@@ -3,9 +3,9 @@
 WildLens 1.0 ships five species and a framework for more. A new species is **data, not code**: a Species Definition
 asset (behaviour, senses, habitat, daily rhythm, generic placeholder body), optionally replaced by a purchased model.
 This document is the plan for growing the reserve's ecosystem without growing its mechanics. The candidate list
-still waiting for a model (chipmunk, goose, duck, turtle, woodpecker, vulture, skunk, dove, bat), each with its place and
+still waiting for a model (chipmunk, goose, woodpecker, vulture, dove, bat, beaver; the duck, turtle, skunk and snake arrived in 1.11), each with its place and
 hours, is in [WildlifeCampaign.md](WildlifeCampaign.md) §2. Crow, robin, chickadee, goldfinch, song sparrow and black
-bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below): twenty-seven species.
+bear were added in 1.8, and eastern bluebird, tufted titmouse and Louisiana waterthrush in 1.9 (below), and **mallard, painted turtle, striped skunk and common garter snake in 1.11**: thirty-one species.
 
 ## Principles
 1. **Every species earns its place in the reserve's story.** It should live somewhere specific and be active at a
@@ -36,6 +36,7 @@ bird; always at the water, wary, motionless hunting) are defined in `SpeciesDefa
 their pattern.
 
 ### Adding a species: steps
+(For a bank or ledge dweller that must stay out of the water, set `maxStepDown` (metres below its home) in step 4.)
 1. Create a definition (copy an example in `SpeciesDefaults`, or **Create ▸ WildLens ▸ Species Definition**). Give it
    a stable, never-changing `speciesId` (save files use it).
 2. Body: `Placeholder Body = Generic`, fill the `Body Plan`. Check the silhouette at 8× zoom.
@@ -50,10 +51,10 @@ their pattern.
    heron-like bird `MeasuredByHeight`). Without it a model is scaled from the placeholder's proportions, which is how
    every 1.7 songbird came out too big.
 10. **Add its id to `WildlifeSpawner.OwnStreamSpecies`** if it is appended after 1.7, so it draws from its own random
-    stream and moves no animal that was already there. Append to `SpeciesDefaults.CreateAll()`; never reorder.
+    stream and moves no animal that was already there. **Since 1.11 also add it to `WildlifeSpawner.LateStreamSpecies`** (a place that holds only late-stream species takes its own place number, and its animals their own seed and schedule counters, so nothing already there moves). Append to `SpeciesDefaults.CreateAll()`; never reorder.
 11. Later: import a free pack and run Wildlife Pack Setup (or Animal Model Setup for one model). **A species also needs
    an entry in `WildlifePackSetup.Names`** (its exact names and stand-ins) or no pack model will ever be matched to it;
-   check `Reserved` too (woodpecker, hummingbird, duck, mallard, goose and swan are held back for their own species).
+   check `Reserved` too (woodpecker, hummingbird, duck, mallard, goose and swan are held back for their own species; the duck is now the mallard's own exact word, so a duck model can only be the mallard).
 
 ## Planned species (roadmap)
 
@@ -127,9 +128,16 @@ counter or anything aimed at the player. To give a species a habit:
 4. Check the day: forecast day 3's shower (about 13:30 to 16:06 and the hours after) and day 4's dusk rain are the test days.
    Animals must never all move on one frame (the stagger handles it) and **standing still must still let an animal settle**.
 
+**Absent at times (1.11).** A species that is simply not there in some weather (the painted turtle and garter snake, which bask) sets
+`weatherHabits.awayUnlessFair = true`, `fairOnlyPeriods` (the periods it may be out in) and `fairFromHour` (the earliest hour).
+`WildlifeSpawner` then gives it an `AnimalRetreat`, and `WildlifeSchedule` tells it when to go away or come out. While away it is not
+rendered, photographable, startable or heard, and its brain stops; there is no dive or hide animation. Give it a hint sentence
+("On sunny days from mid-morning, look for them basking on the log; on grey days they stay under."), and give its rhythm `Home` so
+the schedule never moves it. Detail: [Systems.md](Systems.md) "On the Bank (1.11.0)".
+
 ### Giving a species a voice (1.10)
 
-Every species has a voice or a stated reason for silence (the fox, cottontail, raccoon, opossum and black bear are silent on
+Every species has a voice or a stated reason for silence (the fox, cottontail, raccoon, opossum, black bear, turtle, skunk and snake are silent on
 purpose: see `VoiceBank`). A **new species should get a voice**:
 1. Add **one entry** to `Scripts/Audio/VoiceBank.cs` (`Add("species_id", "one field-guide sentence", V(...))`): its calls as notes (a
    pitch sweep, length, gap and texture, written as birders describe it), then when and how far it is heard (calls per minute,
@@ -141,8 +149,7 @@ purpose: see `VoiceBank`). A **new species should get a voice**:
    player-linked sound is an **alarm on the Alert transition** (`alarmChance`, `alarmCooldown`).
 4. A species with no honest voice is left silent, and says why in a comment.
 
-**Next candidates, only with a place:** wood duck and painted turtle need a marsh with loafing logs (the wetland
-boardwalk); a green frog chorus now has its evening audio (1.10) and needs only its pond; a pileated woodpecker needs big dead trees in the
+**Next candidates, only with a place:** a wood duck would need a marsh (mallards and painted turtles took the existing pond banks and a basking log in 1.11); a green frog chorus now has its evening audio (1.10) and needs only its pond; a pileated woodpecker needs big dead trees in the
 grove. Swimming locomotion would be a new system: avoid until a marsh makes it essential.
 
 **Not planned:** predators actively hunting other species, nests and breeding, population dynamics. These are

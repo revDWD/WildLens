@@ -213,7 +213,7 @@ ledges are the least proven shapes, rain still falls through roofs, and the jour
 "no checklists" (a decision for the director).
 
 
-**1.10.0 Voices** (current). The director's **first 1.9 screenshots, taken in real Unity** (URP, Unity 6000.6), were the first time
+**1.10.0 Voices**. The director's **first 1.9 screenshots, taken in real Unity** (URP, Unity 6000.6), were the first time
 1.9 was seen running. What worked: the viewfinder (data row, brackets, grade word), the keeper print, the generated wildflowers, the
 pull-off, the bike, a distant waterfall. What was wrong: the **Northern Cardinal rendered solid magenta** (and every Living Birds bird
 used untinted was expected to), the **turkey was almost black at dusk**, and the Console filled with `AnimationEvent 'ResetHopInt' … has
@@ -242,3 +242,28 @@ Left honest: nothing in 1.10 has been heard or run in Unity; the magenta cause i
 a purple speck on distant rocks and low-poly-looking trees in one wide screenshot are unidentified; rain still falls under tree canopy;
 the fox and the turkey are still stand-ins and eight species are still placeholders; the journal's "???" rows are still a decision for
 the director.
+
+**1.10.1 A compile error on Unity 6000.6.** 1.10.0 did not compile on the director's Unity 6000.6: the Asset Audit read an object's
+instance ID through `objectReferenceInstanceIDValue`, which Unity 6 turned into an error. The compile check builds against 2021
+libraries and could not see it, and one error stops the whole package from compiling, so the update "did nothing". The director
+reported it and a hotfix was released within the hour (the value is now read by reflection, which works on every version). *Lesson:* an
+API that newer Unity turns into an error is invisible to the compile check. Before a release, grep new code for instance-ID APIs
+(`objectReferenceInstanceIDValue`, `GetInstanceID`, `InstanceIDToObject`), reach version-dependent members by reflection, and when an update
+does nothing, **ask for the Console's red lines first** (the same lesson as the Living Birds scripts in 1.8). It is not yet confirmed that
+1.10.1 compiles for the director.
+
+**1.11.0 On the Bank** (current). Four free models (a duck, a turtle, a skunk and a snake) had shipped with 1.10 and waited. 1.11 gives each
+a species and a place it would really live: **mallards** on the dry banks of Cattail Pond and the Hidden Pond, **painted turtles** beside a
+new Basking Log and at the Hidden Pond's Sunken Log, **one striped skunk** denned at the Old Cabin Ruins, and **garter snakes** on the warm
+rock by the Rock Shelter (each with a fallback place if the hidden places are off). Thirty-one species. With them came a new natural event,
+**basking**: turtles and snakes are out only in fair weather and otherwise simply not there (`awayUnlessFair`, `fairFromHour`, one small
+component, `AnimalRetreat`), because a turtle's day is its weather and a dive animation would have been a system for one species. The
+independent review caught what reading code does not: homes chosen "a metre beyond the shore" that were in the water (the pond's real
+waterline wanders about a metre from the circle the builder uses, so spots are found by stepping outward until the ground is dry), a Sunken
+Log that lay along the shore instead of reaching in from it, a cornered duck that was frightened again every few frames, and five over-broad
+"never" words that would have blocked real animals in other packs (they were made per-species). *Lessons:* **a new species can quietly move
+every old one** (a shared counter or random stream): the four use late-stream counters so nothing that was already there changed;
+**decide what "absent" means before building it** (not rendered, not photographable, not startled, not heard, brain stopped, never because
+of the player). Left honest: nothing in 1.11 has run in Unity; the turtle is a generic tortoise shape in its own colours, the snake and skunk
+rely on textures inside their model files, the duck has no run or look clip, the skunk walks through the cabin's low walls, and the 1.10
+checks (magenta birds, voices, the new fox, rabbit and squirrel, the three unidentified things) are still waiting for the director.

@@ -1,10 +1,16 @@
-# Wildlife enhancement campaign (1.7 plan, filled in from the audit in 1.8, status as of 1.9)
+# Wildlife enhancement campaign (1.7 plan, filled in from the audit in 1.8, status as of 1.11)
 
 The plan for filling Willow Creek with life from the animal packs imported into the Unity project. Since 1.8 it is
 filled in from the director's real Asset Audit. It covers the audit, which species to keep, replace and add, the order
 to do it in, small life for the macro lens, the bike, and where everything belongs in the reserve. Rules it rests on: [WildlifeAssetStrategy.md](WildlifeAssetStrategy.md)
 (style), [WildlifeExpansion.md](WildlifeExpansion.md) (a species needs a place), [Roadmap.md](Roadmap.md) (what never
 to build).
+
+**Status, 1.11.** **Thirty-one species.** 1.11 gave the four models that waited in 1.10 (duck, turtle, skunk, snake) species of their
+own, each with a place: the **mallard**, **painted turtle**, **striped skunk** and **common garter snake** (see section 6 and
+[Systems.md](Systems.md) "On the Bank (1.11.0)"). None has been seen in Unity. **Five species are still placeholder bodies** (heron,
+raccoon, owl, groundhog, sandpiper) and the turkey is still a tinted chicken. Candidates still waiting for a model: goose, woodpecker,
+vulture, chipmunk, dove, bat, beaver. The text below is the 1.9 and 1.10 status, kept for its reasoning.
 
 **Status, 1.9.** The 1.8 playtest was a success ("the reserve immediately feels more alive"): the pack pipeline works in Unity.
 Twenty-seven species now; sixteen of the older twenty-four have pack or shipped models, three new birds stand in on tinted Living
@@ -65,7 +71,7 @@ have not run in Unity.**
 
 No butterflies, frogs, newts, snails or insects were found in any pack.
 
-### The 27 species and the model each uses today
+### The 31 species and the model each uses today (the four 1.11 rows are last)
 
 Exact = the real animal; stand-in = a look-alike; tinted = recoloured to the species. The pack-name column says what the
 automatic setup looks for (exact names; then stand-ins, closest first).
@@ -99,13 +105,17 @@ automatic setup looks for (exact names; then stand-ins, closest first).
 | **Eastern bluebird** (1.9) | Old Cabin Ruins' fence | **Living Birds sparrow**, tinted (stand-in) | bluebird; else sparrow, finch, songbird, bird |
 | **Tufted titmouse** (1.9) | the Rock Shelter's woods | **Living Birds chickadee**, tinted (stand-in) | titmouse; else chickadee, tit, sparrow, songbird, bird |
 | **Louisiana waterthrush** (1.9) | Hemlock Run | **Living Birds sparrow**, tinted (stand-in) | waterthrush, thrush; else sparrow, wren, songbird, bird |
+| **Mallard** (1.11) | Cattail Pond bank, Hidden Pond | **OpenGameArt duck** (1.10, unseen; no run or look clip) | mallard, duck (whole word; "Rubber" and "Plush" never) |
+| **Painted turtle** (1.11) | Basking Log at Cattail Pond, Hidden Pond's Sunken Log | **OpenGameArt turtle** (1.10, unseen; a generic tortoise shape, may need a tint) | turtle, terrapin; else tortoise (never sea, marine, ninja, leatherback) |
+| **Striped skunk** (1.11) | Old Cabin Ruins (else the blind meadow's edge) | **OpenGameArt skunk** (1.10, CC BY 4.0, unseen; texture inside the file) | skunk (never plush, cabbage) |
+| **Common garter snake** (1.11) | Rock Shelter ledge (else the ridge's outcrops) | **OpenGameArt snake** (1.10, unseen; texture inside the file) | gartersnake, garter, snake; else serpent, viper (never plush, plant, skin) |
 
-Twenty-two species have a model (sixteen pack or shipped, three tinted stand-ins from Living Birds added in 1.9, and since 1.10 the
+Twenty-six species have a model (the twenty-two below, plus the four of 1.11) (sixteen pack or shipped, three tinted stand-ins from Living Birds added in 1.9, and since 1.10 the
 cottontail, the squirrel and a rat for the opossum; the fox's model became a real fox); **five are
 still placeholder bodies** (heron, raccoon, owl, groundhog, sandpiper). The turkey is the one most worth a truer model. **Weather habits** (1.9) are
 on every one that has them, whatever its model (table in [Systems.md](Systems.md) 1.9.0); the table's last column is unchanged. Words of four letters or fewer ("fox", "owl", "jay",
 "tit") must be a whole word in the model's name, so "Foxglove" is not a fox; longer ones may sit inside a word.
-**Reserved:** woodpecker, hummingbird, duck, mallard, goose and swan are held for future species, so a model with one of
+**Reserved:** woodpecker, hummingbird, duck, mallard, goose and swan are held for future species (since 1.11 the duck and mallard are the mallard's own exact words), so a model with one of
 those words in its name is **never** used as a stand-in, not even through a folder called "Birds". The tables with the
 ranking rules are in [Systems.md](Systems.md) (1.7.0 and 1.8.0).
 
@@ -144,11 +154,11 @@ place exists.
 |---|---|---|---|
 | **Eastern chipmunk** | chipmunk (today a squirrel stand-in) | Fern Glade and Hidden Overlook rocks; morning | Both hidden places have hotspots; the Fern Glade now has chickadees, the Hidden Overlook still has no resident |
 | **Canada goose** | goose (reserved: never a stand-in) | pond bank and pond meadow, grazing; dawn to dusk | A flock on the grass by the water; needs no swimming |
-| **Mallard / wood duck** | duck, mallard (reserved) | pond bank and ford gravel, loafing | Pond variety. On land only, until a marsh makes swimming worth building |
-| **Painted turtle** | turtle, tortoise | a basking log at the pond; midday, fair weather only | Fills the pond's quiet midday; slides off (flees) if rushed |
+| **Mallard / wood duck** | duck, mallard (**done in 1.11**: the mallard) | pond bank and ford gravel, loafing | Pond variety. On land only, until a marsh makes swimming worth building |
+| **Painted turtle** | (**done in 1.11**) | see the 1.11 rows in the table in section 1 |  |
 | **Pileated woodpecker** | woodpecker (reserved) | Old-Growth Grove snags; morning | The grove's missing voice; needs big dead trees, which the grove has |
 | **Turkey vulture** | vulture, condor (today a vulture is a hawk stand-in) | soaring above the ridge at midday | Shares the hawk's brain; gives the telescope something to find |
-| **Striped skunk** | skunk | meadow edge at dusk | A second dusk animal on the loop; slow and unbothered |
+| **Striped skunk** | (**done in 1.11**) | see the 1.11 rows in the table in section 1 |  |
 | **Mourning dove** | dove, pigeon | road verges, blind feeder | Common, close, easy |
 | **Little brown bat** | bat | over the pond at dusk and night | A dusk silhouette against the sky; wait for the night sky work |
 
@@ -265,7 +275,7 @@ fender, real wheels, a dusk headlight) remains the route.
 
 ## 6. Reserve ecology: where the life belongs
 
-"Has today" is as of 1.8 (the three 1.9 birds and the new hidden places are added in the last rows). **Since 1.9 the table's
+"Has today" is as of 1.8 (the three 1.9 birds and the new hidden places are added in the last rows). **1.11 added:** at Cattail Pond mallards on the bank and two painted turtles at a new Basking Log (in fair weather only); at the Hidden Pond mallards and a turtle on the Sunken Log; at the Rock Shelter two garter snakes; at the Old Cabin Ruins one striped skunk. **Since 1.9 the table's
 animals also answer the weather** (deer under the trees in rain; songbirds bathing after it; the owl on a snag at a dry dusk; crows
 roosting at the trailhead at dusk): Systems.md 1.9.0. Species with no model yet are placeholder bodies, but they are there.
 
@@ -275,7 +285,7 @@ roosting at the trailhead at dusk): Systems.md 1.9.0. Species with no model yet 
 | **Meadow Loop** | deer, cottontail, fox, hawk, squirrel, groundhog, robins and song sparrows (1.8) | monarch and bee on dandelions, mantis and lady beetle on the verge, fireflies at dusk; skunk at dusk | Look far, then look down |
 | **Reserve Road and pull-offs** | deer crossing, turkeys, a crow group at one pull-off (1.8) | doves on the verge | Reasons to slow down |
 | **Ridge Overlook** | hawks, coyote | vulture soaring at midday | Something for the telescope |
-| **Cattail Pond** | deer, heron, blackbird, raccoon, song sparrows in the brush (1.8) | dragonflies and frogs at the edge; geese on the bank; a turtle on a log | The busiest place in the reserve, at every hour |
+| **Cattail Pond** | deer, heron, blackbird, raccoon, song sparrows in the brush (1.8) | dragonflies and frogs at the edge; geese on the bank (mallards and turtles: done in 1.11) | The busiest place in the reserve, at every hour |
 | **Old-Growth Grove** | squirrel, fox, owl, jay, chickadees (1.8) | mushrooms, snails and a luna moth on the logs (mushrooms from SinuousShrooms if a rebuild finds them); newts after rain; woodpecker | The grove rewards a slow walk as well as a long lens |
 | **Wildflower Meadow Blind** | deer, cottontail, cardinal, turkey, goldfinches (1.8) | daisies with bees and butterflies in front of the blind | Macro subjects within reach of the bench |
 | **Willow Creek and the Ford** | kingfisher, sandpiper, heron, opossum | dragonflies on the gravel bar, frogs on the bank | Sit on the log seat; everything comes to the water |

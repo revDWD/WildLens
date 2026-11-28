@@ -7,8 +7,8 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.10.1";
-        public const string ReleaseName = "Voices";
+        public const string Package = "1.11.0";
+        public const string ReleaseName = "On the Bank";
         public const string ReleaseDate = "November 2026";
 
         /// <summary>7: reserve destinations and tracks, trailhead kiosk, trail bike, open conifer tiers (0.7.0).
@@ -36,8 +36,10 @@ namespace WildLens.Core
         /// Old Cabin Ruins), residents for them (bluebird, titmouse, waterthrush), generated small life with its emergence rules,
         /// trunk and rock habitats, one insect per flower (1.9).
         /// 22: rain shelters (RainShelter volumes at the Meadow Blind, the Reserve Board's eaves and the Rock Shelter) and small-life
-        /// animators that ignore pack animation events (1.10).</summary>
-        public const int Environment = 22;
+        /// animators that ignore pack animation events (1.10).
+        /// 23: the Basking Log and dry-bank residences at Cattail Pond, the Hidden Pond's duck and turtle and its Sunken Log lying in from the
+        /// bank, snakes by the Rock Shelter (or the ridge's outcrops), the skunk's den at the Old Cabin Ruins (or the blind meadow's edge) (1.11).</summary>
+        public const int Environment = 23;
 
         /// <summary>What a visitor can do. Shown on the trailhead board.</summary>
         public static readonly string[] Features =
@@ -59,6 +61,7 @@ namespace WildLens.Core
         /// <summary>Newest first; the board shows the first few.</summary>
         public static readonly string[] RecentChanges =
         {
+            "1.11  On the bank: mallards, painted turtles, a skunk and a garter snake; turtles and snakes bask only in fair weather",
             "1.10  Voices: bird song, frogs and crickets; shelter from rain; magenta birds repaired",
             "1.9  After the rain: wildlife that reads the weather, a ravine and its cascade, small life without packs",
             "1.8  New neighbours: six new species, true animal sizes, pack models that render right",

@@ -9,25 +9,25 @@ the place feel more real?* and *why would a photographer come here?*
 1.9 made the place respond to the weather and filled the macro lens; 1.10 gave the animals voices and the blind a dry roof.
 The first 1.9 screenshots (real Unity) proved the viewfinder, the print and the generated wildflowers, and found magenta birds, a
 black turkey and event errors, all addressed in 1.10 but not yet seen. **The voices have never been heard**, most of 1.9 is
-still unseen, the turkey still reads as a chicken, five species are placeholder bodies, and the eight new models are unseen. 2.0 is about
+still unseen, the turkey still reads as a chicken, five species are placeholder bodies, and the eight new models are unseen. 1.11 added four species on the banks, a log, a den and a rock (unseen too), and 1.10.0 failed to compile on Unity 6000.6 (fixed in 1.10.1; not yet confirmed). 2.0 is about
 making what exists true to life before adding more. In order:
 
-1. **Tuning from the screenshots and the director's ears (1.9 and 1.10).** A **tuning release: no new features until it looks
-   and sounds right.** First the 1.10 list (any magenta on the cardinal and jay, the `[WildLens] Wildlife models refreshed` Console
+0. **Confirm that 1.10.1 and 1.11.0 compile on Unity 6.** 1.10.0 did not (one obsolete Unity member); nothing else can be judged until the Console is free of red errors.
+1. **Tuning from the screenshots and the director's ears (1.9, 1.10 and 1.11).** A **tuning release: no new features until it looks
+   and sounds right.** First the 1.11 list (ducks on the bank, the Basking Log with turtles at midday and gone in rain, the Sunken Log, the snake and the skunk, and their colours and sizes), then the 1.10 list (any magenta on the cardinal and jay, the `[WildLens] Wildlife models refreshed` Console
    text, the Asset Audit's "animals as built" table, the three unidentified things from the wide screenshot, the voices by ear,
    F3 inside the shelters). Then the screenshot list in the 1.9.0 changelog (the `[WildLens] Reserve:` and `Small life:` Console lines; the empty screen, prompts,
    controls card and notebook page; a monarch on milkweed; fireflies at a fair dusk; frogs after the shower; songbirds bathing;
    the owl on a snag; Hemlock Ravine from its seat and rim; each hidden place; the re-tinted fox and turkey). Fix sizes,
    facings, the Rock Shelter's crag, the cascade's ledges and any generated model that does not read.
-2. **New species for the waiting models, then real models.** 1.10 added eight free animals (red fox, cottontail, gray squirrel, a rat
-   for the opossum, and a duck, turtle, snake and skunk). The next step after tuning is **new species for the four that wait: painted
-   turtle, mallard, striped skunk, a snake, each with a place** (and a voice in `VoiceBank`). Then real models for the **turkey** and
+2. **Real models.** 1.10 added eight free animals, and **1.11 gave the duck, turtle, skunk and snake species of their own** (mallard,
+   painted turtle, striped skunk, common garter snake: thirty-one species, all unseen). The next step after tuning is real models for the **turkey** and
    the five placeholders (heron, raccoon, owl, groundhog, sandpiper), and a truer opossum. Since 1.10 the rule is "free", not
    "CC0": anything free that may be passed on can be committed with credit, and anything free can be imported locally
    ([WildlifeAssetStrategy.md](WildlifeAssetStrategy.md)). **The search is finished** (opengameart.org and quaternius.com answer;
    poly.pizza wants a browser check, kenney.nl refuses, Quaternius' downloads are on Google Drive), so the rest is a browser job for the director. The **upgrade rule** swaps models in on the
    next Rebuild (never replacing a model chosen by hand). A new species gets a voice in `VoiceBank` too.
-3. **Sound: written in 1.10, awaiting ears.** 22 species, frogs, bees and crickets, from the animals themselves, driven by the
+3. **Sound: written in 1.10, awaiting ears.** 23 of 31 species (the mallard joined in 1.11), frogs, bees and crickets, from the animals themselves, driven by the
    same natural conditions as the habits. What remains is tuning by ear (loudness, frequency, any call that sounds wrong), an
    on-screen volume setting, a quieter cricket bed under a roof, and the species still silent on purpose.
 4. **More relief.** Late carving is proven (1.9): a taller ridge companion and a deeper valley (the world is 900 m with about 26
@@ -57,7 +57,7 @@ making what exists true to life before adding more. In order:
 6. **Wet weather.** Wet surfaces and puddles in rain, and **rain that stops under tree canopy** (1.10 stops it at three roofs: the
    blind, the Reserve Board and the Rock Shelter; canopy needs data the game does not have at runtime).
 7. **Expansion species, one at a time** ([WildlifeExpansion.md](WildlifeExpansion.md); candidates and places in
-   [WildlifeCampaign.md](WildlifeCampaign.md) §2). Chipmunk, goose, duck, turtle, woodpecker, vulture, skunk, dove, bat, each when the
+   [WildlifeCampaign.md](WildlifeCampaign.md) §2). Chipmunk, goose, woodpecker, vulture, dove, bat, beaver (the duck, turtle, skunk and snake arrived in 1.11), each when the
    audit shows a usable model and the place it would really live exists. The niche, and its weather habit if it has one, comes first.
 8. **A hand-authored reserve terrain** shipped as free, redistributable data, so the reserve no longer depends on the user's terrain.
 

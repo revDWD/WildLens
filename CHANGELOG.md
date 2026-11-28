@@ -1,5 +1,66 @@
 # Changelog
 
+## [1.11.0] On the Bank
+Four free models shipped with 1.10 and waited for species of their own: a duck, a turtle, a skunk and a snake. 1.11 gives each
+a place it would really live, and with them a new natural event: **basking**. **None of 1.11 has been run in Unity.** Everything
+compiles in five configurations; nothing here has been seen.
+**Where things stand first.** 1.10.0 did not compile on Unity 6000.6, and 1.10.1 fixed it (one obsolete Unity command). **I do not
+yet know that 1.10.1 compiles for you**, nor how the magenta-bird repair, the voices and the new fox, rabbit and squirrel
+models look. Those checks are repeated below.
+### Four new species (thirty-one in all)
+- **Mallard.** A pair or trio on the dry bank at **Cattail Pond**, and a pair at the **Hidden Pond**. They walk and dabble
+  along the bank and doze at midday. They do not swim or fly. A mallard that is frightened runs along the bank and stops at the
+  water's edge, then stands and looks. Sit still and it settles. The hen quacks: five quick, falling notes.
+- **Painted turtle.** Two beside a new **Basking Log** on the north (sunny) bank of Cattail Pond, and one at the Hidden Pond's
+  **Sunken Log**. Small (about 16 cm) and slow. It freezes when you come near and edges away if you hurry.
+- **Striped skunk.** Exactly one. It dens at the **Old Cabin Ruins** and comes out from golden hour on dry evenings (a grey
+  afternoon brings it out early; rain keeps it in). If the cabin is not in your reserve it lives at the Meadow Blind's brushy
+  edge instead. It never sprays: there are no failure states.
+- **Common garter snake.** Two on the warm rock by the **Rock Shelter**. If there is no shelter they lie at the foot of the
+  ridge's rock outcrops. Slow, quiet steps let you look; a hurried one sends it off.
+### Basking (a new natural event)
+Turtles and snakes come out **only in fair weather**, and otherwise are simply not there (under the water, under the rock).
+There is no diving animation, and it never happens because of you: it answers the hour and the weather, like the flowers.
+- **Painted turtle:** out from **09:30 to 18:30** (the end of golden hour) on a fair day.
+- **Garter snake:** out from **09:00 to 15:30** on a fair day (the rock has to warm first).
+- Not out in rain, under overcast, at dusk or at night. After rain they come back only once it has been fair for more than an hour.
+- On the forecast days: **day 1** turtle 09:30 to 18:30, snake 09:00 to 15:30; **day 2** from about 11:15; **day 3** until about
+  12:30, and the turtle again from 17:15 to 18:30; **day 4** never.
+- They appear and disappear a few seconds apart, not all at once. An animal that is away cannot be photographed, startled or heard.
+- It is data (`awayUnlessFair` and `fairFromHour` in a species' weather habits) plus one small component, `AnimalRetreat`.
+  The field notes say it: "On sunny days from mid-morning, look for them basking on the log; on grey days they stay under."
+### Smaller fixes
+- **Bank dwellers never step into water** (a new `maxStepDown` limit). A cornered animal at the water's edge freezes, looks
+  and settles, instead of being scared again every few frames.
+- **Homes are on dry ground**, found by stepping outward from the pond until the ground is clear of the water.
+- **The Hidden Pond's Sunken Log now lies with one end on the bank.** It lay along the shore before.
+- **A model called "Duck" can now only be the mallard** (it used to be reserved and used by nobody). Words that rule out toys
+  and plants ("Rubber Duck", "Snake Plant", "Skunk Cabbage", "Snake Skin") apply to these four species only, so they cannot
+  block real animals in other packs.
+- **Existing animals keep their places and timing.** The four new species use separate counters, so no crow or bluebird moves
+  because a duck was added.
+### What to do
+1. **Update the package.** Wait for the Console to finish. **Check it is free of red errors. If there is any, send them**
+   (1.10.0 had one).
+2. **Rebuild** (WildLens > Vertical Slice Builder > (Re)build Slice In Open Scene).
+3. Run the **Asset Audit** and paste its report.
+### What to look at, listen for and screenshot next
+- **Ducks on the bank at Cattail Pond.** Do they stay on dry ground? Do they dabble? Stand still near them: do they settle? Walk
+  at them: do they stop at the water's edge and look, rather than run on the spot?
+- **The Basking Log with turtles** at midday on forecast day 1. Then the same spot at dusk or in rain: are the turtles gone?
+- **The Hidden Pond's Sunken Log:** does one end rest on the bank? And the mallards and turtle there.
+- **The snake by the Rock Shelter** on a fair mid-morning. **The skunk at the cabin ruins** at golden hour.
+- **Colours and size:** the turtle (a generic tortoise shape in its own colours, which may need a tint), the skunk's stripe, the
+  snake's pattern. **Listen for a quack.**
+- **Still outstanding from 1.10:** any magenta birds (and the audit's "animals as built" table); the fox, rabbit and squirrel;
+  the voices; and the three unidentified things from the first wide screenshot (a tan block on a rock, a purple speck, low-poly-looking trees).
+### Not done
+- Nothing in 1.11 has run in Unity. The snake and the skunk rely on textures inside their model files (unseen).
+- The duck has no run or look clip. The skunk walks through the cabin's low walls (animals do not collide with props).
+- Five species are still placeholder bodies (heron, raccoon, owl, groundhog, sandpiper), and the turkey is still a tinted
+  chicken. Finding models for them is a browser job.
+- The journal's "???" rows are still an open decision.
+
 ## [1.10.1] A compile error on Unity 6000.6
 1.10.0 did not compile on Unity 6000.6: the Asset Audit used a Unity command (`objectReferenceInstanceIDValue`) that this
 Unity version has turned into an error. WildLens's compile check cannot see such errors, because it checks against older

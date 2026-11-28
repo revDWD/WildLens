@@ -2,7 +2,7 @@
 
 A quiet, first-person wildlife photography game set in a nature reserve. Walk the Meadow Loop or ride the trail bike
 along the Reserve Road to a ridge overlook, a reedy pond, an old-growth grove and a meadow blind; learn where and
-*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its twenty-seven species are; approach without spooking them; and take photographs
+*when* the deer, foxes, hawks, crows, chickadees, a shy black bear and the rest of its thirty-one species are; approach without spooking them; and take photographs
 worth keeping. The reserve changes from dawn mist to golden hour to dusk, and its wildlife keeps hours and answers the
 weather: deer shelter from rain and step out in the first sun, songbirds bathe after it, fireflies rise on fair evenings. Since 1.10
 the reserve has **sound**: bird song and a dawn chorus, frogs and crickets at dusk, all made in code and heard from the animal itself.
@@ -128,6 +128,15 @@ a lady beetle, a mantis, three frogs, two salamanders, a snail, three fungi, wil
 would live (flowers, trunks, boulders, the water's edge, logs, the woodland floor) and come out for the conditions: butterflies
 and bees in sunshine (more after a shower), dragonflies on warm days, fireflies on fair evenings, frogs after rain and at dusk,
 treefrogs on wet nights. Details: [`Documentation~/Systems.md`](Documentation~/Systems.md).
+
+### What's new in 1.11 ("On the Bank")
+- **Four new species** (thirty-one in all): **mallards** on the bank at Cattail Pond and the Hidden Pond, **painted turtles** on a new
+  Basking Log, **a striped skunk** at the Old Cabin Ruins from golden hour, and **garter snakes** on the warm rock by the Rock Shelter.
+- **Basking**: turtles and snakes come out only in fair weather (turtle 09:30 to 18:30, snake 09:00 to 15:30) and are not there in
+  rain, under grey skies or at dusk. Look for them at midday on forecast day 1.
+- Ducks stay on dry ground and stop at the water's edge; sit still and they settle. The mallard has a voice (a descending quack).
+- Update the package, check the Console has no red errors (if it has, send them), then **Rebuild** and run **WildLens ▸ Asset Audit Report**.
+  Nothing in 1.11 has been seen in Unity yet: screenshots, please.
 
 ### What's new in 1.10 ("Voices")
 - **The animals have voices** (22 of the 27 species; the fox, cottontail, raccoon, opossum and bear stay silent), plus frogs, a

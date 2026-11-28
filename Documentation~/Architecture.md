@@ -46,7 +46,8 @@ Scripts/
                  (Calm/Aware/Alert/Fleeing), WildlifeSpawner, WildlifeWorld (trees, perches, hotspots),
                  PlaceholderAnimalBuilder + AnimalRig + ProceduralAnimalAnimator (placeholder bodies),
                  AnimalAnimatorBridge (drives Mecanim on authored prefabs), WildlifeSchedule (daily rhythms and, since 1.9,
-                 weather habits: applies the decisions), WeatherHabitRules (1.9: the pure rules behind them)
+                 weather habits: applies the decisions), WeatherHabitRules (1.9: the pure rules behind them),
+                 AnimalRetreat (1.11: puts a basking animal "away" and brings it back; only on species with `awayUnlessFair`)
   Environment/   HabitatHotspot, ScenicViewpoint, EnvironmentFeature, TrailPath, FoliageSway, WildLensWind,
                  SliceInfo (build version marker), ReserveDestination (named place, residents, arrival note),
                  ReserveTrack (track polyline), ObservationBlind (concealment), ReserveInfoBoard (trailhead board + map),
@@ -64,7 +65,7 @@ Scripts/
                  NoticeView (1.9: quiet notices, the hidden-place name), PromptView (1.9: context prompts), ControlsCardView (1.9:
                  H, the controls card), UiStyle (1.9: the one look), JournalUI (two pages since 1.9), UIFactory
   Data/          SpeciesDefinition (all per-species tuning), SpeciesDefaults, SpeciesDatabase, AnimalActivity,
-                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9); twenty-seven species since 1.9
+                 NaturalistSubject + SubjectDefaults (macro subjects; 29 since 1.9); thirty-one species since 1.11
   Debugging/     CameraDiagnostics (F3 overlay, F4 zoom self-test)
 Editor/
   WildLensSliceBuilder (pipeline), WildLensBuilderWindow, SliceBuildSettings, TrailBuilder, PropBuilder,
@@ -180,6 +181,17 @@ Key flows:
 - **Journal:** `JournalUI` shows a 7-row window that follows the selection (W/S and the wheel).
 - **Asset Audit:** an Other static models section, child node names for vehicles, "by folder" marks, animation-only
   files and rigs summarised rather than listed.
+
+**1.11 additions:**
+- **Basking.** `WeatherHabits.awayUnlessFair` / `fairFromHour` → `WeatherHabitRules.Decide` sets `HabitDecision.away` (key bit 11) →
+  `WildlifeSchedule.Apply` calls `AnimalRetreat.Request(away)` (added by `WildlifeSpawner.Spawn` only to species with the habit) →
+  renderers, colliders, `Photographable`, `WildlifeAwareness` off and `AnimalAgent.Away` stops the brain (`VoiceDirector` skips away animals).
+- **Bank dwellers.** `SpeciesDefinition.maxStepDown` → `GroundAnimal.IsWalkable` / `Locomote` (a cornered flee freezes and settles,
+  `WildlifeAwareness.EndFlee(suspicion)`), `WildlifeSchedule` (no home in the water), `WildlifeSpawner` (`SettleBankMember`).
+- **Late-stream species.** `WildlifeSpawner.LateStreamSpecies` (mallard, painted turtle, striped skunk, garter snake) take separate place,
+  seed and schedule-salt counters so existing animals keep their places and timing. Builders: `ReserveBuilder.BuildPondBank` and `DryBank`
+  (Basking Log, mallards), `HiddenPlacesBuilder` (Hidden Pond residents, Sunken Log orientation, snakes by the shelter or ridge, the
+  skunk's den), `GeographyBuilder` (the skunk and snake fallbacks when the ravine and hidden places are off).
 
 **1.9 additions:**
 - **Natural events.** `SpeciesDefinition.weatherHabits` (data) → `WildlifeSchedule` polls four times a second, builds a
