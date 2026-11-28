@@ -42,7 +42,7 @@ namespace WildLens.EditorTools
         {
             var k = Kit;
             if (k == null) return new List<GameObject>();
-            // Natural substitutes first; then (replaceAllGeneratedTrees) any kit tree, so fidelities never mix.
+            // Natural substitutes first; then (replaceAllGeneratedTrees) any kit tree, so kit and generated trees do not mix (a stylised and a realistic kit tree may).
             GameObject[][] chain;
             switch (role)
             {

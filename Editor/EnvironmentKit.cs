@@ -50,7 +50,7 @@ namespace WildLens.EditorTools
         [Tooltip("Size multiplier for every kit tree (packs differ in how big they model trees).")]
         [Range(0.5f, 2f)] public float treeScale = 1f;
         [Tooltip("Once any kit tree exists, missing roles borrow from other roles instead of using generated trees, so " +
-                 "photographic and generated trees are never mixed. Off: missing roles use the generated trees.")]
+                 "kit trees and generated trees are not mixed (the generated ones are the weakest; stylised and realistic kit trees may mix). Off: missing roles use the generated trees.")]
         public bool replaceAllGeneratedTrees = true;
 
         [Header("Shrubs, ground cover and geology")]

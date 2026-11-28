@@ -548,7 +548,7 @@ namespace WildLens.EditorTools
             return sb.ToString();
         }
 
-        private static string PackOf(string path)
+        internal static string PackOf(string path)
         {
             var parts = path.Split('/');
             if (parts.Length <= 2) return "(Assets root)";
@@ -974,8 +974,15 @@ namespace WildLens.EditorTools
             // The clipboard version: the sections that matter most, in this order, with the long tables trimmed to fit.
             // 1.9.1: what the species prefabs WildLens built actually use, slot by slot (the probe for a pink animal), near the top of both versions.
             string built = BuiltAnimalsSection(speciesList, speciesById);
-            _shortText = HardCap(ShrinkTables(sum.ToString() + built + master + cov + macroSb + vehSb + uncatSb + otherSb, ClipboardLimit - 400), ClipboardLimit);
-            return sum.ToString() + built + master + cov + macroSb + vehSb + uncatSb + otherSb + detailSb + scenerySb;
+            // 1.12.2: packs that are not animals (a pack inventory by file kind, bridges and structures, icons and UI art, UI prefabs and scripts). The short
+            // version carries them whole (they are short) BEFORE the long animal tables are trimmed to fit.
+            string extrasFull, extrasBrief;
+            try { AssetAuditExtras.Build(hasRp, hasRp && rpName.IndexOf("HD", System.StringComparison.Ordinal) >= 0, out extrasFull, out extrasBrief); }
+            catch (System.Exception e) { extrasFull = extrasBrief = "## Other packs\n\nThe pack sections failed: " + e.Message + "\n\n"; Debug.LogWarning("[WildLens] Asset audit: the pack sections failed: " + e); }
+            string head = sum.ToString() + extrasBrief;
+            string tail = built + master + cov + macroSb + vehSb + uncatSb + otherSb;
+            _shortText = HardCap(head + ShrinkTables(tail, Mathf.Max(8000, ClipboardLimit - 400 - head.Length)), ClipboardLimit);
+            return sum.ToString() + extrasFull + built + master + cov + macroSb + vehSb + uncatSb + otherSb + detailSb + scenerySb;
         }
 
         private const int BuiltRowCap = 120;

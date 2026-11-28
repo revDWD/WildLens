@@ -953,6 +953,7 @@ namespace WildLens.EditorTools
                 float a = Mathf.PI * 0.5f + ((k + 1) / 2) * (Mathf.PI / 6f) * (k % 2 == 0 ? 1f : -1f);
                 bearings.Add(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)));
             }
+            Vector3 mallardDir = Vector3.zero;
             foreach (var dir in bearings)
             {
                 if (Vector3.Dot(dir, -f) > 0.7f) continue;
@@ -961,6 +962,20 @@ namespace WildLens.EditorTools
                 Vector3 spot = DryBank(s.centre, s.centre + dir * (r + 1.8f), level);
                 if (TerrainUtil.SlopeDegrees(spot) > 15f || InKeepOut(spot)) continue;
                 Residence(group, "Pond mallards", spot, 1.5f, "mallard");
+                mallardDir = dir;
+                break;
+            }
+            // 1.12.2: one or two muskrats on a bank of their own, off the turtles' log and the mallards' stretch (and away from the jetty), a metre nearer the reeds. Same bank
+            // search, no random draws; optional (a pond with no such bank has none).
+            foreach (var dir in bearings)
+            {
+                if (Vector3.Dot(dir, -f) > 0.7f) continue;
+                if (logDir != Vector3.zero && Vector3.Dot(dir, logDir) > 0.8f) continue;
+                if (mallardDir != Vector3.zero && Vector3.Dot(dir, mallardDir) > 0.8f) continue;
+                float r = PondRadius(s, s.centre + dir * s.water);
+                Vector3 spot = DryBank(s.centre, s.centre + dir * (r + 1.2f), level);
+                if (TerrainUtil.SlopeDegrees(spot) > 15f || InKeepOut(spot)) continue;
+                Residence(group, "Pond muskrats", spot, 1.2f, "common_muskrat");
                 break;
             }
         }

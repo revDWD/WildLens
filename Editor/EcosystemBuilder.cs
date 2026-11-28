@@ -1029,6 +1029,28 @@ namespace WildLens.EditorTools
                 }
             }
             if (den.HasValue) Residence(parent, "Deep woods", TerrainUtil.Ground(den.Value), 10f, "american_black_bear");
+
+            // 1.12.2: the boar sounder (two or three), in a DIFFERENT woodland from the bear's: the highest-scoring woodland anchor at least 60 m from the bear's den,
+            // else the far side of the Old-Growth Grove if that is 30 m or more from the den. Same scoring as the bear (nothing random), optional site.
+            Vector3? sounder = null;
+            float bestSounder = float.MinValue;
+            foreach (var w in _woodlandSpots)
+            {
+                if (den.HasValue && TerrainUtil.FlatDistance(w, den.Value) < 60f) continue;
+                float score = TerrainUtil.FlatDistance(w, start) + Mathf.Min(PathDistance(w), 40f);
+                if (score > bestSounder) { bestSounder = score; sounder = w; }
+            }
+            if (!sounder.HasValue)
+            {
+                var grove = _sites.Find(s => s.kind == DestinationKind.OldGrowth);
+                if (grove != null)
+                {
+                    Vector3 away = TerrainUtil.Flat(grove.centre - start).normalized;
+                    Vector3 far = TerrainUtil.Ground(grove.centre + away * grove.radius * 0.8f);
+                    if (!den.HasValue || TerrainUtil.FlatDistance(far, den.Value) >= 30f) sounder = far;
+                }
+            }
+            if (sounder.HasValue) Residence(parent, "Boar sounder", TerrainUtil.Ground(sounder.Value), 10f, "wild_boar");
         }
     }
 }

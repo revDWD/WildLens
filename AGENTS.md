@@ -313,7 +313,7 @@ hint sentence in its field notes). Habits are data, the rules are `WeatherHabitR
 over the tinted dog); a model chosen by hand in a setup window is never touched. **From 1.6, animals do not
 need to be photorealistic or share one style.** Recognisable silhouette → animation → variety → consistency within a
 species → realism, in that order. A stylised owl is a fine barred owl; one tinted songbird model can be five species.
-Mixed packs are fine; the environment stays photographic.
+Mixed packs are fine, and since 1.12.2 so is a mixed look in the scenery too (see §11): director, November 2026, about stylised tree packs the Environment Kit had pulled in: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is better for the situation".
 
 **Since 1.10 they also have voices** (`VoiceBank`: 23 of the 31 species, the mallard being the newest; the fox, cottontail, raccoon, opossum, black bear and the turtle, skunk and snake are
 silent on purpose). A new species should get a voice, or a stated reason for silence.
@@ -333,9 +333,9 @@ beaver. The plan in [WildlifeCampaign.md](Documentation~/WildlifeCampaign.md) is
 
 ## 11. Environment Direction
 
-**Photographic and grounded.** Scanned surfaces, real relief (landforms regenerate WildLens's own terrain each
+**Grounded, and free to mix.** Scanned surfaces, real relief (landforms regenerate WildLens's own terrain each
 build), density that varies with habitat, water that connects places, light that changes through the day and the
-weather. Never flatten land to make placement easy; never mix stylised scenery into it. Ground every prop. The
+weather. Never flatten land to make placement easy. **A mixed look is welcome** (1.12.2: the old rule "the environment stays photographic, never mix stylised scenery" is withdrawn): use whichever model is better for the situation, stylised or realistic, low-poly or scanned. What still matters is that things belong in an eastern woodland reserve (no palms, cacti, snow or fantasy trees; the Environment Kit rejects by place, never by style), sit on the ground properly and read well through the lens. Ground every prop. The
 biggest open gain is **trees** (via the Environment Kit's SpeedTree route, unproven in Unity), then grass, props,
 night sky and wet weather. **Since 1.9 geography is a lever too:** Hemlock Ravine was carved in a **late** step that moves
 nothing built before it (measured on eight seeds first). The world is 900 m with about 26 to 30 m of relief and a mean slope
@@ -385,7 +385,7 @@ Each of these has cost at least one milestone. Details and stories in [History.m
 - **Guessing an inventory you cannot see.** The user's packs live in their project, not the repository (1.7): build the
   probe that reports them (the Asset Audit) instead of assuming what they contain.
 - **Building what's already there.** Players asked for species added a release earlier: check before building more.
-- **Applying a rule beyond its reason.** "Don't mix fidelities" was right for scenery and wrong for animals.
+- **Applying a rule beyond its reason.** "Don't mix fidelities" was right for scenery and wrong for animals, and (1.12.2) wrong for scenery too: the director likes the mix. Reject by place and by what a pipeline can draw, not by style.
 - **Sizes from proportions instead of real measurements** (1.8: every songbird came out 0.67 m): give a species its real size.
 - **Old pack scripts that do not compile block every update** (1.8: the Living Birds pack's `scripts` and `demo` folders on
   Unity 6; WildLens needs only its models and clips). If a pasted audit shows an older WildLens version than the one

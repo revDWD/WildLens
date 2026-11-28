@@ -5,7 +5,7 @@ using WildLens.Sound;
 namespace WildLens.Data
 {
     /// <summary>
-    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.12.2 boar: thirty-two in all). The editor builder writes these out as assets,
+    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.12.2 boar and muskrat: thirty-three in all). The editor builder writes these out as assets,
     /// and the game falls back to them at runtime if no database asset is assigned. Tune the assets, not this file.
     /// </summary>
     public static class SpeciesDefaults
@@ -48,6 +48,8 @@ namespace WildLens.Data
                 Mallard(), PaintedTurtle(), StripedSkunk(), CommonGarterSnake(),
                 // 1.12.2: the user's boar pack. Appended LAST (a resident of the deep woods: a small sounder).
                 WildBoar(),
+                // 1.12.2: the muskrat of the pond banks (the user's Quirky Series pack has one). Appended after the boar.
+                CommonMuskrat(),
             };
         }
 
@@ -857,6 +859,50 @@ namespace WildLens.Data
             // It stays in cover while it rains; afterwards, on soft ground, it is out rooting for a few hours (activeAfterRain: livelier then).
             s.weatherHabits = Habits(RhythmPlace.Home, true, After(RhythmPlace.Woodland, 3f));
             Hint(s, "At dawn and dusk, look for turned earth under the old oaks; in rain it keeps to cover, and soft ground afterwards brings it out to root.");
+            return s;
+        }
+
+        /// <summary>
+        /// 1.12.2: the common muskrat, a small brown rodent of the pond bank (a Quirky Series model arrived in the user's project). It lives where the bank is, at
+        /// Cattail Pond and at the Hidden Pond, one or two together, and never steps into the water (no swimming system exists, by design). Silent on purpose (see VoiceBank).
+        /// </summary>
+        public static SpeciesDefinition CommonMuskrat()
+        {
+            var s = New("common_muskrat", "Common Muskrat", "Ondatra zibethicus",
+                "A stocky, dark-brown rodent of ponds and marshes, a little smaller than a cat, with a long, thin, scaly tail it uses like a rudder. It feeds on cattail " +
+                "roots and shoots along the bank, mostly at dawn and dusk, and slips off at a hurried step. Sit still by the reeds and it carries on.",
+                PlaceholderBody.Generic);
+            s.bodyPlan = new BodyPlan
+            {
+                archetype = BodyArchetype.Quadruped, length = 0.34f, height = 0.17f, legLength = 0.04f, neckLength = 0.03f,
+                headSize = 0.07f, snoutLength = 0.03f, earSize = 0.015f, tailLength = 0.21f, tailThickness = 0.025f,
+            };
+            s.primaryColor = new Color(0.3f, 0.2f, 0.12f);     // dark brown
+            s.secondaryColor = new Color(0.52f, 0.4f, 0.27f);  // the paler belly and cheeks
+            s.accentColor = new Color(0.12f, 0.085f, 0.06f);   // the dark tail
+            s.habitat = HabitatPreference.OpenMeadow;
+            s.groupCount = 0; s.groupSize = new Vector2Int(1, 2); // one or two on a bank (residents only)
+            s.spawnDistanceFromTrail = new Vector2(5f, 30f);
+            s.preferredHotspots = HotspotType.Water; s.hotspotAffinity = 1f;
+            s.gait = GaitStyle.Walk;
+            s.walkSpeed = 0.5f; s.runSpeed = 3f; s.turnSpeed = 120f; s.gaitFrequency = 2.4f;
+            s.wanderRadius = 5f; s.behaviorChance = 0.85f; s.runLegChance = 0f; s.maxSlope = 25f;
+            s.maxStepDown = 0.1f; // it feeds on the bank; it does not swim
+            // Small and wary: it notices you at 20 m, goes still, and ambles off at a hurried step.
+            Awareness(s, aware: 20f, alert: 11f, flee: 5f, gain: 1f, decay: 0.15f, patience: 4f, startle: 1.1f);
+            s.fleeDistanceRange = new Vector2(5f, 9f);
+            // 0.55 m nose to tail: it fills 5.3 / d of the 16x frame width (0.1037 m per metre) and Excellent needs 0.25 x 0.6 = 0.15, so it holds to 35 m:
+            // the 14 m clear distance (outside its 11 m alert radius) is what binds.
+            s.photoSizeScale = 0.6f; s.clearPhotoDistance = 14f; s.observationTime = 1.1f;
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Foraging, 5f, 3f, 8f));       // cattail roots and shoots
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.LookingAround, 2f, 2f, 5f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Grooming, 1.5f, 3f, 6f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Resting, 1.5f, 8f, 18f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Sitting, 1f, 4f, 9f));
+            // Home is the bank by the reeds the whole day; the clock moves it only through its behaviour weights (the midday bias rests it).
+            s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
+            s.weatherHabits = Habits(null, true); // rain does not move it; just after rain it feeds the most
+            Hint(s, "Look along the bank at dawn and dusk: it feeds on the cattails then, and dozes in the middle of the day.");
             return s;
         }
 

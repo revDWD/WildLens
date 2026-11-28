@@ -34,7 +34,7 @@ namespace WildLens.Wildlife
             "american_crow", "american_robin", "black_capped_chickadee", "american_goldfinch", "song_sparrow", "american_black_bear",
             "eastern_bluebird", "tufted_titmouse", "louisiana_waterthrush", // 1.9
             "mallard", "painted_turtle", "striped_skunk", "common_garter_snake", // 1.10: bank, log, den and rock residents
-            "wild_boar", // 1.12.2: the boar sounder in the woods
+            "wild_boar", "common_muskrat", // 1.12.2: the boar sounder in the woods, the muskrats on the pond banks
         };
 
         /// <summary>
@@ -42,12 +42,21 @@ namespace WildLens.Wildlife
         /// holds only these species does not take a place number, and their individuals have a seed counter of their own, so no animal
         /// that was already there (a crow, a bluebird...) gets a different spot or a different temper because a duck was added.
         /// </summary>
-        private static readonly HashSet<string> LateStreamSpecies = new HashSet<string> { "mallard", "painted_turtle", "striped_skunk", "common_garter_snake", "wild_boar" };
+        private static readonly HashSet<string> LateStreamSpecies = new HashSet<string> { "mallard", "painted_turtle", "striped_skunk", "common_garter_snake" };
 
-        private int _lateStreamIndex;
+        /// <summary>
+        /// The 1.12.2 residents (the boar's sounder and the muskrats). Drawn from their own streams like the 1.10 ones, and numbered on a THIRD set of counters (places,
+        /// individuals, schedule salt), so adding them moves neither an older animal nor one of the 1.10 residents, whichever order the builders place them in.
+        /// </summary>
+        private static readonly HashSet<string> LateStream2Species = new HashSet<string> { "wild_boar", "common_muskrat" };
+
+        private int _lateStreamIndex, _lateStream2Index;
 
         /// <summary>Whether a species is one of the late residents (1.10: mallard, painted turtle, striped skunk, garter snake; 1.12.2: wild boar). WildlifeSchedule numbers these apart from every older animal.</summary>
         public static bool IsLateStream(string speciesId) => speciesId != null && LateStreamSpecies.Contains(speciesId);
+
+        /// <summary>Whether a species is one of the 1.12.2 residents (wild boar, common muskrat). WildlifeSchedule numbers these apart from the 1.10 residents and from every older animal.</summary>
+        public static bool IsLateStream2(string speciesId) => speciesId != null && LateStream2Species.Contains(speciesId);
 
         private static bool HasOwnStream(SpeciesDefinition s) => s != null && OwnStreamSpecies.Contains(s.speciesId);
 
@@ -129,13 +138,15 @@ namespace WildLens.Wildlife
                 if (res != null && res.species != null)
                     places.Add((res.species, res.transform.position, res.radius, Vector3.zero, 0f));
 
-            int placeNumber = 0, latePlaceNumber = 0;
-            _lateStreamIndex = 0;
+            int placeNumber = 0, latePlaceNumber = 0, late2PlaceNumber = 0;
+            _lateStreamIndex = 0; _lateStream2Index = 0;
             foreach (var place in places)
             {
                 bool lateOnly = place.ids.Length > 0;
                 foreach (string lateId in place.ids) if (!LateStreamSpecies.Contains(lateId)) { lateOnly = false; break; }
-                int salt = lateOnly ? 9000 + (++latePlaceNumber) : ++placeNumber;
+                bool late2Only = place.ids.Length > 0;
+                foreach (string lateId in place.ids) if (!LateStream2Species.Contains(lateId)) { late2Only = false; break; }
+                int salt = late2Only ? 19000 + (++late2PlaceNumber) : lateOnly ? 9000 + (++latePlaceNumber) : ++placeNumber;
                 foreach (string id in place.ids)
                 {
                     var species = db.Get(id);
@@ -173,7 +184,8 @@ namespace WildLens.Wildlife
                             // and keep the members of a group apart (see SettleBankMember).
                             if (species.maxStepDown > 0f) pos = SettleBankMember(pos, home, i, species.maxStepDown);
                         }
-                        int individualSeed = LateStreamSpecies.Contains(id) ? seed + (200000 + (++_lateStreamIndex)) * 7919
+                        int individualSeed = LateStream2Species.Contains(id) ? seed + (300000 + (++_lateStream2Index)) * 7919
+                                           : LateStreamSpecies.Contains(id) ? seed + (200000 + (++_lateStreamIndex)) * 7919
                                            : own ? seed + (100000 + (++_ownStreamIndex)) * 7919 : seed + (++index) * 7919;
                         Spawn(species, pos, home, individualSeed);
                     }

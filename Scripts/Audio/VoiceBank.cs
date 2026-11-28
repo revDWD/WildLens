@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-four of the thirty-two; the other eight are
+// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-four of the thirty-three; the other nine are
 // silent on purpose), three for small life (frogs). Each is a few lines: the calls as notes (pitch sweep, length, gap, texture) and then
 // when and how far it is heard. Tune a species by editing its entry; nothing else needs to change. Rendering is VoiceSynth, scheduling is
 // VoiceRules, playing is VoiceDirector.
@@ -241,6 +241,8 @@ namespace WildLens.Sound
 
             // Silent on purpose too: the painted turtle, the striped skunk and the garter snake. Turtles and snakes have no call to speak of (a snake's
             // hiss is a threat, and a threat has no place in a game with no failure states), and a skunk's sounds are a warning: silence is how you meet them.
+            // Silent on purpose too (1.12.2): the common muskrat. It squeaks and chatters only quietly, and mostly under water or among the reeds, where nobody would hear
+            // it from a trail; a synthesised squeak at that level would be an artefact, and a muskrat is met by sight at the bank. (The boar above does grunt: it is loud.)
             // Silent: the red fox, cottontail, raccoon, opossum and black bear. Their sounds (a fox's scream, a bear's huff) are either
             // startling or impossible to make recognisable from code, and in a quiet game their silence is true to how you meet them.
         }

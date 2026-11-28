@@ -18,9 +18,12 @@ namespace WildLens.EditorTools
     ///   * every TerrainData in the project (a demo scene's terrain): its tree prototypes, detail meshes/textures and
     ///     terrain layers, which is how the trees and grass of Unity's free terrain demo are found;
     ///   * TerrainLayer assets, by name (grass, forest floor, dirt, rock).
-    /// Rejected, with the reason in the report: stylised/low-poly/fantasy art (fidelities must not mix), the wrong biome
-    /// (palm, cactus, snow, autumn), dead trees, LOD/billboard/collider parts, and anything whose shaders don't belong to
-    /// the active render pipeline (it would render pink; run the Render Pipeline Converter, then scan again).
+    /// Rejected, with the reason in the report: the wrong PLACE or THING for an eastern North American woodland (palm, cactus, snow,
+    /// autumn, fantasy, voxel and pixel art, pots and vases), dead and bare trees, LOD/billboard/collider parts, and anything whose
+    /// shaders URP cannot draw (it would render pink; run the Render Pipeline Converter, or import the pack's URP variant, then scan again).
+    /// Style is NOT a reason (1.12.2, director: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is
+    /// better for the situation"): stylised and low-poly packs are eligible, and between candidates for a role the choice is made on
+    /// quality signals that do not depend on style (see <see cref="Pick"/>).
     /// The scan only fills empty slots unless asked to replace; review the kit afterwards, it is only a first guess.
     /// </summary>
     public static class EnvironmentKitScanner
@@ -114,6 +117,9 @@ namespace WildLens.EditorTools
             public Role role;
             public float height, width;
             public bool explicitOld;
+            public int pipelineRank = 1;   // 0: the folder names the active pipeline ("URP"); 1: no pipeline word; 2: another pipeline's ("Built-in", "BIRP", "HDRP")
+            public bool isPrefab, hasLod;
+            public int tris;
         }
 
         private class DetailFound
@@ -124,11 +130,15 @@ namespace WildLens.EditorTools
             public List<string> tokens;
         }
 
+        // 1.12.2: what is excluded is the wrong PLACE or the wrong THING for an eastern North American woodland reserve, never a style.
+        // Removed as style words: stylized, stylised, toon, cartoon, lowpoly (and "low poly"), handpainted ("hand painted"), polygon and synty (a stylised
+        // low-poly kit), mobile (only a polycount). Kept: fantasy (glowing, magical or alien-world vegetation is the wrong thing, whatever its style) and
+        // voxel and pixel (a different visual language from everything else here: blocks and sprites do not read through a lens).
         private static readonly string[] Excluded =
         {
-            "stylized", "stylised", "toon", "cartoon", "lowpoly", "fantasy", "palm", "cactus", "cacti", "tropical", "desert",
-            "snow", "snowy", "winter", "autumn", "mobile", "burnt", "burned", "alien", "voxel", "pixel", "handpainted", "polygon",
-            "synty", "pot", "potted", "vase", "planter", "indoor", "plastic",
+            "fantasy", "palm", "cactus", "cacti", "tropical", "desert",
+            "snow", "snowy", "winter", "autumn", "burnt", "burned", "alien", "voxel", "pixel",
+            "pot", "potted", "vase", "planter", "indoor", "plastic",
         };
         private static readonly string[] Parts = { "billboard", "impostor", "imposter", "collider", "collision", "proxy" };
         private static readonly string[] ConiferWords = { "pine", "fir", "spruce", "conifer", "hemlock", "cedar", "larch", "douglas", "sequoia", "redwood", "evergreen", "yew" };
@@ -143,7 +153,8 @@ namespace WildLens.EditorTools
         private static readonly string[] LogWords = { "log", "deadwood", "driftwood", "fallen", "branch", "branches" };
         private static readonly string[] StumpWords = { "stump" };
         private static readonly string[] DetailWords = { "grass", "flower", "clover", "weed", "dandelion", "daisy", "wildflower", "plant", "lupin", "lupine", "aster", "buttercup", "yarrow", "thistle", "goldenrod", "meadow", "herb", "sedge", "bluebell", "poppy" };
-        private static readonly string[] DeadWords = { "dead", "snag", "dry" };
+        // "bare" (1.12.2): "PF Conifer Bare BOTD" is a leafless conifer. The kit has no snag or perch-tree role, so bare and dead trees are skipped.
+        private static readonly string[] DeadWords = { "dead", "snag", "dry", "bare" };
 
         public static void Scan(EnvironmentKit kit, bool replace)
         {
@@ -269,7 +280,7 @@ namespace WildLens.EditorTools
         {
             var tokens = Tokens(path);
             var nameTokens = Tokens(Path.GetFileNameWithoutExtension(path));
-            if (Unfit(tokens)) { if (LooksNatural(tokens)) rejected.Add($"{path}: style or biome doesn't fit the reserve"); return; }
+            if (Unfit(tokens)) { if (LooksNatural(tokens)) rejected.Add($"{path}: wrong place or thing for an eastern woodland reserve (palm, cactus, snow, autumn, fantasy, voxel, pixel, a pot...)"); return; }
             // LOD1+, billboards and colliders are parts of a tree, not trees (LOD0 is often the pack's main asset).
             if (Regex.IsMatch(Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), "lod[1-9]") ||
                 nameTokens.Any(t => Parts.Any(p => t.StartsWith(p)))) return;
@@ -282,7 +293,13 @@ namespace WildLens.EditorTools
             if (role == Role.None) { if (why != null) rejected.Add($"{path}: {why}"); return; }
             string problem = PipelineProblem(go, PipelineName());
             if (problem != null) { rejected.Add($"{path}: {problem}"); return; }
-            found.Add(new Found { prefab = go, path = path, role = role, height = h, width = w, explicitOld = explicitOld });
+            string pipe = PipelineName();
+            found.Add(new Found
+            {
+                prefab = go, path = path, role = role, height = h, width = w, explicitOld = explicitOld,
+                pipelineRank = WildlifePackSetup.PipelineTokenRank(path, pipe), isPrefab = path.EndsWith(".prefab"),
+                hasLod = go.GetComponentInChildren<LODGroup>(true) != null, tris = WildlifePackSetup.CountTriangles(go),
+            });
         }
 
         private static bool LooksNatural(List<string> t) =>
@@ -311,7 +328,7 @@ namespace WildLens.EditorTools
             bool treeish = fromTerrain || Has(primary, TreeWords) || Has(primary, ConiferWords) || Has(primary, RiparianWords) ||
                            Has(primary, BroadleafWords) || Has(primary, YoungWords);
             if (!treeish) return Role.None;
-            if (Has(primary, DeadWords)) { why = "dead tree (not used yet)"; return Role.None; }
+            if (Has(primary, DeadWords)) { why = "dead or bare tree (the kit has no snag role)"; return Role.None; }
             if (h < 1.5f) return Role.None;
             if (Has(primary, YoungWords) || (Has(primary, new[] { "small" }) && h < 7f) || h < 3.5f) return Role.Young;
             if (Has(primary, ConiferWords)) return Role.Conifer;
@@ -325,8 +342,42 @@ namespace WildLens.EditorTools
             return w / Mathf.Max(0.1f, h) < 0.42f ? Role.Conifer : Role.Broadleaf;
         }
 
+        /// <summary>
+        /// 1.12.2: who fills a role, by quality signals that do not depend on style: the folder of the active pipeline first (a "URP" folder over a "Built-in", "BIRP" or
+        /// "HDRP" one), a size that makes sense for the role, a prefab over a raw model, one with a LODGroup, and then more triangles, within reason (nothing over 80,000
+        /// ranks on triangles at all). The path breaks the last ties, so the pick is the same on every machine.
+        /// </summary>
         private static List<GameObject> Pick(List<Found> found, Role role) =>
-            found.Where(f => f.role == role).OrderBy(f => f.path, System.StringComparer.Ordinal).Take(MaxPerRole).Select(f => f.prefab).ToList();
+            found.Where(f => f.role == role)
+                 .OrderBy(f => f.pipelineRank)
+                 .ThenBy(f => Sensible(role, f) ? 0 : 1)
+                 .ThenBy(f => f.isPrefab ? 0 : 1)
+                 .ThenBy(f => f.hasLod ? 0 : 1)
+                 .ThenByDescending(f => f.tris > 80000 ? -1 : f.tris)
+                 .ThenBy(f => f.path, System.StringComparer.Ordinal)
+                 .GroupBy(f => Path.GetFileNameWithoutExtension(f.path).ToLowerInvariant()).Select(g => g.First()) // one per name: the Built-in and URP copies of a prefab are one tree
+                 .Take(MaxPerRole).Select(f => f.prefab).ToList();
+
+        /// <summary>Whether an asset's size is believable for its role (metres): a "pine" 0.3 m tall or a "shrub" 12 m tall is more likely a prop, a part or a mis-scaled import.</summary>
+        private static bool Sensible(Role role, Found f)
+        {
+            float h = f.height, m = Mathf.Max(f.height, f.width);
+            switch (role)
+            {
+                case Role.Conifer: return h >= 5f && h <= 32f;
+                case Role.Broadleaf: return h >= 5f && h <= 30f;
+                case Role.Riparian: return h >= 4f && h <= 26f;
+                case Role.OldGrowth: return h >= 14f && h <= 48f;
+                case Role.Young: return h >= 1.5f && h <= 7.5f;
+                case Role.Shrub: return h >= 0.4f && h <= 3.8f;
+                case Role.Fern: return h >= 0.2f && h <= 1.6f;
+                case Role.Rock: return m >= 0.3f && m <= 2.6f;
+                case Role.Boulder: return m >= 1.5f && m <= 12f;
+                case Role.Log: return m >= 0.8f && m <= 12f;
+                case Role.Stump: return h >= 0.2f && h <= 2.6f;
+                default: return true;
+            }
+        }
 
         private static List<GameObject> TallestBroadleaf(List<Found> found)
         {
@@ -424,14 +475,8 @@ namespace WildLens.EditorTools
             return Regex.Split(s.ToLowerInvariant(), "[^a-z]+").Where(x => x.Length > 1).ToList();
         }
 
-        /// <summary>Stylised, low-poly or wrong-biome art (also catches "LowPoly" and "Hand_Painted", split into two words).</summary>
-        private static bool Unfit(List<string> t)
-        {
-            if (Has(t, Excluded)) return true;
-            for (int i = 0; i + 1 < t.Count; i++)
-                if ((t[i] == "low" && t[i + 1] == "poly") || (t[i] == "hand" && t[i + 1] == "painted")) return true;
-            return false;
-        }
+        /// <summary>Wrong-place or wrong-thing art (palm, cactus, snow, autumn, fantasy, voxel, pixel, a pot...). Style is not a reason since 1.12.2 (see <see cref="Excluded"/>).</summary>
+        private static bool Unfit(List<string> t) => Has(t, Excluded);
 
         private static bool Has(List<string> tokens, string[] words)
         {
@@ -490,6 +535,13 @@ namespace WildLens.EditorTools
                                    n.StartsWith("Nature/Tree Creator") || n == "Nature/SpeedTree" || n == "Nature/SpeedTree8" ||
                                    n.StartsWith("Nature/Tree Soft Occlusion");
                     if (pipeline == "URP" && (hdrp || builtin)) return $"shader '{n}' is for another render pipeline";
+                    // 1.12.2: a pack's own shader (a "CTI/LOD Bark", a toon shader) is judged by its passes, not its name: URP draws only passes tagged for it. The same test the
+                    // animals use (AnimalPrefabFactory.UrpDrawIssue), so a Built-in prefab of a pack that also ships a URP one is rejected here, not drawn pink.
+                    if (pipeline == "URP" && !urp)
+                    {
+                        string issue = AnimalPrefabFactory.UrpDrawIssue(m);
+                        if (issue != null) return $"shader '{n}': {issue}";
+                    }
                     if (pipeline == "Built-in" && (hdrp || urp)) return $"shader '{n}' is for another render pipeline";
                     if (pipeline == "HDRP" && (urp || builtin)) return $"shader '{n}' is for another render pipeline";
                 }
