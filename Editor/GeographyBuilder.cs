@@ -147,7 +147,7 @@ namespace WildLens.EditorTools
             string ravineText = ravine
                 ? $"Hemlock Ravine {RunLength():0} m (cascade {(_cascade != null ? _cascade.height : 0f):0.0} m in {(_cascade != null ? _cascade.lips.Length : 0)} drops, up to {_ravineDepth:0.0} m deep, footpath {(_ravinePath != null ? _ravinePath.Length : 0f):0} m{(_runCrossings.Count > 0 ? $", {_runCrossings.Count} footbridge(s) over the run" : "")})"
                 : "no ravine";
-            Debug.Log($"[WildLens] Reserve: {ravineText}, hidden places {DiscoveriesPlaced} of 7; settled {_settledMoved} objects onto the new ground, removed {_settledRemoved}, moved {_settledNudged} wildlife markers out of the water or rock." +
+            Debug.Log($"[WildLens] Reserve: {ravineText}, hidden places {DiscoveriesPlaced} of 8; settled {_settledMoved} objects onto the new ground, removed {_settledRemoved}, moved {_settledNudged} wildlife markers out of the water or rock." +
                       (notes.Count > 0 ? " Notes: " + string.Join("; ", notes) + "." : ""));
         }
 

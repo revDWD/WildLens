@@ -267,5 +267,248 @@ namespace WildLens.EditorTools
             m.RecalculateBounds();
             return m;
         }
+
+        // ================================================================== 1.14: the Nurse Log
+
+        private const int R14TrunkSides = 20;
+
+        /// <summary>
+        /// 1.14: one section of a fallen, broken trunk (the Nurse Log). The whole length runs along local +Z from 0 to
+        /// <paramref name="length"/>; this mesh covers [<paramref name="from"/>, <paramref name="to"/>] of it, with its vertices
+        /// relative to the section's middle ((from + to) / 2), so several sections of one length (same seed) meet without a crack
+        /// or a seam in the normals (the surface and its normals are one function of angle and z). +Y is up. Radius tapers
+        /// from <paramref name="radiusStart"/> to <paramref name="radiusEnd"/>, flares by <paramref name="flare"/> over the first
+        /// 1.6 m (the root end), lumps by at most ±8.5%, and the underside is flattened to 0.9 (settled). A length's end is
+        /// capped only in the section that holds it: a broken end (ragged &gt; 0) is torn back by up to <c>ragged</c> metres
+        /// in splinters and hollowed with rotten heartwood; ragged = 0 is a flat cap. Submeshes: 0 bark, 1 moss (the upper side:
+        /// up to about 65° either side of the top, patchy, standing 2.5 cm proud), 2 heartwood (the end caps).
+        /// UVs: one texture repeat per ~1 m round and 1.6 m along (bark materials tile twice and three times on top of that).
+        /// </summary>
+        public static Mesh FallenTrunk(int seed, float length, float radiusStart, float radiusEnd, float flare,
+            float raggedStart, float raggedEnd, float from, float to)
+        {
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var bark = new List<int>();
+            var moss = new List<int>();
+            var heart = new List<int>();
+            FallenTrunkData(seed, length, radiusStart, radiusEnd, flare, raggedStart, raggedEnd, from, to, v, n, uv, bark, moss, heart);
+            var m = new Mesh { name = "FallenTrunk" };
+            m.SetVertices(v);
+            m.SetNormals(n);
+            m.SetUVs(0, uv);
+            m.subMeshCount = 3;
+            m.SetTriangles(bark, 0);
+            m.SetTriangles(moss, 1);
+            m.SetTriangles(heart, 2);
+            m.RecalculateBounds();
+            m.RecalculateTangents();
+            return m;
+        }
+
+        /// <summary>The pure geometry of <see cref="FallenTrunk"/> (no Unity objects: tested outside Unity).</summary>
+        public static void FallenTrunkData(int seed, float length, float radiusStart, float radiusEnd, float flare,
+            float raggedStart, float raggedEnd, float from, float to,
+            List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> bark, List<int> moss, List<int> heart)
+        {
+            const int S = R14TrunkSides;
+            // A fixed number of draws, whatever the section: every section of one length sees the same phases and splinters.
+            var rng = new System.Random(seed);
+            var ph = new float[8];
+            for (int i = 0; i < ph.Length; i++) ph[i] = (float)rng.NextDouble() * Mathf.PI * 2f;
+            var jagS = new float[S];
+            var jagE = new float[S];
+            for (int i = 0; i < S; i++) { jagS[i] = (float)rng.NextDouble(); jagE[i] = (float)rng.NextDouble(); }
+
+            float Radius(float th, float z)
+            {
+                float r = Mathf.Lerp(radiusStart, radiusEnd, Mathf.Clamp01(z / Mathf.Max(0.01f, length)));
+                float f = 1f - z / 1.6f;
+                if (flare > 0f && f > 0f) r *= 1f + flare * f * f;
+                float bump = 0.035f * Mathf.Sin(3f * th + ph[0] + 0.55f * z) + 0.02f * Mathf.Sin(5f * th + ph[1] - 1.1f * z)
+                           + 0.015f * Mathf.Sin(2f * th + ph[2] + 1.9f * z) + 0.015f * Mathf.Sin(0.8f * z + ph[3]); // |bump| ≤ 0.085
+                return r * (1f + bump);
+            }
+            float Moss(float th, float z) => Mathf.Sin(th) - 0.42f
+                + 0.22f * (0.6f * Mathf.Sin(4f * th + ph[4] + 0.7f * z) + 0.4f * Mathf.Sin(7f * th + ph[5] - 1.3f * z));
+            Vector3 Surface(float th, float z)
+            {
+                float r = Radius(th, z);
+                float m = Moss(th, z);
+                if (m > 0f) r += 0.025f * Mathf.Clamp01(m * 4f);
+                float y = r * Mathf.Sin(th);
+                if (y < 0f) y *= 0.9f;
+                return new Vector3(r * Mathf.Cos(th), y, z);
+            }
+            Vector3 Normal(float th, float z)
+            {
+                const float e = 0.01f;
+                Vector3 dth = Surface(th + e, z) - Surface(th - e, z), dz = Surface(th, z + e) - Surface(th, z - e);
+                return Vector3.Cross(dth, dz).normalized; // outward (checked: θ = 0 gives +X)
+            }
+            float Jag(float[] jag, int i, float th) => 0.55f * jag[i % S] + 0.45f * (0.5f + 0.5f * Mathf.Sin(3f * th + ph[6]));
+
+            bool capS = from <= 1e-4f, capE = to >= length - 1e-4f;
+            float insS = capS && raggedStart > 0f ? raggedStart + 0.08f : 0f, insE = capE && raggedEnd > 0f ? raggedEnd + 0.08f : 0f;
+            var zs = new List<float> { from };
+            float a0 = from + insS, a1 = to - insE;
+            if (a1 < a0 + 0.05f) { a0 = from + (to - from) * 0.33f; a1 = from + (to - from) * 0.67f; } // a short section: keep the order
+            if (insS > 0f) zs.Add(a0);
+            int steps = Mathf.Max(1, Mathf.CeilToInt((a1 - a0) / 0.3f));
+            for (int k = 1; k < steps; k++) zs.Add(Mathf.Lerp(a0, a1, k / (float)steps));
+            if (insE > 0f || steps > 0) zs.Add(a1);
+            zs.Add(to);
+            // Remove duplicates (when no inset, a0 == from and a1 == to).
+            for (int k = zs.Count - 1; k > 0; k--) if (zs[k] - zs[k - 1] < 1e-4f) zs.RemoveAt(k);
+
+            float zc = (from + to) * 0.5f;
+            float rMean = (radiusStart + radiusEnd) * 0.5f;
+            float wraps = Mathf.Max(1f, Mathf.Round(2f * Mathf.PI * rMean / 1f));
+            int rings = zs.Count;
+            int start = v.Count;
+            for (int k = 0; k < rings; k++)
+            for (int i = 0; i <= S; i++)
+            {
+                float th = i / (float)S * Mathf.PI * 2f;
+                float z = zs[k];
+                if (k == 0 && capS && raggedStart > 0f) z = from + raggedStart * Jag(jagS, i, th);
+                if (k == rings - 1 && capE && raggedEnd > 0f) z = to - raggedEnd * Jag(jagE, i, th);
+                Vector3 p = Surface(th, z);
+                v.Add(new Vector3(p.x, p.y, p.z - zc));
+                n.Add(Normal(th, z));
+                uv.Add(new Vector2(i / (float)S * wraps, z / 1.6f));
+            }
+            int row = S + 1;
+            for (int k = 0; k < rings - 1; k++)
+            for (int i = 0; i < S; i++)
+            {
+                int a = start + k * row + i, b = a + 1, c = a + row, d = c + 1;
+                float th = (i + 0.5f) / S * Mathf.PI * 2f, z = (zs[k] + zs[k + 1]) * 0.5f;
+                var list = Moss(th, z) > 0f ? moss : bark;
+                list.Add(a); list.Add(b); list.Add(c);
+                list.Add(b); list.Add(d); list.Add(c);
+            }
+
+            // End caps: a fan from a centre recessed into the wood (a broken end is hollowed by rot; a flat end is not).
+            void Cap(int ringIndex, bool atEnd, float ragged)
+            {
+                float rec = ragged > 0f ? ragged * 0.5f + 0.12f : 0f;
+                float zEdge = atEnd ? zs[rings - 1] : zs[0];
+                float zCentre = atEnd ? zEdge - rec : zEdge + rec;
+                Vector3 outward = atEnd ? Vector3.forward : Vector3.back;
+                int c0 = v.Count;
+                v.Add(new Vector3(0f, -0.05f * rMean, zCentre - zc));
+                n.Add(outward);
+                uv.Add(new Vector2(0.5f, 0.5f));
+                for (int i = 0; i <= S; i++)
+                {
+                    Vector3 p = v[start + ringIndex * row + i];
+                    v.Add(p);
+                    n.Add(outward);
+                    uv.Add(new Vector2(p.x / 1f + 0.5f, p.y / 1f + 0.5f));
+                }
+                for (int i = 0; i < S; i++)
+                {
+                    if (atEnd) { heart.Add(c0); heart.Add(c0 + 1 + i); heart.Add(c0 + 2 + i); }
+                    else { heart.Add(c0); heart.Add(c0 + 2 + i); heart.Add(c0 + 1 + i); }
+                }
+            }
+            if (capS) Cap(0, false, raggedStart);
+            if (capE) Cap(rings - 1, true, raggedEnd);
+        }
+
+        /// <summary>1.14: the rim radius of <see cref="RootPlate"/> at angle <paramref name="theta"/> (0.81 to 1.19 of <paramref name="radius"/>).</summary>
+        public static float RootPlateRim(int seed, float radius, float theta)
+        {
+            var rng = new System.Random(seed);
+            float p0 = (float)rng.NextDouble() * 6.2832f, p1 = (float)rng.NextDouble() * 6.2832f, p2 = (float)rng.NextDouble() * 6.2832f;
+            return radius * (1f + 0.09f * Mathf.Sin(3f * theta + p0) + 0.06f * Mathf.Sin(5f * theta + p1) + 0.04f * Mathf.Sin(11f * theta + p2));
+        }
+
+        /// <summary>
+        /// 1.14: the torn root plate of a windthrown tree: a ragged disc standing in the local XY plane (rim
+        /// <see cref="RootPlateRim"/>), <paramref name="thickness"/> thick, its front (+Z, the torn underside of the roots) domed
+        /// out by 0.2 × radius, its back (−Z, where the trunk was) by 0.08 × radius. One material (earth); separate vertices per
+        /// face, so the rim edge stays sharp. Planar UVs at 1 m.
+        /// </summary>
+        public static Mesh RootPlate(int seed, float radius, float thickness)
+        {
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            RootPlateData(seed, radius, thickness, v, uv, tris);
+            var m = new Mesh { name = "RootPlate" };
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            m.RecalculateTangents();
+            return m;
+        }
+
+        /// <summary>The pure geometry of <see cref="RootPlate"/> (tested outside Unity).</summary>
+        public static void RootPlateData(int seed, float radius, float thickness, List<Vector3> v, List<Vector2> uv, List<int> tris)
+        {
+            const int S = 28;
+            float[] fr = { 0.35f, 0.7f, 1f };
+            float half = thickness * 0.5f, domeF = 0.2f * radius, domeB = 0.08f * radius;
+            var rng = new System.Random(seed + 101);
+            float lump = (float)rng.NextDouble() * 6.2832f;
+            var rim = new float[S + 1];
+            for (int i = 0; i <= S; i++) rim[i] = RootPlateRim(seed, radius, i / (float)S * Mathf.PI * 2f);
+
+            void Face(bool front)
+            {
+                float sgn = front ? 1f : -1f;
+                int c0 = v.Count;
+                v.Add(new Vector3(0f, 0f, sgn * (half + (front ? domeF : domeB))));
+                uv.Add(new Vector2(0.5f, 0.5f));
+                for (int j = 0; j < fr.Length; j++)
+                for (int i = 0; i <= S; i++)
+                {
+                    float th = i / (float)S * Mathf.PI * 2f, f = fr[j];
+                    float z = sgn * (half + (front ? domeF : domeB) * (1f - f * f));
+                    if (front) z += 0.06f * radius * Mathf.Sin(5f * th + lump) * f * (1f - f) * 4f;
+                    var p = new Vector3(Mathf.Cos(th) * rim[i] * f, Mathf.Sin(th) * rim[i] * f, z);
+                    v.Add(p);
+                    uv.Add(new Vector2(p.x + 0.5f, p.y + 0.5f));
+                }
+                int row = S + 1;
+                for (int i = 0; i < S; i++)
+                {
+                    int a = c0 + 1 + i, b = a + 1;
+                    if (front) { tris.Add(c0); tris.Add(a); tris.Add(b); }
+                    else { tris.Add(c0); tris.Add(b); tris.Add(a); }
+                }
+                for (int j = 0; j < fr.Length - 1; j++)
+                for (int i = 0; i < S; i++)
+                {
+                    int a = c0 + 1 + j * row + i, b = a + 1, c = a + row, d = c + 1;
+                    if (front) { tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d); }
+                    else { tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); }
+                }
+            }
+            Face(true);
+            Face(false);
+            // The rim band, front edge to back edge, facing outward.
+            float circ = Mathf.Max(1f, Mathf.Round(2f * Mathf.PI * radius));
+            int r0 = v.Count;
+            for (int i = 0; i <= S; i++)
+            {
+                float th = i / (float)S * Mathf.PI * 2f;
+                v.Add(new Vector3(Mathf.Cos(th) * rim[i], Mathf.Sin(th) * rim[i], half));
+                v.Add(new Vector3(Mathf.Cos(th) * rim[i], Mathf.Sin(th) * rim[i], -half));
+                uv.Add(new Vector2(i / (float)S * circ, 0f));
+                uv.Add(new Vector2(i / (float)S * circ, thickness));
+            }
+            for (int i = 0; i < S; i++)
+            {
+                int a = r0 + i * 2, c = a + 1, b = a + 2, d = a + 3; // a, b front edge; c, d back edge
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(b); tris.Add(c); tris.Add(d);
+            }
+        }
     }
 }

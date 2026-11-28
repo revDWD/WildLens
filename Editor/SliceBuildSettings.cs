@@ -155,6 +155,9 @@ namespace WildLens.EditorTools
                  "a ladybird, frogs, newts, a snail, mushrooms, wildflowers, moss: small stylised models made in code and saved under " +
                  "Assets/WildLens/Generated/SmallLife). A pack model always wins. Untick to leave small life out unless your packs supply it.")]
         public bool generatedSmallLife = true;
+        [Tooltip("1.14: a few dense, mixed patches of wildflowers (milkweed, black-eyed Susan, oxeye daisy, goldenrod) with butterflies and bees among them, " +
+                 "beside the pond, in front of the Meadow Blind and on a sunny Reserve Road verge. Extra flowers only: nothing else moves. Untick to leave them out.")]
+        public bool flowerDrifts = true;
 
         [Header("Reserve geography (1.9)")]
         [Tooltip("Hemlock Ravine: where the land falls far enough toward Willow Creek, a steep, shaded side valley is cut by a small " +

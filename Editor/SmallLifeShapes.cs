@@ -273,6 +273,14 @@ namespace WildLens.EditorTools.SmallLife
                     return new WingField(
                         Poly(0.01f, 0.06f, 0.20f, 0.14f, 0.40f, 0.17f, 0.50f, 0.07f, 0.44f, -0.06f, 0.28f, -0.11f, 0.03f, -0.08f),
                         Poly(0.0f, -0.05f, 0.15f, -0.09f, 0.30f, -0.14f, 0.38f, -0.24f, 0.34f, -0.34f, 0.335f, -0.70f, 0.28f, -0.40f, 0.20f, -0.36f, 0.10f, -0.28f, 0.02f, -0.16f));
+                case BfStyle.MourningCloak: // 1.14: a squared, ragged forewing tip and a short point on the hindwing
+                    return new WingField(
+                        Poly(0.01f, 0.07f, 0.12f, 0.14f, 0.30f, 0.20f, 0.45f, 0.205f, 0.505f, 0.14f, 0.47f, 0.105f, 0.495f, 0.06f, 0.45f, 0.01f, 0.41f, -0.045f, 0.30f, -0.09f, 0.15f, -0.09f, 0.02f, -0.06f),
+                        Poly(0.01f, -0.04f, 0.14f, -0.07f, 0.30f, -0.10f, 0.385f, -0.16f, 0.36f, -0.215f, 0.375f, -0.265f, 0.325f, -0.285f, 0.30f, -0.345f, 0.245f, -0.315f, 0.14f, -0.33f, 0.05f, -0.24f, 0.0f, -0.12f));
+                case BfStyle.SpringAzure: // 1.14: small and rounded
+                    return new WingField(
+                        Poly(0.01f, 0.07f, 0.13f, 0.14f, 0.29f, 0.19f, 0.42f, 0.16f, 0.47f, 0.07f, 0.44f, -0.03f, 0.35f, -0.08f, 0.20f, -0.10f, 0.07f, -0.08f, 0.01f, -0.05f),
+                        Poly(0.01f, -0.03f, 0.14f, -0.07f, 0.28f, -0.10f, 0.36f, -0.17f, 0.35f, -0.26f, 0.27f, -0.32f, 0.15f, -0.32f, 0.06f, -0.24f, 0.01f, -0.12f));
                 default:
                     return new WingField(
                         Poly(0.01f, 0.07f, 0.12f, 0.13f, 0.30f, 0.19f, 0.46f, 0.17f, 0.50f, 0.11f, 0.47f, 0.02f, 0.40f, -0.06f, 0.30f, -0.10f, 0.15f, -0.09f, 0.02f, -0.06f),
@@ -285,7 +293,8 @@ namespace WildLens.EditorTools.SmallLife
             // Vein ends: every second outline point of each wing (not at the body).
             var ends = f.Dots(0.115f, 0f);
             V2 root = new V2(0.01f, 0.0f);
-            List<V2> dots = s == BfStyle.Monarch ? f.Dots(0.052f, 0.0125f) : s == BfStyle.Swallowtail ? f.Dots(0.062f, 0.022f) : new List<V2>();
+            List<V2> dots = s == BfStyle.Monarch ? f.Dots(0.052f, 0.0125f) : s == BfStyle.Swallowtail ? f.Dots(0.062f, 0.022f)
+                : s == BfStyle.MourningCloak ? f.Dots(0.046f, 0.049f) : new List<V2>();
 
             return Sh.Paint(w, h, (u, v) =>
             {
@@ -342,6 +351,32 @@ namespace WildLens.EditorTools.SmallLife
                         if (x < 0.07f) c = Col.Lerp(c, C(0xF2F2E6), 0.6f);
                         break;
                     }
+                    case BfStyle.MourningCloak: // 1.14: velvet maroon, a black band of blue spots, a broad cream-yellow border
+                    {
+                        c = Col.Lerp(C(0x4C2016), C(0x60281A), n * 0.7f);
+                        if (x < 0.06f) c = Col.Lerp(c, C(0x2E1A14), 0.6f);
+                        if (x < 0.11f) break; // no border along the hairy inner margins next to the body
+                        if (d < 0.064f) c = C(0x1A1210);
+                        foreach (var dot in dots)
+                        {
+                            float dd = (float)Math.Sqrt((x - dot.x) * (x - dot.x) + (y - dot.y) * (y - dot.y));
+                            if (dd < 0.0105f) c = C(0x5C82E6);
+                        }
+                        foreach (var sp in new[] { new V2(0.36f, 0.185f), new V2(0.42f, 0.18f) }) // the two pale marks on the forewing's leading edge
+                            if (f.InFore(x, y) && Math.Abs(x - sp.x) < 0.016f && Math.Abs(y - sp.y) < 0.011f) c = C(0xE4D49A);
+                        if (d < 0.034f) c = Sh.Noise(x * 140f, y * 140f, 8) > 0.72f ? C(0x8A7A4A) : Col.Lerp(C(0xEAD58A), C(0xF2E2A2), n);
+                        break;
+                    }
+                    case BfStyle.SpringAzure: // 1.14: pale sky blue, a thin grey margin, a white fringe
+                    {
+                        c = Col.Lerp(C(0x9DBDF2), C(0xB4CEF6), Math.Min(1f, x * 2f));
+                        c = Col.Lerp(c, C(0x9C9AE0), Math.Max(0f, 0.12f - x) * 4f);
+                        if (f.VeinDistance(x, y, ends, root) < 0.0035f) c = Col.Lerp(c, C(0x6E86BC), 0.45f);
+                        if (d < 0.026f) c = Col.Lerp(c, C(0x54596C), Sh.Smooth(0.026f, 0.012f, d));
+                        if (d < 0.008f) c = C(0xF4F4F2);
+                        if (x < 0.035f) c = Col.Lerp(c, C(0x6A6E86), 0.5f);
+                        break;
+                    }
                     default: // Monarch
                     {
                         float t = Math.Min(1f, x * 2f);
@@ -381,13 +416,15 @@ namespace WildLens.EditorTools.SmallLife
             var palette = m.AddMat("Body", MatKind.Palette, 0.1f);
             var wingMat = m.AddMat("Wing", MatKind.Painted, 0.1f);
             var field = WingsFor(style);
+            bool twoFaced = style == BfStyle.MourningCloak || style == BfStyle.SpringAzure; // 1.14: the underside is painted on its own
             wingMat.w = 192; wingMat.h = 256;
-            wingMat.pixels = PaintWing(style, field, wingMat.w, wingMat.h);
+            if (twoFaced) { wingMat.w = M14WingW * 2 + M14WingGap; wingMat.pixels = M14TwoFacedWing(style, field, wingMat.h); }
+            else wingMat.pixels = PaintWing(style, field, wingMat.w, wingMat.h);
 
             float yH = 0.035f * S; // wing hinge height
             float zH = 0.07f * S;  // hinge position along the body
             var body = m.AddPart("Body", palette, V3.Zero);
-            Col dark = luna ? C(0xEFEFE6) : C(0x1E1A16);
+            Col dark = luna ? C(0xEFEFE6) : style == BfStyle.SpringAzure ? C(0x4E5468) : C(0x1E1A16);
             Col spot = C(0xF2F2EA);
             // Abdomen, thorax, head, antennae.
             Gm.Loft(body, new[] { P(0f, yH * 0.9f, -0.20f * S), P(0f, yH * 0.95f, -0.10f * S), P(0f, yH, 0.0f), P(0f, yH, 0.02f * S) },
@@ -395,7 +432,7 @@ namespace WildLens.EditorTools.SmallLife
                 new[] { 0.004f * S, luna ? 0.034f * S : 0.021f * S, luna ? 0.036f * S : 0.023f * S, 0.02f * S }, V3.Up, dark, 8);
             Gm.Ellipsoid(body, P(0f, yH * 1.02f, zH), luna ? 0.05f * S : 0.030f * S, luna ? 0.05f * S : 0.030f * S, luna ? 0.075f * S : 0.055f * S, dark, 9, 6);
             Gm.Ellipsoid(body, P(0f, yH * 1.0f, zH + (luna ? 0.09f : 0.07f) * S), 0.024f * S, 0.024f * S, 0.024f * S, dark, 8, 5);
-            if (!luna) for (int i = -1; i <= 1; i += 2) Gm.Ellipsoid(body, P(0.012f * S * i, yH * 1.4f, zH + 0.01f * S), 0.0045f * S, 0.0045f * S, 0.0045f * S, spot, 5, 3);
+            if (!luna && !twoFaced) for (int i = -1; i <= 1; i += 2) Gm.Ellipsoid(body, P(0.012f * S * i, yH * 1.4f, zH + 0.01f * S), 0.0045f * S, 0.0045f * S, 0.0045f * S, spot, 5, 3);
             float ax = luna ? 0.07f : 0.05f;
             for (int sgn = -1; sgn <= 1; sgn += 2)
             {
@@ -415,6 +452,16 @@ namespace WildLens.EditorTools.SmallLife
                 float sg = side == 0 ? -1f : 1f; // L at -X, R at +X
                 var wing = m.AddPart(side == 0 ? "Wing L" : "Wing R", wingMat, P(0f, yH, zH));
                 float x1 = WingField.XMax * S, y0 = WingField.YMin * S, y1 = WingField.YMax * S;
+                if (twoFaced)
+                {
+                    // 1.14: two one-sided faces back to back: the upper side from the left of the texture, the underside from the right.
+                    float ua = M14WingW / (float)(M14WingW * 2 + M14WingGap), ub = (M14WingW + M14WingGap) / (float)(M14WingW * 2 + M14WingGap);
+                    Gm.TexQuad(wing, P(0f, yH, zH + y0), P(sg * x1, yH, zH + y0), P(sg * x1, yH, zH + y1), P(0f, yH, zH + y1),
+                        new V2(0f, 0f), new V2(ua, 0f), new V2(ua, 1f), new V2(0f, 1f), V3.Up, false);
+                    Gm.TexQuad(wing, P(0f, yH, zH + y0), P(sg * x1, yH, zH + y0), P(sg * x1, yH, zH + y1), P(0f, yH, zH + y1),
+                        new V2(ub, 0f), new V2(1f, 0f), new V2(1f, 1f), new V2(ub, 1f), -V3.Up, false);
+                    continue;
+                }
                 Gm.TexQuad(wing, P(0f, yH, zH + y0), P(sg * x1, yH, zH + y0), P(sg * x1, yH, zH + y1), P(0f, yH, zH + y1),
                     new V2(0f, 0f), new V2(1f, 0f), new V2(1f, 1f), new V2(0f, 1f), V3.Up);
             }
@@ -1439,6 +1486,955 @@ namespace WildLens.EditorTools.SmallLife
             V3 bot = P(0.01f, height - 0.16f, 0f);
             Gm.Lathe(head, new[] { new V2(0f, 0f), new V2(0.0095f, 0.0f), new V2(0.0115f, 0.04f), new V2(0.0120f, 0.09f), new V2(0.0108f, 0.130f), new V2(0.0050f, 0.142f), new V2(0f, 0.144f) }, Frame.Identity, bot, brown, 10);
             Gm.Stick(head, bot + P(0f, 0.140f, 0f), bot + P(0f, 0.205f, 0f), 0.0030f, 0.0010f, spike, 5);
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ 1.14: fourteen more (a beetle, a grasshopper, a toad, a salamander, a cicada,
+        // two butterflies, a darner, four plants, two fungi and an orb weaver). Shared helpers first.
+
+        private const int M14WingW = 192, M14WingGap = 16;
+
+        /// <summary>A butterfly wing texture with the upper side on the left, a transparent gap, and the underside on the right.</summary>
+        private static Col[] M14TwoFacedWing(BfStyle s, WingField f, int h)
+        {
+            int w = M14WingW * 2 + M14WingGap;
+            var upper = PaintWing(s, f, M14WingW, h);
+            var under = M14PaintUnderside(s, f, M14WingW, h);
+            var px = new Col[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    Col c = x < M14WingW ? upper[y * M14WingW + x] : x >= M14WingW + M14WingGap ? under[y * M14WingW + x - M14WingW - M14WingGap] : Col.Black.WithAlpha(0f);
+                    px[y * w + x] = c;
+                }
+            return px;
+        }
+
+        /// <summary>The undersides: the mourning cloak's dark bark with a pale border, the azure's chalky grey with small dark dots.</summary>
+        private static Col[] M14PaintUnderside(BfStyle s, WingField f, int w, int h)
+        {
+            List<V2> rim = s == BfStyle.SpringAzure ? f.Dots(0.042f, 0.034f) : new List<V2>();
+            return Sh.Paint(w, h, (u, v) =>
+            {
+                float x = u * WingField.XMax, y = WingField.YMin + v * (WingField.YMax - WingField.YMin);
+                bool inside = f.Inside(x, y);
+                float d = f.Border(x, y);
+                Col c;
+                if (s == BfStyle.MourningCloak)
+                {
+                    float streak = Sh.Noise(x * 18f, y * 150f, 13);
+                    c = Col.Lerp(C(0x2A2420), C(0x51463E), streak);
+                    if (d < 0.034f) c = Sh.Noise(x * 120f, y * 120f, 4) > 0.65f ? C(0x6A6050) : C(0xC6BEA6);
+                }
+                else
+                {
+                    c = Col.Lerp(C(0xD4D6DC), C(0xE2E3E6), Sh.Noise(x * 30f, y * 30f, 6));
+                    // Small dark dots scattered over the inner wing, on a jittered grid.
+                    int gx = (int)Math.Floor(x / 0.07f), gy = (int)Math.Floor(y / 0.07f);
+                    for (int oy = -1; oy <= 1; oy++)
+                        for (int ox = -1; ox <= 1; ox++)
+                        {
+                            int cx = gx + ox, cy = gy + oy;
+                            float px = (cx + 0.5f + (Sh.Hash(cx, cy, 31) - 0.5f) * 0.6f) * 0.07f, py = (cy + 0.5f + (Sh.Hash(cx, cy, 32) - 0.5f) * 0.6f) * 0.07f;
+                            if (Sh.Hash(cx, cy, 33) < 0.35f || px < 0.06f || f.Border(px, py) < 0.06f) continue;
+                            if ((x - px) * (x - px) + (y - py) * (y - py) < 0.00011f) c = C(0x5A5A64);
+                        }
+                    foreach (var dot in rim)
+                        if ((x - dot.x) * (x - dot.x) + (y - dot.y) * (y - dot.y) < 0.00005f) c = C(0x7A7A86);
+                    if (d < 0.008f) c = C(0xF2F2F0);
+                }
+                return c.WithAlpha(inside ? 1f : 0f);
+            });
+        }
+
+        /// <summary>Linear interpolation in a table of stations (z ascending).</summary>
+        private static float M14Interp(float[] zs, float[] vs, float z)
+        {
+            if (z <= zs[0]) return vs[0];
+            for (int i = 1; i < zs.Length; i++)
+                if (z <= zs[i]) return vs[i - 1] + (vs[i] - vs[i - 1]) * (z - zs[i - 1]) / (zs[i] - zs[i - 1]);
+            return vs[vs.Length - 1];
+        }
+
+        /// <summary>One vertex written straight into a palette part (for surfaces the primitives cannot make: the conk's shelf).</summary>
+        private static int M14V(Part p, V3 pos, V3 n, Col c)
+        {
+            p.v.Add(pos);
+            p.n.Add(n.Normalized);
+            p.uv.Add(new V2(p.mat.PalIndex(c), 0.5f));
+            return p.v.Count - 1;
+        }
+
+        /// <summary>A small spot lying on a surface (beetle spots, salamander spots, a spider's yellow patches): flat along the normal.</summary>
+        private static void M14Spot(Part p, V3 surface, V3 normal, V3 along, float r, float rLong, Col c, int seg = 6)
+        {
+            V3 n = normal.Normalized;
+            Gm.Ellipsoid(p, surface + n * (r * 0.08f), new V3(r, rLong, r * 0.28f), Frame.Look(n, along), c, seg, 3);
+        }
+
+        // ------------------------------------------------------------------ 1.14: insects
+
+        /// <summary>A six-spotted tiger beetle: brilliant metallic green, long legs that hold it high, big eyes, white sickle jaws and a few white spots. Head toward +Z.</summary>
+        private static Model M14TigerBeetle(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.85f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.014f; // written for a 1.4 cm beetle (leg tip to leg tip)
+            Col green = C(0x0FA24A), sheen = C(0x52E07A), deep = C(0x0B7A4C), eye = C(0x3C4A34), jaw = C(0xF2EAD0), white = C(0xF8F8F0), leg = C(0x168C62), legTip = C(0x5A3C6E), dark = C(0x24201A);
+            float y = 0.0036f * u;
+            V3 ec = P(0f, y, -0.0018f * u), er = P(0.0024f * u, 0.0013f * u, 0.0040f * u);
+            Gm.Ellipsoid(body, ec, er, Frame.Identity, green, 12, 7);                                                            // the wing covers
+            Gm.Ellipsoid(body, ec + P(0f, 0.0003f * u, 0.0002f * u), new V3(0.0012f * u, 0.0011f * u, 0.0030f * u), Frame.Identity, sheen, 10, 6); // their metallic crown
+            Gm.Ellipsoid(body, P(0f, y + 0.0001f * u, 0.0024f * u), 0.0013f * u, 0.0010f * u, 0.0012f * u, deep, 9, 5);       // pronotum
+            Gm.Ellipsoid(body, P(0f, y + 0.0002f * u, 0.0040f * u), 0.0018f * u, 0.0011f * u, 0.0011f * u, green, 9, 5);      // head
+            Gm.Ellipsoid(body, P(0f, y - 0.0001f * u, 0.0051f * u), 0.0008f * u, 0.0004f * u, 0.0004f * u, white, 6, 3);      // the white lip
+            // Six white spots (three a side) on the rims of the wing covers: (angle from the top, angle round the long axis).
+            float[,] sp = { { 0.92f, 0.95f }, { 1.12f, 0.10f }, { 0.98f, -0.85f } };
+            for (int i = 0; i < sp.GetLength(0); i++)
+                for (int side = 0; side < 2; side++)
+                {
+                    float phi = sp[i, 0], th = side == 0 ? sp[i, 1] : (float)Math.PI - sp[i, 1];
+                    V3 loc = P(er.x * (float)(Math.Sin(phi) * Math.Cos(th)), er.y * (float)Math.Cos(phi), er.z * (float)(Math.Sin(phi) * Math.Sin(th)));
+                    V3 nrm = P(loc.x / (er.x * er.x), loc.y / (er.y * er.y), loc.z / (er.z * er.z));
+                    M14Spot(body, ec + loc, nrm, V3.Fwd, 0.00058f * u, 0.00058f * u, white, 6);
+                }
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Ellipsoid(body, P(0.0016f * sgn * u, y + 0.0006f * u, 0.0041f * u), 0.00085f * u, 0.00085f * u, 0.00085f * u, eye, 7, 4); // the big eyes
+                V3 j0 = P(0.0005f * sgn * u, y - 0.0003f * u, 0.0049f * u), j1 = P(0.0011f * sgn * u, y - 0.0004f * u, 0.0058f * u), j2 = P(0.0002f * sgn * u, y - 0.0004f * u, 0.0066f * u);
+                Gm.Stick(body, j0, j1, 0.00036f * u, 0.00026f * u, jaw, 4);                                                      // the sickle jaws
+                Gm.Stick(body, j1, j2, 0.00026f * u, 0.0001f * u, dark, 4);
+                Gm.Stick(body, P(0.0010f * sgn * u, y + 0.0004f * u, 0.0048f * u), P(0.0028f * sgn * u, y + 0.0016f * u, 0.0072f * u), 0.00014f * u, 0.0001f * u, dark, 3);
+                float[] lz = { 0.0026f, 0.0010f, -0.0004f }, dz1 = { 0.0012f, 0.0f, -0.0014f }, dz2 = { 0.0030f, 0.0004f, -0.0040f };
+                for (int l = 0; l < 3; l++)
+                {
+                    V3 root = P(0.0010f * sgn * u, y - 0.0005f * u, lz[l] * u), knee = P(0.0042f * sgn * u, y + 0.0010f * u, (lz[l] + dz1[l]) * u), foot = P(0.0068f * sgn * u, 0f, (lz[l] + dz2[l]) * u);
+                    Gm.Stick(body, root, knee, 0.00028f * u, 0.00022f * u, leg, 4);
+                    Gm.Stick(body, knee, foot, 0.0002f * u, 0.00012f * u, legTip, 4);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>A Carolina / differential grasshopper: olive-tan, a saddle-shaped pronotum, folded wings, short antennae and the big folded hind legs. Head toward +Z.</summary>
+        private static Model M14Grasshopper(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.3f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.045f; // written for a 4.5 cm grasshopper (wing tip to antenna tip)
+            Col olive = C(0x8E8A44), tan = C(0xAE9A58), saddle = C(0x9C8C4A), dark = C(0x3A3220), pale = C(0xD6CA88), femur = C(0xB0A452), bar = C(0x2C2818), tibia = C(0xC0763A), eye = C(0x5A4426), wing = C(0xA48E54);
+            float y = 0.0062f * u;
+            Gm.Loft(body, new[] { P(0f, y - 0.0004f * u, -0.0205f * u), P(0f, y, -0.014f * u), P(0f, y + 0.0002f * u, -0.006f * u), P(0f, y + 0.0004f * u, 0.0005f * u) },
+                new[] { 0.0010f * u, 0.0026f * u, 0.0030f * u, 0.0030f * u }, new[] { 0.0012f * u, 0.0032f * u, 0.0036f * u, 0.0036f * u }, V3.Up, olive, 8); // abdomen
+            Gm.Ellipsoid(body, P(0f, y - 0.0022f * u, -0.0085f * u), 0.0018f * u, 0.0012f * u, 0.0100f * u, pale, 8, 4);           // the pale underside
+            Gm.Ellipsoid(body, P(0f, y + 0.0002f * u, 0.0045f * u), 0.0031f * u, 0.0036f * u, 0.0050f * u, olive, 10, 6);         // thorax
+            Gm.Ellipsoid(body, P(0f, y + 0.0010f * u, 0.0050f * u), 0.0036f * u, 0.0034f * u, 0.0040f * u, saddle, 10, 6);        // the saddle (pronotum)
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                Gm.Ellipsoid(body, P(0.0031f * sgn * u, y + 0.0016f * u, 0.0050f * u), 0.0007f * u, 0.0011f * u, 0.0034f * u, dark, 7, 4); // its dark side bands
+            Gm.Ellipsoid(body, P(0f, y + 0.0029f * u, -0.0075f * u), 0.0026f * u, 0.0010f * u, 0.0150f * u, wing, 8, 6);         // the folded wings over the back
+            for (int i = 0; i < 4; i++)
+                Gm.Ellipsoid(body, P((i % 2 == 0 ? 0.0009f : -0.0009f) * u, y + 0.0038f * u, (-0.004f - 0.0045f * i) * u), 0.0006f * u, 0.0002f * u, 0.0009f * u, dark, 5, 3);
+            Gm.Ellipsoid(body, P(0f, y + 0.0006f * u, 0.0106f * u), new V3(0.0028f * u, 0.0040f * u, 0.0030f * u), Frame.Euler(25f, 0f, 0f), olive, 10, 6); // head, face slanting down
+            Gm.Ellipsoid(body, P(0f, y - 0.0030f * u, 0.0118f * u), 0.0012f * u, 0.0010f * u, 0.0010f * u, C(0x4A3A22), 6, 3);    // mouthparts
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Ellipsoid(body, P(0.0024f * sgn * u, y + 0.0028f * u, 0.0114f * u), 0.0012f * u, 0.0017f * u, 0.0014f * u, eye, 7, 4);
+                V3 a0 = P(0.0010f * sgn * u, y + 0.0040f * u, 0.0128f * u), a1 = P(0.0030f * sgn * u, y + 0.0062f * u, 0.0195f * u), a2 = P(0.0045f * sgn * u, y + 0.0072f * u, 0.0255f * u);
+                Gm.Stick(body, a0, a1, 0.0003f * u, 0.0002f * u, C(0x6A5A30), 3);
+                Gm.Stick(body, a1, a2, 0.0002f * u, 0.00012f * u, C(0x6A5A30), 3);
+                // The hind leg: a deep, flat femur up and back to the knee (dark bars on its outer face), the tibia folded down under it, the foot forward.
+                V3 hip = P(0.0030f * sgn * u, y - 0.0002f * u, -0.0010f * u), knee = P(0.0050f * sgn * u, y + 0.0072f * u, -0.0170f * u);
+                V3 ankle = P(0.0052f * sgn * u, 0.0010f * u, -0.0035f * u), toe = P(0.0054f * sgn * u, 0.0002f * u, 0.0010f * u);
+                Gm.Loft(body, new[] { hip, V3.Lerp(hip, knee, 0.35f), V3.Lerp(hip, knee, 0.75f), knee },
+                    new[] { 0.0016f * u, 0.0028f * u, 0.0019f * u, 0.0009f * u }, new[] { 0.0011f * u, 0.0015f * u, 0.0011f * u, 0.0007f * u }, V3.Right, femur, 8);
+                V3 fd = (knee - hip).Normalized;
+                foreach (float t in new[] { 0.42f, 0.58f, 0.72f })
+                {
+                    float depth = t < 0.5f ? 0.0026f : t < 0.65f ? 0.0022f : 0.0017f;
+                    Gm.Ellipsoid(body, V3.Lerp(hip, knee, t) + P(0.0012f * sgn * u, 0f, 0f), new V3(depth * u, 0.0005f * u, 0.0005f * u), Frame.Look(fd, V3.Right), bar, 6, 3);
+                }
+                Gm.Ellipsoid(body, knee, 0.0009f * u, 0.0009f * u, 0.0009f * u, bar, 6, 3);
+                Gm.Stick(body, knee, ankle, 0.0007f * u, 0.0005f * u, tibia, 5);
+                Gm.Stick(body, ankle, toe, 0.0005f * u, 0.0004f * u, tan, 4);
+                for (int l = 0; l < 2; l++)
+                {
+                    float lz = (0.0070f - l * 0.0045f) * u, k = 1f - 2f * l;
+                    V3 root = P(0.0022f * sgn * u, y - 0.0020f * u, lz), kn = P(0.0045f * sgn * u, y - 0.0008f * u, lz + 0.0015f * u * k), ft = P(0.0058f * sgn * u, 0f, lz + 0.0030f * u * k);
+                    Gm.Stick(body, root, kn, 0.0005f * u, 0.0004f * u, olive, 4);
+                    Gm.Stick(body, kn, ft, 0.0004f * u, 0.0003f * u, tan, 4);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>
+        /// A dog-day cicada, authored for the trunk convention (as LunaMoth and GrayTreefrog): it lies on the bark at y = 0 with +Y out of the bark
+        /// and its head toward +Z, which the placement turns up the trunk. Stocky green-and-black body, wide-set eyes, clear veined wings held
+        /// tent-wise over the back.
+        /// </summary>
+        private static Model M14Cicada(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.45f);
+            var wingMat = m.AddMat("Wing", MatKind.Painted, 0.6f);
+            wingMat.w = 160; wingMat.h = 64;
+            wingMat.pixels = M14PaintCicadaWing(wingMat.w, wingMat.h);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            float u = S / 0.045f; // written for a 4.5 cm cicada (head to wing tips)
+            Col black = C(0x1C1D1A), green = C(0x5E8E3A), bright = C(0x7EB24A), headCol = C(0x2E3C24), eye = C(0x6A5A3A), red = C(0xD04A2A), leg = C(0x5A6A38), pale = C(0x8E9086);
+            float yb = 0.0058f * u;
+            Gm.Loft(body, new[] { P(0f, yb - 0.0006f * u, -0.0165f * u), P(0f, yb, -0.0110f * u), P(0f, yb + 0.0002f * u, -0.0045f * u), P(0f, yb + 0.0002f * u, 0.0005f * u) },
+                new[] { 0.0012f * u, 0.0050f * u, 0.0062f * u, 0.0060f * u }, new[] { 0.0010f * u, 0.0040f * u, 0.0050f * u, 0.0050f * u }, V3.Up, black, 10); // abdomen
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                Gm.Ellipsoid(body, P(0.0046f * sgn * u, yb - 0.0012f * u, -0.0040f * u), 0.0010f * u, 0.0014f * u, 0.0030f * u, pale, 6, 3); // the chalky side patches
+            Gm.Ellipsoid(body, P(0f, yb + 0.0004f * u, 0.0055f * u), 0.0066f * u, 0.0056f * u, 0.0065f * u, green, 12, 7);      // thorax
+            Gm.Ellipsoid(body, P(0f, yb + 0.0036f * u, 0.0035f * u), 0.0050f * u, 0.0028f * u, 0.0052f * u, black, 10, 6);      // its black saddle
+            Gm.Ellipsoid(body, P(0f, yb + 0.0061f * u, 0.0012f * u), 0.0016f * u, 0.0006f * u, 0.0016f * u, bright, 7, 3);      // the green cross at its back
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                Gm.Ellipsoid(body, P(0.0021f * sgn * u, yb + 0.0058f * u, 0.0052f * u), 0.0008f * u, 0.0006f * u, 0.0022f * u, bright, 6, 3); // and the two green bars ahead of it
+            Gm.Ellipsoid(body, P(0f, yb + 0.0006f * u, 0.0098f * u), 0.0062f * u, 0.0044f * u, 0.0024f * u, bright, 10, 5);     // the collar
+            Gm.Ellipsoid(body, P(0f, yb + 0.0002f * u, 0.0128f * u), 0.0058f * u, 0.0034f * u, 0.0026f * u, headCol, 10, 5);    // head
+            Gm.Ellipsoid(body, P(0f, yb - 0.0012f * u, 0.0146f * u), 0.0020f * u, 0.0026f * u, 0.0016f * u, black, 7, 4);       // the ribbed face
+            Gm.Ellipsoid(body, P(0f, yb + 0.0035f * u, 0.0128f * u), 0.0004f * u, 0.0004f * u, 0.0004f * u, red, 4, 3);         // the three ocelli
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Ellipsoid(body, P(0.0012f * sgn * u, yb + 0.0033f * u, 0.0122f * u), 0.0004f * u, 0.0004f * u, 0.0004f * u, red, 4, 3);
+                Gm.Ellipsoid(body, P(0.0064f * sgn * u, yb + 0.0012f * u, 0.0126f * u), 0.0021f * u, 0.0021f * u, 0.0020f * u, eye, 8, 5); // wide-set eyes
+                Gm.Stick(body, P(0.0030f * sgn * u, yb + 0.0012f * u, 0.0150f * u), P(0.0042f * sgn * u, yb + 0.0018f * u, 0.0162f * u), 0.00025f * u, 0.00015f * u, black, 3);
+                // Legs gripping the bark (y = 0): the front pair reaching up the trunk.
+                V3[] roots = { P(0.0030f * sgn * u, yb - 0.0035f * u, 0.0090f * u), P(0.0035f * sgn * u, yb - 0.0040f * u, 0.0040f * u), P(0.0035f * sgn * u, yb - 0.0040f * u, 0.0000f) };
+                V3[] knees = { P(0.0072f * sgn * u, yb - 0.0030f * u, 0.0125f * u), P(0.0080f * sgn * u, yb - 0.0030f * u, 0.0050f * u), P(0.0075f * sgn * u, yb - 0.0030f * u, -0.0040f * u) };
+                V3[] feet = { P(0.0085f * sgn * u, 0f, 0.0150f * u), P(0.0095f * sgn * u, 0f, 0.0040f * u), P(0.0090f * sgn * u, 0f, -0.0060f * u) };
+                for (int l = 0; l < 3; l++)
+                {
+                    Gm.Stick(body, roots[l], knees[l], (l == 0 ? 0.0008f : 0.0006f) * u, 0.0005f * u, leg, 4);
+                    Gm.Stick(body, knees[l], feet[l], 0.0005f * u, 0.0003f * u, leg, 4);
+                }
+            }
+            // The forewings, one a side, held like a roof over the abdomen: the inner edges meet along the ridge, the outer edges low.
+            var wings = m.AddPart("Wings", wingMat, V3.Zero);
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                V3 a = P(0.0008f * sgn * u, yb + 0.0060f * u, 0.0062f * u), b = P(0.0048f * sgn * u, yb + 0.0040f * u, 0.0062f * u);
+                V3 c = P(0.0082f * sgn * u, yb + 0.0012f * u, -0.0285f * u), d = P(0.0012f * sgn * u, yb + 0.0072f * u, -0.0285f * u);
+                Gm.TexQuad(wings, a, b, c, d, new V2(0f, 0f), new V2(0f, 1f), new V2(1f, 1f), new V2(1f, 0f), P(0.5f * sgn, 1f, 0f));
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>A cicada's clear forewing: u from the root (0) to the tip (1), v from the inner edge (0) to the leading edge (1); only the veins are drawn.</summary>
+        private static Col[] M14PaintCicadaWing(int w, int h)
+        {
+            return Sh.Paint(w, h, (u, v) =>
+            {
+                // The inner (trailing) edge runs straight along the roof ridge; the leading edge widens from a narrow base; the tip is rounded.
+                float tipT = Math.Max(0f, (u - 0.70f) / 0.30f);
+                float lo = 0.03f + 0.55f * tipT * tipT, hi = Math.Min(0.97f, 0.42f + 1.5f * u) - 0.35f * tipT * tipT;
+                if (u < 0.005f || v < lo || v > hi) return Col.Black.WithAlpha(0f);
+                float wv = (v - lo) / Math.Max(0.02f, hi - lo); // 0 at the inner edge, 1 at the leading edge
+                float edge = Math.Min(v - lo, hi - v);
+                Col vein = Col.Lerp(C(0x6EB048), C(0x8A7448), Sh.Smooth(0.15f, 0.55f, u)); // light enough to show against dark bark
+                bool on = edge < 0.045f;                                           // the margin
+                if (wv > 0.80f && u < 0.62f) on = true;                           // the thick leading edge (costa)
+                if (u < 0.09f) on = true;                                         // the green basal cell
+                foreach (float f in new[] { 0.22f, 0.45f, 0.66f })
+                    if (Math.Abs(wv - f) < 0.05f) on = true;                      // three long veins
+                if (Math.Abs(u - 0.62f) < 0.012f && wv > 0.15f) on = true;        // the cross vein that closes the long cells
+                if (u > 0.62f)
+                    foreach (float f in new[] { 0.12f, 0.34f, 0.56f, 0.78f })
+                        if (Math.Abs(wv - f) < 0.045f) on = true;                 // the veins of the end cells
+                return on ? vein : Col.Black.WithAlpha(0f);
+            });
+        }
+
+        /// <summary>
+        /// A common green darner, built like the whitetail: on a bare "Perch" stem (not measured) with the animal under a "Rider" group, and
+        /// four wings "Wing FL", "Wing FR", "Wing HL", "Wing HR". Green thorax, big eyes, a long bright blue abdomen with a dark line down the back.
+        /// </summary>
+        private static Model M14Darner(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.45f);
+            var wingMat = m.AddMat("Wing", MatKind.Painted, 0.5f);
+            wingMat.w = 192; wingMat.h = 48;
+            wingMat.pixels = PaintInsectWing(wingMat.w, wingMat.h, 3);
+
+            float perchH = 0.42f;
+            var perch = m.AddPart("Perch", pal, V3.Zero);
+            perch.noMeasure = true;
+            Col reed = C(0x9A8A5A);
+            Gm.Loft(perch, new[] { P(0f, 0f, 0f), P(0.004f, perchH * 0.5f, 0f), P(0.002f, perchH - 0.006f, 0f) }, new[] { 0.0024f, 0.0018f, 0.0013f }, new[] { 0.0024f, 0.0018f, 0.0013f }, V3.Fwd, reed, 5);
+            m.AddGroup("Rider", P(0.002f, perchH, 0f));
+
+            V3 o = P(0.002f, perchH, 0f);
+            var body = m.AddPart("Body", pal, o, "Rider");
+            Col thorax = C(0x5EB43C), eye = C(0x5E7E44), face = C(0xD8CC6A), dark = C(0x1E1E18), blue = C(0x2F7ADC), stripe = C(0x22304E);
+            float by = o.y + 0.0042f;
+            Gm.Ellipsoid(body, P(o.x, by, 0f), 0.0042f, 0.0050f, 0.0072f, thorax, 10, 6);
+            Gm.Ellipsoid(body, P(o.x, by + 0.0010f, 0.0098f), 0.0052f, 0.0045f, 0.0042f, eye, 10, 6);      // the eyes fill the head
+            Gm.Ellipsoid(body, P(o.x, by - 0.0006f, 0.0128f), 0.0030f, 0.0026f, 0.0016f, face, 8, 5);       // the yellow-green face
+            Gm.Ellipsoid(body, P(o.x, by + 0.0016f, 0.0131f), 0.0010f, 0.0010f, 0.0008f, dark, 6, 3);       // the bull's-eye mark on the brow
+            const int K = 8;
+            var ab = new V3[K]; var ar = new float[K]; var top = new V3[K]; var tr = new float[K];
+            for (int i = 0; i < K; i++)
+            {
+                float t = i / (K - 1f);
+                ab[i] = P(o.x, by - 0.0008f - 0.0022f * t * t, -0.0060f - 0.0500f * t);
+                ar[i] = 0.0030f * (i == 0 ? 1.12f : 1f - 0.38f * t);
+                top[i] = ab[i] + P(0f, ar[i] * 0.86f, 0f);
+                tr[i] = 0.0007f * (1f - 0.4f * t);
+            }
+            Gm.Loft(body, ab, ar, ar, V3.Up, blue, 8);
+            Gm.Loft(body, new[] { ab[0], V3.Lerp(ab[0], ab[1], 0.85f) }, new[] { ar[0] * 1.06f, ar[1] * 1.06f }, new[] { ar[0] * 1.06f, ar[1] * 1.06f }, V3.Up, thorax, 8); // the green first segments
+            var tp = new V3[K - 1]; var trr = new float[K - 1];
+            for (int i = 1; i < K; i++) { tp[i - 1] = top[i]; trr[i - 1] = tr[i]; }
+            Gm.Loft(body, tp, trr, trr, V3.Up, stripe, 5);                                                 // the dark line down the back
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Stick(body, ab[K - 1], ab[K - 1] + P(0.0010f * sgn, 0.0004f, -0.0035f), 0.0006f, 0.0003f, dark, 3); // the claspers
+                for (int l = 0; l < 3; l++)
+                {
+                    float lz = -0.0025f + l * 0.0035f;
+                    Gm.Stick(body, P(o.x + sgn * 0.0025f, by - 0.0035f, lz), P(o.x + sgn * 0.0060f, o.y - 0.0015f, lz + 0.0035f), 0.0006f, 0.0004f, dark, 4);
+                }
+            }
+            float wl = 0.036f;
+            string[] names = { "Wing FL", "Wing FR", "Wing HL", "Wing HR" };
+            for (int i = 0; i < 4; i++)
+            {
+                float sg = (i % 2 == 0) ? -1f : 1f;
+                float zc = i < 2 ? 0.0040f : -0.0022f, wc = i < 2 ? 0.0085f : 0.0105f, wy = by + 0.0040f;
+                var wing = m.AddPart(names[i], wingMat, P(o.x, wy, zc), "Rider");
+                Gm.TexQuad(wing, P(o.x, wy, zc + wc * 0.5f), P(o.x + sg * wl, wy, zc + wc * 0.5f), P(o.x + sg * wl, wy, zc - wc * 0.5f), P(o.x, wy, zc - wc * 0.5f),
+                    new V2(0f, 1f), new V2(1f, 1f), new V2(1f, 0f), new V2(0f, 0f), V3.Up);
+            }
+            m.AddGroup("Focus", V3.Zero, "Rider");
+            return m;
+        }
+
+        // ------------------------------------------------------------------ 1.14: a toad and a salamander
+
+        private static readonly float[] M14ToadZ = { -0.34f, -0.24f, -0.06f, 0.12f, 0.28f, 0.40f, 0.49f, 0.55f };
+        private static readonly float[] M14ToadRx = { 0.14f, 0.32f, 0.38f, 0.36f, 0.30f, 0.23f, 0.14f, 0.05f };
+        private static readonly float[] M14ToadRy = { 0.12f, 0.20f, 0.23f, 0.21f, 0.17f, 0.13f, 0.09f, 0.05f };
+        private static readonly float[] M14ToadCy = { 0.17f, 0.21f, 0.25f, 0.27f, 0.27f, 0.25f, 0.23f, 0.21f };
+
+        /// <summary>An American toad, in body lengths (normalised after): squat and sitting up a little, warty brown, pale below, big parotoid glands behind gold eyes.</summary>
+        private static Model M14Toad(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.25f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            var rng = new Random(71);
+            Col brown = C(0x7A5A38), blotch = C(0x4E3622), belly = C(0xE2D6B8), gland = C(0xA07A4C), gold = C(0xD8A030), pupil = C(0x0E0C08), crest = C(0x6A4A2E), legCol = C(0x76563A);
+            Col[] warts = { C(0x8C6236), C(0xA4622C), C(0x5E4028), C(0x9A7448) };
+            int K = M14ToadZ.Length;
+            var pts = new V3[K];
+            for (int i = 0; i < K; i++) pts[i] = P(0f, M14ToadCy[i], M14ToadZ[i]);
+            Gm.Loft(body, pts, M14ToadRx, M14ToadRy, V3.Up, brown, 14);
+            Gm.Ellipsoid(body, P(0f, 0.115f, 0.04f), 0.355f, 0.10f, 0.37f, belly, 12, 6);                      // the pale belly, showing low on the flanks
+            // Dark blotches down the back, each carrying warts.
+            foreach (var bz in new[] { -0.17f, 0.01f, 0.17f })
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                {
+                    float a = 1.05f * (float)Math.PI / 2f + sgn * 0.42f;
+                    float rx = M14Interp(M14ToadZ, M14ToadRx, bz), ry = M14Interp(M14ToadZ, M14ToadRy, bz), cy = M14Interp(M14ToadZ, M14ToadCy, bz);
+                    V3 sp = P(rx * (float)Math.Cos(a), cy + ry * (float)Math.Sin(a), bz);
+                    M14Spot(body, sp, P((float)Math.Cos(a) / rx, (float)Math.Sin(a) / ry, 0f), V3.Fwd, 0.065f, 0.08f, blotch, 7);
+                }
+            // Warts over the back and flanks.
+            for (int i = 0; i < 34; i++)
+            {
+                float z = Rf(rng, -0.30f, 0.36f), a = Rf(rng, 0.04f, 0.96f) * (float)Math.PI;
+                float rx = M14Interp(M14ToadZ, M14ToadRx, z), ry = M14Interp(M14ToadZ, M14ToadRy, z), cy = M14Interp(M14ToadZ, M14ToadCy, z);
+                V3 n = P((float)Math.Cos(a) / rx, (float)Math.Sin(a) / ry, 0f).Normalized;
+                float r = Rf(rng, 0.018f, 0.032f);
+                Gm.Ellipsoid(body, P(rx * (float)Math.Cos(a), cy + ry * (float)Math.Sin(a), z) + n * (r * 0.3f), r, r * 0.8f, r, warts[rng.Next(warts.Length)], 5, 3);
+            }
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                float gz = 0.25f, grx = M14Interp(M14ToadZ, M14ToadRx, gz), gry = M14Interp(M14ToadZ, M14ToadRy, gz), gcy = M14Interp(M14ToadZ, M14ToadCy, gz);
+                Gm.Ellipsoid(body, P(0.14f * sgn, gcy + gry * 0.72f, gz), new V3(0.072f, 0.056f, 0.13f), Frame.Euler(0f, sgn * 14f, 0f), gland, 9, 5); // the parotoid glands
+                V3 ec = P(0.135f * sgn, 0.35f, 0.37f);
+                Gm.Ellipsoid(body, P(0.10f * sgn, 0.36f, 0.325f), 0.03f, 0.025f, 0.08f, crest, 6, 3);                // the ridge behind the eye
+                Gm.Ellipsoid(body, ec, 0.068f, 0.068f, 0.068f, gold, 10, 7);
+                V3 dir = P(0.55f * sgn, 0.25f, 0.8f).Normalized;
+                Gm.Ellipsoid(body, ec + dir * 0.062f, new V3(0.036f, 0.012f, 0.010f), Frame.Look(dir, V3.Up), pupil, 7, 4);
+                // Legs: the hind legs folded tight against the body, the front legs short and propping the body up.
+                V3 hip = P(0.24f * sgn, 0.18f, -0.20f), knee = P(0.40f * sgn, 0.17f, 0.06f), ankle = P(0.32f * sgn, 0.055f, -0.28f), toe = P(0.42f * sgn, 0.014f, -0.04f);
+                Gm.Loft(body, new[] { hip, V3.Lerp(hip, knee, 0.5f), knee }, new[] { 0.11f, 0.12f, 0.07f }, new[] { 0.10f, 0.11f, 0.065f }, V3.Up, legCol, 8);
+                Gm.Loft(body, new[] { knee, ankle }, new[] { 0.066f, 0.040f }, new[] { 0.060f, 0.036f }, V3.Up, legCol, 7);
+                Gm.Loft(body, new[] { ankle, toe }, new[] { 0.038f, 0.026f }, new[] { 0.028f, 0.016f }, V3.Up, legCol, 6);
+                V3 sh = P(0.22f * sgn, 0.20f, 0.24f), elbow = P(0.30f * sgn, 0.10f, 0.28f), hand = P(0.24f * sgn, 0.014f, 0.41f);
+                Gm.Loft(body, new[] { sh, elbow }, new[] { 0.072f, 0.050f }, new[] { 0.066f, 0.046f }, V3.Up, legCol, 6);
+                Gm.Loft(body, new[] { elbow, hand }, new[] { 0.046f, 0.032f }, new[] { 0.042f, 0.022f }, V3.Up, legCol, 6);
+                for (int f = -1; f <= 1; f++)
+                {
+                    Gm.Stick(body, hand, hand + P(0.03f * sgn + f * 0.03f, -0.004f, 0.05f), 0.014f, 0.010f, legCol, 4);
+                    Gm.Stick(body, toe, toe + P(0.02f * sgn + f * 0.035f, -0.004f, 0.07f), 0.013f, 0.009f, legCol, 4);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>A spotted salamander, in body lengths (normalised after): stout, glossy black-slate, a broad flat head, two rows of bright yellow spots (orange on the head).</summary>
+        private static Model M14SpottedSalamander(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Body", MatKind.Palette, 0.65f);
+            var body = m.AddPart("Body", pal, V3.Zero);
+            Col slate = C(0x262930), yellow = C(0xF6C81A), orange = C(0xF59A1A), eyeCol = C(0x0C0C0E);
+            const int K = 14;
+            var pts = new V3[K]; var rx = new float[K]; var ry = new float[K];
+            for (int i = 0; i < K; i++)
+            {
+                float t = i / (K - 1f);
+                rx[i] = M14SalWidth(t);
+                ry[i] = t < 0.13f ? rx[i] * 0.62f : t < 0.5f ? rx[i] * 0.78f : rx[i] * (0.78f + 0.5f * (t - 0.5f));
+                pts[i] = P((float)Math.Sin(t * 4.6f) * 0.045f * Math.Min(1f, t * 2.5f), ry[i] * 0.95f, 0.5f - t);
+            }
+            rx[0] = 0.030f; ry[0] = 0.020f;
+            Gm.Loft(body, pts, rx, ry, V3.Up, slate, 10);
+            // Two rows of spots, staggered a little; a station's centre, widths and tangent are interpolated along the loft.
+            float[] ts = { 0.05f, 0.17f, 0.25f, 0.33f, 0.41f, 0.49f, 0.57f, 0.65f, 0.73f, 0.81f };
+            for (int s = 0; s < ts.Length; s++)
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                {
+                    float t = ts[s] + (sgn > 0 ? 0.022f : 0f);
+                    M14SalStation(pts, rx, ry, t, out V3 c, out float sx, out float syy, out V3 tan);
+                    V3 side = V3.Cross(V3.Up, tan).Normalized;
+                    float a = (s == 0 ? 45f : 40f) * (float)Math.PI / 180f;
+                    V3 pos = c + side * (sx * (float)Math.Sin(a) * sgn) + V3.Up * (syy * (float)Math.Cos(a));
+                    V3 nrm = side * ((float)Math.Sin(a) / sx * sgn) + V3.Up * ((float)Math.Cos(a) / syy);
+                    float r = 0.021f * Math.Min(1f, sx / 0.060f + 0.25f);
+                    M14Spot(body, pos, nrm, tan, r, r * 1.15f, s == 0 ? orange : yellow, 7);
+                }
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                M14SalStation(pts, rx, ry, 0.06f, out V3 hc, out float hx, out float hy, out V3 ht);
+                V3 hs = V3.Cross(V3.Up, ht).Normalized;
+                Gm.Ellipsoid(body, hc + hs * (hx * 0.72f * sgn) + V3.Up * (hy * 0.62f), 0.016f, 0.016f, 0.016f, eyeCol, 6, 4);
+                // Stout legs from the shoulder and the hip, four splayed toes each.
+                foreach (float lt in new[] { 0.19f, 0.47f })
+                {
+                    M14SalStation(pts, rx, ry, lt, out V3 c, out float sx, out float syy, out V3 tan);
+                    V3 side = V3.Cross(V3.Up, tan).Normalized;
+                    V3 a = c + side * (sx * 0.8f * sgn) + V3.Up * (-syy * 0.2f);
+                    V3 b = a + side * (0.065f * sgn) + V3.Up * 0.005f;
+                    V3 foot = b + side * (0.018f * sgn) + P(0f, -b.y + 0.006f, 0f) + tan * (lt < 0.3f ? 0.025f : -0.015f);
+                    Gm.Stick(body, a, b, 0.022f, 0.018f, slate, 6);
+                    Gm.Stick(body, b, foot, 0.018f, 0.013f, slate, 6);
+                    for (int f = 0; f < 4; f++)
+                    {
+                        float fa = (-50f + f * 33f) * (float)Math.PI / 180f;
+                        V3 fd = side * ((float)Math.Sin(fa + 0.5f) * sgn) + tan * (float)Math.Cos(fa + 0.5f) * (lt < 0.3f ? 1f : -0.4f);
+                        Gm.Stick(body, foot, foot + fd.Normalized * 0.022f + P(0f, -0.004f, 0f), 0.006f, 0.004f, slate, 3);
+                    }
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        private static float M14SalWidth(float t)
+        {
+            if (t < 0.08f) return 0.032f + (0.064f - 0.032f) * t / 0.08f;          // the broad head
+            if (t < 0.13f) return 0.064f + (0.054f - 0.064f) * (t - 0.08f) / 0.05f; // the neck
+            if (t < 0.20f) return 0.054f + (0.068f - 0.054f) * (t - 0.13f) / 0.07f;
+            if (t < 0.50f) return 0.068f;                                          // the stout trunk
+            return 0.068f * (1f - (t - 0.5f) / 0.5f * 0.94f);                      // the tail
+        }
+
+        private static void M14SalStation(V3[] pts, float[] rx, float[] ry, float t, out V3 c, out float sx, out float sy, out V3 tan)
+        {
+            float f = Math.Max(0f, Math.Min(pts.Length - 1.001f, t * (pts.Length - 1)));
+            int i = (int)f;
+            float k = f - i;
+            c = V3.Lerp(pts[i], pts[i + 1], k);
+            sx = rx[i] + (rx[i + 1] - rx[i]) * k;
+            sy = ry[i] + (ry[i + 1] - ry[i]) * k;
+            tan = (pts[i + 1] - pts[i]).Normalized;
+        }
+
+        // ------------------------------------------------------------------ 1.14: plants
+
+        /// <summary>
+        /// A white trillium, measured whole (0.30 m to the petal tips): one stem, a whorl of three broad leaves, and on a short stalk one flower of
+        /// three white petals, three green sepals and a yellow centre. The flower is the "Head" part, and Focus sits on it.
+        /// </summary>
+        private static Model M14Trillium(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Plant", MatKind.PaletteDouble, 0.3f);
+            var plant = m.AddPart("Plant", pal, V3.Zero);
+            var head = m.AddPart("Head", pal, V3.Zero);
+            m.focusPart = "Head";
+            Col stem = C(0x5E8A3A), leaf = C(0x3E7A2C), leaf2 = C(0x4A8834), sepal = C(0x6A9A44), petal = C(0xFAFAF4), petal2 = C(0xEFF0E6), anther = C(0xF2CE2A), ovary = C(0xD8E6B0);
+            float whorlH = 0.215f;
+            V3 node = P(0.004f, whorlH, 0f);
+            Stem(plant, P(0f, 0f, 0f), node, 0.0032f, 0.0026f, stem, 0.006f);
+            for (int i = 0; i < 3; i++)
+            {
+                float yaw = (i * 120f + 30f) * (float)Math.PI / 180f;
+                V3 d = P((float)Math.Cos(yaw), 0.06f, (float)Math.Sin(yaw));
+                Gm.Leaf(plant, node, d, 0.115f, 0.088f, 0.020f, i % 2 == 0 ? leaf : leaf2, 7, 0.72f);
+            }
+            V3 fc = P(0.008f, whorlH + 0.058f, 0.006f);
+            Gm.Stick(plant, node, fc, 0.0018f, 0.0015f, stem, 5);
+            Frame hf = Frame.Euler(-10f, 20f, 0f);
+            for (int i = 0; i < 3; i++) // the sepals, between the petals and lower
+            {
+                float a = (i * 120f + 60f) * (float)Math.PI / 180f;
+                V3 dir = hf.Apply(P((float)Math.Cos(a), 0.25f, (float)Math.Sin(a))).Normalized;
+                V3 side = V3.Cross(hf.y, dir).Normalized;
+                Gm.Strip(head, new[] { fc, fc + dir * 0.017f + hf.y * 0.001f, fc + dir * 0.033f }, new[] { 0.003f, 0.0055f, 0.0006f }, side, sepal);
+            }
+            for (int i = 0; i < 3; i++) // the petals: cupped at the base, then spreading
+            {
+                float a = i * 120f * (float)Math.PI / 180f;
+                V3 dir = hf.Apply(P((float)Math.Cos(a), 0f, (float)Math.Sin(a))).Normalized, up = hf.y;
+                V3 side = V3.Cross(up, dir).Normalized;
+                V3[] pp = { fc + up * 0.002f, fc + dir * 0.008f + up * 0.012f, fc + dir * 0.020f + up * 0.021f, fc + dir * 0.032f + up * 0.025f, fc + dir * 0.042f + up * 0.023f };
+                Gm.Strip(head, pp, new[] { 0.004f, 0.0120f, 0.0175f, 0.0165f, 0.0065f }, side, i == 1 ? petal2 : petal);
+            }
+            Gm.Ellipsoid(head, fc + hf.y * 0.006f, new V3(0.0028f, 0.0045f, 0.0028f), hf, ovary, 8, 4);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = (k * 60f + 30f) * (float)Math.PI / 180f;
+                V3 d = hf.Apply(P((float)Math.Cos(a), 0f, (float)Math.Sin(a)));
+                V3 s0 = fc + hf.y * 0.004f + d * 0.0015f, s1 = fc + hf.y * 0.012f + d * 0.0045f;
+                Gm.Stick(head, s0, s1, 0.0005f, 0.0006f, anther, 4);
+                Gm.Ellipsoid(head, s1, 0.0010f, 0.0016f, 0.0010f, anther, 5, 3);
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>
+        /// Canada goldenrod, measured whole (0.80 m): a leafy stem and, at the top, a plume of arching branches crowded with tiny golden flowers on
+        /// their upper sides. The plume is the "Head" part, and Focus sits on it.
+        /// </summary>
+        private static Model M14Goldenrod(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Plant", MatKind.PaletteDouble, 0.2f);
+            var plant = m.AddPart("Plant", pal, V3.Zero);
+            var head = m.AddPart("Head", pal, V3.Zero);
+            m.focusPart = "Head";
+            var rng = new Random(97);
+            Col stem = C(0x6E8A3E), leaf = C(0x4E7A30), leaf2 = C(0x5A8638), twig = C(0x8A9A48);
+            Col[] golds = { C(0xF2C21E), C(0xE6AC16), C(0xF8D440), C(0xEDB820) };
+            float H = 0.70f, bow = 0.015f;
+            V3 top = P(0.02f, H, 0f);
+            Stem(plant, P(0f, 0f, 0f), top, 0.0036f, 0.0022f, stem, bow);
+            for (int i = 0; i < 15; i++) // narrow pointed leaves all the way up, smaller toward the top
+            {
+                float t = 0.12f + i * 0.052f;
+                float yaw = (i * 137.5f) * (float)Math.PI / 180f;
+                V3 d = P((float)Math.Cos(yaw), 0.25f, (float)Math.Sin(yaw));
+                V3 root = P(0.02f * t + bow * 4f * t * (1f - t), H * t, 0f);
+                Gm.Leaf(plant, root, d, 0.10f - 0.045f * t, 0.016f - 0.006f * t, 0.02f, i % 2 == 0 ? leaf : leaf2, 5, 0.7f);
+            }
+            // The plume: side branches from the top 12 cm, the lower ones longer, each arching out and over, crowded along its upper side with
+            // clusters of tiny flowers (each cluster one elongated blob and a small round one); the leader arches too.
+            const int nb = 12;
+            for (int b = 0; b <= nb; b++)
+            {
+                bool leader = b == nb;
+                float s = b / (float)(nb - 1);
+                V3 attach = leader ? top : P(0.02f * (0.84f + 0.16f * s), H - 0.12f + 0.12f * s, 0f);
+                float yaw = (b * 137.5f + 15f) * (float)Math.PI / 180f;
+                V3 dir = leader ? P(0.45f, 0f, 0.2f).Normalized : P((float)Math.Cos(yaw), 0f, (float)Math.Sin(yaw));
+                float L = leader ? 0.075f : 0.024f + 0.058f * (1f - 0.65f * s);
+                var cp = new V3[5];
+                for (int k = 0; k < 5; k++)
+                {
+                    float tk = k / 4f;
+                    float lift = leader ? L * (1.1f * tk - 0.55f * tk * tk) : L * (0.65f * tk - 0.85f * tk * tk);
+                    cp[k] = attach + dir * (L * tk * (leader ? 0.6f : 1f)) + V3.Up * lift;
+                }
+                Gm.Loft(head, cp, 0.0008f, twig, 4);
+                int N = Math.Max(3, (int)(L / 0.0068f));
+                for (int k = 0; k < N; k++)
+                {
+                    float tk = 0.14f + 0.86f * k / Math.Max(1f, N - 1f);
+                    float fi = tk * 4f;
+                    int ii = Math.Min(3, (int)fi);
+                    V3 pos = V3.Lerp(cp[ii], cp[ii + 1], fi - ii), tan = cp[ii + 1] - cp[ii];
+                    float r = Rf(rng, 0.0042f, 0.0058f) * (leader ? 1.1f : 1f - 0.25f * tk);
+                    Gm.Ellipsoid(head, pos + P(0f, r * 0.55f, 0f), new V3(r, r * 0.8f, r * 1.7f), Frame.Look(tan, V3.Up), golds[rng.Next(golds.Length)], 5, 3);
+                    V3 jitter = P(Rf(rng, -r, r), r * 1.1f, Rf(rng, -r, r));
+                    Gm.Ellipsoid(head, pos + jitter, r * 0.6f, r * 0.5f, r * 0.6f, golds[rng.Next(golds.Length)], 4, 2);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>
+        /// A cardinal flower, measured whole (0.70 m): a leafy stem and a 0.2 m spike of intense scarlet tubular flowers (three lower lobes, two
+        /// narrow upper ones and the staminal column), buds at the top. The spike is the "Head" part, and Focus sits on it.
+        /// </summary>
+        private static Model M14CardinalFlower(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Plant", MatKind.PaletteDouble, 0.35f);
+            var plant = m.AddPart("Plant", pal, V3.Zero);
+            var head = m.AddPart("Head", pal, V3.Zero);
+            m.focusPart = "Head";
+            Col stem = C(0x5A7A34), leaf = C(0x3E6A2A), leaf2 = C(0x4A7630), scarlet = C(0xE2142E), scarlet2 = C(0xC80E26), deep = C(0x9A0A1E), bud = C(0xB81828), tip = C(0xE8D8D2);
+            float H0 = 0.50f, H1 = 0.69f;
+            V3 sb = P(0.010f, H0, 0f);
+            Stem(plant, P(0f, 0f, 0f), sb, 0.0034f, 0.0024f, stem, 0.010f);
+            for (int i = 0; i < 12; i++)
+            {
+                float t = 0.08f + i * 0.075f;
+                float yaw = (i * 137.5f + 40f) * (float)Math.PI / 180f;
+                V3 d = P((float)Math.Cos(yaw), 0.35f, (float)Math.Sin(yaw));
+                Gm.Leaf(plant, P(0.010f * t + 0.01f * 4f * t * (1f - t), H0 * t, 0f), d, 0.095f - 0.04f * t, 0.020f - 0.006f * t, 0.012f, i % 2 == 0 ? leaf : leaf2, 5, 0.75f);
+            }
+            V3 st = P(0.012f, H1, 0f);
+            Gm.Stick(head, sb, st, 0.0024f, 0.0012f, stem, 5);
+            const int n = 16;
+            for (int k = 0; k < n; k++)
+            {
+                float t = k / (n - 1f);
+                float yaw = (k * 137.5f) * (float)Math.PI / 180f;
+                V3 dir = P((float)Math.Cos(yaw), 0f, (float)Math.Sin(yaw));
+                V3 axis = V3.Lerp(sb, st, 0.04f + 0.92f * t);
+                V3 sideV = V3.Cross(V3.Up, dir).Normalized;
+                if (t > 0.76f) // buds at the top
+                {
+                    V3 bp = axis + dir * 0.004f + V3.Up * 0.004f;
+                    Gm.Stick(head, axis, bp, 0.0007f, 0.0006f, stem, 3);
+                    Gm.Ellipsoid(head, bp + (dir * 0.3f + V3.Up).Normalized * 0.005f, new V3(0.0025f, 0.0025f, 0.006f), Frame.Look(dir * 0.3f + V3.Up, dir), bud, 6, 3);
+                    continue;
+                }
+                V3 b0 = axis + dir * 0.004f;
+                Gm.Stick(head, axis, b0, 0.0008f, 0.0007f, stem, 3);                                   // the flower stalk
+                V3 b1 = b0 + dir * 0.021f + V3.Up * 0.010f;
+                Gm.Stick(head, b0, b1, 0.0025f, 0.0034f, scarlet2, 6);                                  // the tube, flaring
+                for (int j = -1; j <= 1; j++) // three lower lobes spreading down and out
+                {
+                    V3 ld = (dir * 0.62f + V3.Up * -0.70f + sideV * (j * 0.62f)).Normalized;
+                    V3 wd = V3.Cross(ld, dir).Normalized;
+                    Gm.Strip(head, new[] { b1, b1 + ld * 0.010f, b1 + ld * 0.019f }, new[] { 0.0024f, 0.0055f, 0.0012f }, wd, scarlet);
+                }
+                for (int j = -1; j <= 1; j += 2) // two narrow upper lobes
+                {
+                    V3 ud = (dir * 0.35f + V3.Up * 0.85f + sideV * (j * 0.40f)).Normalized;
+                    V3 wd = V3.Cross(ud, dir).Normalized;
+                    Gm.Strip(head, new[] { b1, b1 + ud * 0.007f, b1 + ud * 0.014f }, new[] { 0.0014f, 0.0019f, 0.0006f }, wd, scarlet);
+                }
+                V3 col = b1 + dir * 0.005f + V3.Up * 0.013f;
+                Gm.Stick(head, b1, col, 0.0007f, 0.0006f, deep, 4);                                     // the staminal column
+                Gm.Ellipsoid(head, col, 0.0010f, 0.0014f, 0.0010f, tip, 5, 3);
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ 1.14: fungi
+
+        /// <summary>
+        /// An artist's conk, authored for the trunk convention (as LunaMoth and GrayTreefrog): its flat back is the bark at y = 0 (curved a little
+        /// to hug a trunk of about 0.28 m radius), +Y out of the bark, +Z up the trunk, pivot at the middle of the back. A woody half-disc shelf:
+        /// zoned brown-grey on top, a white growing rim, a flat white underside.
+        /// </summary>
+        private static Model M14ArtistsConk(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Fungus", MatKind.Palette, 0.12f);
+            var part = m.AddPart("Shelf", pal, V3.Zero);
+            const float W = 0.10f, D = 0.12f, T = 0.040f, Rim = 0.012f, TrunkR = 0.28f;
+            const int A = 18;
+            Col[] zones = { C(0x5A4A3E), C(0x6E5E50), C(0x54473C), C(0x7E6E5E), C(0x645446), C(0x8C7E6C), C(0xA89C88), C(0xEFEBE0) };
+            float[] edges = { 0f, 0.22f, 0.38f, 0.52f, 0.64f, 0.75f, 0.85f, 0.93f, 1f };
+            Col under = C(0xF4F1E8), back = C(0x4A3E34);
+            Func<float, float, float, V3> at = (r, a, z) =>
+            {
+                float x = W * r * (float)Math.Sin(a);
+                float y = D * r * (float)Math.Cos(a) + ((float)Math.Sqrt(TrunkR * TrunkR - x * x) - TrunkR);
+                return P(x, y, z);
+            };
+            Func<float, float, float> zTop = (r, a) => T * (1f - r * r) * 0.85f + Rim + 0.0018f * (float)Math.Sin(a * 5f + 0.7f) * r;
+            Func<float, float> zBot = r => -0.004f + 0.004f * r;
+            const float half = (float)Math.PI * 0.5f;
+            // The zoned top, one band of vertices per colour so each band keeps its own palette cell.
+            for (int zi = 0; zi < zones.Length; zi++)
+            {
+                int steps = zi == 0 ? 3 : 1;
+                for (int st = 0; st < steps; st++)
+                {
+                    float r0 = edges[zi] + (edges[zi + 1] - edges[zi]) * st / steps, r1 = edges[zi] + (edges[zi + 1] - edges[zi]) * (st + 1) / steps;
+                    int b0 = part.v.Count;
+                    foreach (float r in new[] { r0, r1 })
+                        for (int ai = 0; ai <= A; ai++)
+                        {
+                            float a = -half + 2f * half * ai / A, rr = Math.Max(r, 0.03f), e = 0.01f;
+                            V3 du = at(rr + e, a, zTop(rr + e, a)) - at(rr - e, a, zTop(rr - e, a));
+                            V3 dv = at(rr, a + e, zTop(rr, a + e)) - at(rr, a - e, zTop(rr, a - e));
+                            V3 n = V3.Cross(du, dv);
+                            if (n.z < 0f) n = -n;
+                            M14V(part, at(r, a, zTop(r, a)), n, zones[zi]);
+                        }
+                    for (int ai = 0; ai < A; ai++)
+                    {
+                        int a0 = b0 + ai, a1 = a0 + 1, c0 = a0 + A + 1, c1 = c0 + 1;
+                        TriFan(part, a0, a1, c0); TriFan(part, a1, c1, c0);
+                    }
+                }
+            }
+            // The white rim (a wall from the top edge down to the underside) and the flat white underside.
+            {
+                int b0 = part.v.Count;
+                for (int ai = 0; ai <= A; ai++)
+                {
+                    float a = -half + 2f * half * ai / A;
+                    V3 n = P((float)Math.Sin(a), (float)Math.Cos(a), 0f);
+                    M14V(part, at(1f, a, zTop(1f, a)), n, zones[zones.Length - 1]);
+                    M14V(part, at(1f, a, zBot(1f)), n, zones[zones.Length - 1]);
+                }
+                for (int ai = 0; ai < A; ai++)
+                {
+                    int a0 = b0 + ai * 2, a1 = a0 + 2;
+                    TriFan(part, a0, a1, a0 + 1); TriFan(part, a1, a1 + 1, a0 + 1);
+                }
+                b0 = part.v.Count;
+                const int Rn = 3;
+                for (int ri = 0; ri <= Rn; ri++)
+                    for (int ai = 0; ai <= A; ai++)
+                    {
+                        float r = ri / (float)Rn, a = -half + 2f * half * ai / A;
+                        M14V(part, at(r, a, zBot(r)), P(0f, 0f, -1f), under);
+                    }
+                for (int ri = 0; ri < Rn; ri++)
+                    for (int ai = 0; ai < A; ai++)
+                    {
+                        int a0 = b0 + ri * (A + 1) + ai, a1 = a0 + 1, c0 = a0 + A + 1, c1 = c0 + 1;
+                        TriFan(part, a0, a1, c0); TriFan(part, a1, c1, c0);
+                    }
+                // The back against the bark, closing the two straight edges (a = +-90 degrees).
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                {
+                    b0 = part.v.Count;
+                    const int Bn = 6;
+                    for (int ri = 0; ri <= Bn; ri++)
+                    {
+                        float r = ri / (float)Bn, a = sgn * half;
+                        M14V(part, at(r, a, zTop(r, a)), P(0f, -1f, 0f), back);
+                        M14V(part, at(r, a, zBot(r)), P(0f, -1f, 0f), back);
+                    }
+                    for (int ri = 0; ri < Bn; ri++)
+                    {
+                        int a0 = b0 + ri * 2, a1 = a0 + 2;
+                        TriFan(part, a0, a1, a0 + 1); TriFan(part, a1, a1 + 1, a0 + 1);
+                    }
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        /// <summary>One small bell-capped mushroom (a fairy ring mushroom): slim tough stem, pale gills, tan cap with a darker raised centre.</summary>
+        private static void M14RingMushroom(Part part, V3 baseP, float height, float capR, float tiltDeg, float yaw, Col cap, Col umbo, Col stem, Col gills)
+        {
+            Frame f = Frame.Euler(tiltDeg, yaw, 0f);
+            float sr = capR * 0.16f;
+            Gm.Lathe(part, new[] { new V2(0f, 0f), new V2(sr * 1.3f, 0f), new V2(sr * 1.1f, height * 0.3f), new V2(sr * 0.9f, height), new V2(0f, height) }, f, baseP, stem, 6);
+            V3 top = baseP + f.Apply(P(0f, height, 0f));
+            Gm.Lathe(part, new[] { new V2(0f, capR * 0.12f), new V2(capR * 0.97f, -capR * 0.20f), new V2(capR * 0.99f, -capR * 0.16f), new V2(0f, capR * 0.2f) }, f, top, gills, 9);
+            var dome = new V2[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i / 5f * (float)Math.PI * 0.5f;
+                dome[i] = new V2(capR * (float)Math.Pow(Math.Cos(a), 0.7), -capR * 0.20f + capR * 0.78f * (float)Math.Sin(a));
+            }
+            Gm.Lathe(part, dome, f, top, cap, 9);
+            var crown = new V2[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float a = (0.6f + 0.4f * i / 2f) * (float)Math.PI * 0.5f;
+                crown[i] = new V2(i == 2 ? 0f : capR * (float)Math.Pow(Math.Cos(a), 0.7), -capR * 0.20f + capR * 0.78f * (float)Math.Sin(a) + (i == 2 ? capR * 0.06f : 0f));
+            }
+            Gm.Lathe(part, new[] { dome[3], crown[0], crown[1], crown[2] }, f, top, umbo, 9);
+        }
+
+        /// <summary>A fairy ring of Marasmius oreades, 0.9 m across: about fifteen small tan bell-capped mushrooms in a loose ring. The ground inside is left to the terrain.</summary>
+        private static Model M14FairyRing(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var pal = m.AddMat("Fungus", MatKind.Palette, 0.25f);
+            var part = m.AddPart("Ring", pal, V3.Zero);
+            var rng = new Random(83);
+            Col cap = C(0xC9A26E), cap2 = C(0xD4B07C), umbo = C(0xA87E4E), stem = C(0xE2D2B2), gills = C(0xEFE4CC);
+            const int count = 15;
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i + Rf(rng, -0.3f, 0.3f)) * 2f * (float)Math.PI / count;
+                float R = 0.42f + Rf(rng, -0.03f, 0.03f);
+                V3 bp = P(R * (float)Math.Cos(a), 0f, R * (float)Math.Sin(a));
+                bool young = i % 5 == 3;
+                float h = young ? Rf(rng, 0.020f, 0.026f) : Rf(rng, 0.030f, 0.042f), capR = young ? Rf(rng, 0.010f, 0.012f) : Rf(rng, 0.015f, 0.019f);
+                M14RingMushroom(part, bp, h, capR, Rf(rng, 2f, 14f), Rf(rng, 0f, 360f), i % 2 == 0 ? cap : cap2, umbo, stem, gills);
+                if (i % 4 == 1) // now and then a second one beside the first
+                {
+                    float b = a + Rf(rng, -0.08f, 0.08f);
+                    V3 bp2 = P((R + Rf(rng, -0.04f, 0.04f)) * (float)Math.Cos(b), 0f, (R + Rf(rng, -0.04f, 0.04f)) * (float)Math.Sin(b));
+                    M14RingMushroom(part, bp2, Rf(rng, 0.024f, 0.036f), Rf(rng, 0.012f, 0.016f), Rf(rng, 6f, 18f), Rf(rng, 0f, 360f), cap2, umbo, stem, gills);
+                }
+            }
+            m.AddGroup("Focus", V3.Zero);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ 1.14: an orb weaver
+
+        /// <summary>
+        /// A yellow garden spider head-down at the hub of its orb web, 0.45 m across with its two grass-stem anchors. The web is a vertical plane
+        /// (x across, y up) facing +Z; the spider shows its back to +Z. Radials, a capture spiral and the frame are thin two-sided strips; the
+        /// white zigzag runs down from the hub. The spider is its own part ("Spider") and Focus sits on it.
+        /// </summary>
+        private static Model M14GardenSpider(string key, float S)
+        {
+            var m = new Model { key = key, size = S };
+            var silk = m.AddMat("Web", MatKind.PaletteDouble, 0.6f);
+            var pal = m.AddMat("Spider", MatKind.Palette, 0.45f);
+            var web = m.AddPart("Web", silk, V3.Zero);
+            var sp = m.AddPart("Spider", pal, V3.Zero);
+            m.focusPart = "Spider";
+            Col thread = C(0xE4E8EC), zig = C(0xFFFFFF), grass = C(0x9AA05A), grass2 = C(0x86924E);
+            const float hubY = 0.25f, stemX = 0.20f, stemH = 0.44f, half = 0.0003f;
+            V3 hub = P(0f, hubY, 0f);
+
+            Action<V3, V3, float, Col> strand = (a, b, hw, c) =>
+            {
+                V3 d = b - a;
+                V3 wd = P(-d.y, d.x, 0f).Normalized;
+                Gm.Strip(web, new[] { a, b }, new[] { hw, hw }, wd, c);
+            };
+            // The two grass stems the web is slung between, with a blade each.
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                Gm.Loft(web, new[] { P(sgn * stemX, 0f, 0f), P(sgn * (stemX + 0.004f), stemH * 0.5f, 0.002f), P(sgn * (stemX - 0.002f), stemH, 0f) },
+                    new[] { 0.0024f, 0.0018f, 0.0010f }, new[] { 0.0024f, 0.0018f, 0.0010f }, V3.Fwd, grass, 5, false, true);
+                Gm.Leaf(web, P(sgn * stemX, 0.05f, 0f), P(sgn * 0.15f, 1f, 0.35f), 0.16f, 0.007f, 0.03f, grass2, 4, 0.6f);
+            }
+            // The frame: an octagon round the hub, deeper below it (orb webs hang lower than their hub).
+            var fr = new V3[8];
+            for (int k = 0; k < 8; k++)
+            {
+                float a = (22.5f + 45f * k) * (float)Math.PI / 180f;
+                float R = (float)Math.Sin(a) < 0f ? 0.180f : 0.150f;
+                fr[k] = hub + P((float)Math.Cos(a) * R, (float)Math.Sin(a) * R, 0f);
+            }
+            Func<float, float> rayR = th =>
+            {
+                V3 d = P((float)Math.Cos(th), (float)Math.Sin(th), 0f);
+                for (int k = 0; k < 8; k++)
+                {
+                    V3 p0 = fr[k] - hub, p1 = fr[(k + 1) % 8] - hub, e = p1 - p0;
+                    float den = d.x * e.y - d.y * e.x;
+                    if (Math.Abs(den) < 1e-9f) continue;
+                    float t = (p0.x * e.y - p0.y * e.x) / den, s = (p0.x * d.y - p0.y * d.x) / den;
+                    if (t > 0f && s >= -1e-4f && s <= 1.0001f) return t;
+                }
+                return 0.15f;
+            };
+            for (int k = 0; k < 8; k++) strand(fr[k], fr[(k + 1) % 8], half, thread);
+            // Anchor lines out to the stems.
+            int[] left = { 3, 4 }, right = { 0, 7 };
+            foreach (int k in left) strand(fr[k], P(-stemX, Math.Max(0.05f, Math.Min(stemH - 0.01f, hubY + (fr[k].y - hubY) * 1.4f)), 0f), half, thread);
+            foreach (int k in right) strand(fr[k], P(stemX, Math.Max(0.05f, Math.Min(stemH - 0.01f, hubY + (fr[k].y - hubY) * 1.4f)), 0f), half, thread);
+            strand(fr[1], P(stemX - 0.002f, stemH - 0.01f, 0f), half, thread);
+            strand(fr[2], P(-stemX + 0.002f, stemH - 0.01f, 0f), half, thread);
+            strand(fr[5], P(-stemX, 0.06f, 0f), half, thread);
+            strand(fr[6], P(stemX, 0.06f, 0f), half, thread);
+            // Radials from the hub to the frame, then the capture spiral crossing them.
+            const int N = 22, Turns = 10;
+            const float rIn = 0.032f;
+            var thetas = new float[N];
+            for (int i = 0; i < N; i++)
+            {
+                thetas[i] = (i * 360f / N + 4f) * (float)Math.PI / 180f;
+                V3 d = P((float)Math.Cos(thetas[i]), (float)Math.Sin(thetas[i]), 0f);
+                strand(hub + d * 0.004f, hub + d * rayR(thetas[i]), half, thread);
+            }
+            V3 prev = hub;
+            for (int j = 0; j <= Turns * N; j++)
+            {
+                float th = thetas[j % N], s = j / (float)(Turns * N);
+                float r = rIn + (rayR(th) * 0.92f - rIn) * s;
+                V3 cur = hub + P((float)Math.Cos(th) * r, (float)Math.Sin(th) * r, 0f);
+                if (j > 0) strand(prev, cur, half, thread);
+                prev = cur;
+            }
+            // The stabilimentum: a white zigzag band down from the hub, just in front of the threads.
+            V3 zprev = hub + P(0f, -0.020f, 0.0004f);
+            for (int i = 1; i <= 12; i++)
+            {
+                V3 cur = hub + P(i % 2 == 0 ? -0.006f : 0.006f, -0.020f - 0.0075f * i, 0.0004f);
+                strand(zprev, cur, 0.0009f, zig);
+                zprev = cur;
+            }
+
+            // The spider, built in its own frame (x right, y its back, z its head) and turned head-down with its back toward +Z.
+            var f = new Frame { x = V3.Right, y = V3.Fwd, z = -V3.Up };
+            V3 sc = hub + P(0f, 0f, 0.0035f);
+            Func<V3, V3> W = l => sc + f.Apply(l);
+            Col black = C(0x18161A), yellow = C(0xF2C21C), cream = C(0xF4E6A0), silver = C(0xD6D6CE), orange = C(0xD8952A), legBlack = C(0x1C1A1A), dark = C(0x2A2420);
+            V3 ac = P(0f, 0.0005f, -0.0092f), arr = P(0.0062f, 0.0042f, 0.0090f);
+            Gm.Ellipsoid(sp, W(ac), arr, f, black, 12, 7);                                             // the abdomen
+            Func<float, float, V3> onAbdomen = (x, z) =>
+            {
+                float q = 1f - (x / arr.x) * (x / arr.x) - ((z - ac.z) / arr.z) * ((z - ac.z) / arr.z);
+                return P(x, ac.y + arr.y * (float)Math.Sqrt(Math.Max(0f, q)), z);
+            };
+            Func<V3, V3> abNormal = l => f.Apply(P(l.x / (arr.x * arr.x), (l.y - ac.y) / (arr.y * arr.y), (l.z - ac.z) / (arr.z * arr.z)));
+            float[] pz = { -0.0040f, -0.0078f, -0.0118f, -0.0152f }, px = { 0.0034f, 0.0040f, 0.0035f, 0.0023f };
+            for (int i = 0; i < pz.Length; i++)
+                for (int sgn = -1; sgn <= 1; sgn += 2)
+                {
+                    V3 l = onAbdomen(px[i] * sgn, pz[i]);
+                    M14Spot(sp, W(l), abNormal(l), f.z, 0.0019f - 0.0002f * i, 0.0022f - 0.0002f * i, yellow, 7); // the yellow side patches
+                }
+            foreach (float z in new[] { -0.0060f, -0.0100f, -0.0140f })
+            {
+                V3 l = onAbdomen(0f, z);
+                M14Spot(sp, W(l), abNormal(l), f.z, 0.0008f, 0.0009f, yellow, 5);                        // the small spots down the middle
+            }
+            {
+                V3 l = onAbdomen(0f, -0.0013f);
+                M14Spot(sp, W(l), abNormal(l), f.z, 0.0042f, 0.0015f, cream, 8);                        // the pale front band
+            }
+            Gm.Ellipsoid(sp, W(P(0f, 0.0002f, 0.0022f)), P(0.0034f, 0.0022f, 0.0040f), f, silver, 10, 6); // the silvery cephalothorax
+            Gm.Ellipsoid(sp, W(P(0f, -0.0006f, 0.0060f)), P(0.0012f, 0.0010f, 0.0010f), f, dark, 6, 3);  // chelicerae
+            // Eight banded legs held in pairs, so that they make an X: I and II forward, III short, IV back.
+            float[] ang = { 24f, 38f, 128f, 152f }, len = { 0.024f, 0.022f, 0.012f, 0.021f };
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                for (int l = 0; l < 4; l++)
+                {
+                    float a = ang[l] * (float)Math.PI / 180f;
+                    V3 d = P(sgn * (float)Math.Sin(a), 0f, (float)Math.Cos(a));
+                    V3 root = P(0.0026f * sgn, -0.0004f, 0.0022f) + d * 0.0006f;
+                    V3 knee = root + d * (len[l] * 0.42f) + P(0f, 0.0035f, 0f);
+                    V3 ankle = root + d * (len[l] * 0.80f) + P(0f, 0.0010f, 0f);
+                    V3 foot = root + d * len[l] + P(0f, -0.0030f - root.y, 0f);
+                    V3 mid = V3.Lerp(root, knee, 0.5f), b0 = V3.Lerp(knee, ankle, 0.40f), b1 = V3.Lerp(knee, ankle, 0.62f);
+                    Gm.Stick(sp, W(root), W(mid), 0.00050f, 0.00046f, orange, 3);
+                    Gm.Stick(sp, W(mid), W(knee), 0.00046f, 0.00042f, legBlack, 3);
+                    Gm.Stick(sp, W(knee), W(b0), 0.00040f, 0.00036f, legBlack, 3);
+                    Gm.Stick(sp, W(b0), W(b1), 0.00038f, 0.00034f, yellow, 3);
+                    Gm.Stick(sp, W(b1), W(ankle), 0.00034f, 0.00030f, legBlack, 3);
+                    Gm.Stick(sp, W(ankle), W(foot), 0.00028f, 0.00016f, legBlack, 3);
+                }
             m.AddGroup("Focus", V3.Zero);
             return m;
         }

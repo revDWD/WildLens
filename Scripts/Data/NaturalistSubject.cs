@@ -629,10 +629,10 @@ namespace WildLens.Data
             var s = New("six_spotted_tiger_beetle", "Six-spotted Tiger Beetle", "Cicindela sexguttata", SubjectGroup.Beetle,
                 "Brilliant metallic green, with a few tiny white spots near the tips of its wing cases and long legs for running down ants and flies. " +
                 "It hunts on bare, sunlit ground where a path runs through the woods, and suns itself on fallen logs, from mid-morning on bright days.",
-                0.013f, "sunny paths and logs in the woods", SubjectBehaviour.Still, SubjectHabitat.PathEdge, Daytime, 0f, 8);
+                0.014f, "sunny paths and logs in the woods", SubjectBehaviour.Still, SubjectHabitat.PathEdge, Daytime, 0f, 8);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Sunshine;
-            s.fillForGrade = new Vector2(0.04f, 0.068f); // 1.3 cm on the ground: Excellent within 1.07 m (crouched, about a metre off), Good within 1.8 m; on a log top, easier
+            s.fillForGrade = new Vector2(0.042f, 0.072f); // 1.4 cm on the ground: Excellent within 1.09 m (crouched, about a metre off), Good within 1.87 m; on a log top, easier
             s.generatedModel = SmallLifeModel.TigerBeetle;
             return s;
         }
@@ -642,10 +642,10 @@ namespace WildLens.Data
             var s = New("carolina_grasshopper", "Carolina Grasshopper", "Dissosteira carolina", SubjectGroup.Grasshopper,
                 "Dusty brown to match bare soil, until it flies: then black hindwings with a pale yellow border flash open, and it lands a few metres on " +
                 "and goes still again. Look on the dry, warm verges of the meadow paths in the heat of the day, and come in slowly.",
-                0.05f, "dry meadow verges, warm days", SubjectBehaviour.Hops, SubjectHabitat.MeadowVerge, Daytime, 0f, 10);
+                0.045f, "dry meadow verges, warm days", SubjectBehaviour.Hops, SubjectHabitat.MeadowVerge, Daytime, 0f, 10);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Warm;
-            s.fillForGrade = new Vector2(0.10f, 0.19f); // 5 cm, a hopper: Excellent within 1.47 m (reachable crouched from 1.3 m), Good to the 2.5 m limit
+            s.fillForGrade = new Vector2(0.10f, 0.18f); // 4.5 cm, a hopper: Excellent within 1.4 m (reachable crouched from 1.3 m), Good within 2.5 m
             s.generatedModel = SmallLifeModel.Grasshopper;
             return s;
         }
@@ -680,10 +680,10 @@ namespace WildLens.Data
             var s = New("dog_day_cicada", "Dog-day Cicada", "Neotibicen canicularis", SubjectGroup.Cicada,
                 "Green and black with clear, green-veined wings, it spent years underground as a nymph sucking sap from roots. The males' long, rising " +
                 "buzz is the sound of a hot afternoon; look for one clinging head-up to the bark of a trunk on warm days.",
-                0.05f, "tree trunks, warm days", SubjectBehaviour.Still, SubjectHabitat.Trunk, Daytime, 0f, 6);
+                0.045f, "tree trunks, warm days", SubjectBehaviour.Still, SubjectHabitat.Trunk, Daytime, 0f, 6);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Warm;
-            s.fillForGrade = new Vector2(0.14f, 0.26f); // 5 cm on bark 0.4 to 1.6 m up: Excellent within 1.08 m, Good within 2 m
+            s.fillForGrade = new Vector2(0.13f, 0.24f); // 4.5 cm on bark 0.4 to 1.6 m up: Excellent within 1.05 m, Good within 1.94 m
             s.generatedModel = SmallLifeModel.Cicada;
             return s;
         }
@@ -693,10 +693,10 @@ namespace WildLens.Data
             var s = New("mourning_cloak", "Mourning Cloak", "Nymphalis antiopa", SubjectGroup.Butterfly,
                 "Velvety maroon-brown wings with a ragged cream border and a row of blue spots. It lives about ten months, longer than almost any other " +
                 "butterfly, and drinks tree sap rather than nectar: look for one basking on a sunny trunk, opening and closing its wings.",
-                0.075f, "sunny tree trunks", SubjectBehaviour.Flits, SubjectHabitat.Trunk, Daytime, 0f, 5);
+                0.085f, "sunny tree trunks", SubjectBehaviour.Flits, SubjectHabitat.Trunk, Daytime, 0f, 5);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Sunshine;
-            s.fillForGrade = new Vector2(0.18f, 0.35f); // 7.5 cm on bark: Excellent within 1.2 m, Good within 2.3 m
+            s.fillForGrade = new Vector2(0.20f, 0.38f); // 8.5 cm on bark: Excellent within 1.25 m, Good within 2.4 m
             s.generatedModel = SmallLifeModel.MourningCloak;
             return s;
         }
@@ -721,10 +721,10 @@ namespace WildLens.Data
             var s = New("common_green_darner", "Common Green Darner", "Anax junius", SubjectGroup.Dragonfly,
                 "A big dragonfly with a green thorax and, in the male, a sky-blue abdomen; some fly south in autumn like birds. It patrols still ponds on " +
                 "warm days and rests on a reed stem at the margin, never by running water.",
-                0.075f, "pond margins, warm days", SubjectBehaviour.Perches, SubjectHabitat.WaterEdge, Daytime, 0f, 5);
+                0.078f, "pond margins, warm days", SubjectBehaviour.Perches, SubjectHabitat.WaterEdge, Daytime, 0f, 5);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Warm;
-            s.generatedModel = SmallLifeModel.GreenDarner; // default fill (0.18, 0.35): Excellent within 1.2 m of its perch
+            s.generatedModel = SmallLifeModel.GreenDarner; // default fill (0.18, 0.35): Excellent within 1.25 m of its perch
             return s;
         }
 
@@ -746,7 +746,7 @@ namespace WildLens.Data
             var s = New("canada_goldenrod", "Canada Goldenrod", "Solidago canadensis", SubjectGroup.Wildflower,
                 "Tall stems in clumps topped by arching plumes of tiny yellow flowers, late in the summer. It is blamed for hay fever but its pollen is " +
                 "too heavy to blow about: bees carry it. Look along the meadow verges, and watch the plumes for bees.",
-                0.70f, "meadow verges, in clumps", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Daytime, 0f, 12);
+                0.80f, "meadow verges, in clumps", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Daytime, 0f, 12);
             // Graded on a 12 cm plume (the model's focus point): fill = 0.48 / d, so Good within 2.4 m and Excellent within 1.41 m.
             s.focusPartSize = 0.12f;
             s.fillForGrade = new Vector2(0.20f, 0.34f);
@@ -759,7 +759,7 @@ namespace WildLens.Data
             var s = New("artists_conk", "Artist's Conk", "Ganoderma applanatum", SubjectGroup.Fungus,
                 "A hard, flat bracket, brown above and white below, that grows a new layer every year on the trunks of old or dying trees. Scratch the " +
                 "white underside and the line turns brown and stays: artists draw on it. Look low on the trunks in the woods.",
-                0.14f, "low on old trunks", SubjectBehaviour.Still, SubjectHabitat.Trunk, Always, 0f, 6);
+                0.20f, "low on old trunks", SubjectBehaviour.Still, SubjectHabitat.Trunk, Always, 0f, 6);
             s.name = "Subject_ArtistsConk"; // no apostrophe in the asset's file name
             // Graded on an 8 cm part of the shelf (the model's focus point): fill = 0.32 / d, so Good within 1.78 m and Excellent within 1.0 m.
             s.focusPartSize = 0.08f;
@@ -787,7 +787,7 @@ namespace WildLens.Data
             var s = New("cardinal_flower", "Cardinal Flower", "Lobelia cardinalis", SubjectGroup.Wildflower,
                 "A spike of tubular flowers of the deepest red, on wet banks in late summer. Few insects can reach the nectar; ruby-throated hummingbirds " +
                 "pollinate it. Look along the creek banks and the pond's margin.",
-                0.6f, "creek banks and the pond margin", SubjectBehaviour.Still, SubjectHabitat.WaterEdge, Daytime, 0f, 8);
+                0.70f, "creek banks and the pond margin", SubjectBehaviour.Still, SubjectHabitat.WaterEdge, Daytime, 0f, 8);
             // Graded on the 10 cm head of the spike (the model's focus point): fill = 0.4 / d, so Good within 2.0 m and Excellent within 1.25 m.
             s.focusPartSize = 0.10f;
             s.fillForGrade = new Vector2(0.20f, 0.32f);
@@ -800,7 +800,7 @@ namespace WildLens.Data
             var s = New("yellow_garden_spider", "Yellow Garden Spider", "Argiope aurantia", SubjectGroup.Spider,
                 "A big black-and-yellow orb weaver that hangs head-down at the centre of its web, often beside a thick zigzag of silk. It eats much of " +
                 "the web each evening and spins it again; look among the tall meadow plants beside the paths.",
-                0.35f, "tall meadow growth beside the paths", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Light, 0f, 6);
+                0.45f, "tall meadow growth beside the paths", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Light, 0f, 6);
             // The web is the model; the grade is taken on the 5 cm spider (the model's focus point): fill = 0.2 / d, so Good within 2.0 m and Excellent within 1.11 m.
             s.focusPartSize = 0.05f;
             s.fillForGrade = new Vector2(0.10f, 0.18f);

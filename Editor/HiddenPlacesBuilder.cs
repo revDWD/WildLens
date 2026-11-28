@@ -512,6 +512,14 @@ namespace WildLens.EditorTools
 
         private Vector3? PlanCabin(List<string> notes)
         {
+            var cabin = PlanCabinSite(notes);
+            // 1.14: the Nurse Log is planned after every older place (NurseLogBuilder.cs), so none of their choices can see it.
+            R14PlanNurseLog(notes);
+            return cabin;
+        }
+
+        private Vector3? PlanCabinSite(List<string> notes)
+        {
             Vector3 tPos = _terrain.transform.position, size = _terrain.terrainData.size;
             float best = float.MinValue;
             Vector3? chosen = null;
@@ -693,6 +701,7 @@ namespace WildLens.EditorTools
             Residence(hidden, "Cabin den", TerrainUtil.Ground(c + across * 0.4f), 1f, "striped_skunk");
             AddViewpoint(group, "Old Cabin Ruins", TerrainUtil.Ground(c - across * 7.5f - along * 3f) + Vector3.up * 1.6f, c + Vector3.up * 0.8f);
             Discovery(hidden, c, "Old Cabin Ruins", "Fieldstone and a chimney, all that's left of a homestead. The woods are taking it back; a bluebird keeps the fence.", 8f);
+            R14BuildNurseLog(hidden); // 1.14: after every older place is built, from its own random stream
         }
 
         // ================================================================== 1.10 fallbacks
@@ -720,22 +729,26 @@ namespace WildLens.EditorTools
         private void BuildSkunkAtMeadowEdge(Transform parent)
         {
             var blind = _sites.Find(x => x.kind == DestinationKind.ObservationBlind);
-            if (blind == null) return;
-            Vector3 side = Vector3.Cross(Vector3.up, blind.facing);
-            Vector3 edge = TerrainUtil.Ground(blind.centre + side * blind.radius * 0.75f);
-            Residence(parent, "Meadow-edge den", TerrainUtil.Ground(edge + side * 4f), 3f, "striped_skunk");
+            if (blind != null)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, blind.facing);
+                Vector3 edge = TerrainUtil.Ground(blind.centre + side * blind.radius * 0.75f);
+                Residence(parent, "Meadow-edge den", TerrainUtil.Ground(edge + side * 4f), 3f, "striped_skunk");
+            }
+            R14BuildNurseLog(parent); // 1.14: with no cabin the Nurse Log is built here instead (a no-op unless PlanCabin ran)
         }
 
         // ================================================================== for the terrain painter
 
-        /// <summary>Bare, dry ground (0..1): the shelter's floor under its roof.</summary>
+        /// <summary>Bare, dry ground (0..1): the shelter's floor under its roof; 1.14: the Nurse Log's root pit.</summary>
         private float GeographyBare(Vector3 p)
         {
-            if (_shelter == null) return 0f;
+            float pit = R14NurseLogBare(p); // 1.14: the earth the Nurse Log's root plate tore up
+            if (_shelter == null) return pit;
             _shelter.Local(p, out float x, out float z);
-            if (z > 1f || z < -3.4f || Mathf.Abs(x) > 3.2f) return 0f;
-            return (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 3.2f, Mathf.Abs(x)))) *
-                   (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 1f, z)));
+            if (z > 1f || z < -3.4f || Mathf.Abs(x) > 3.2f) return pit;
+            return Mathf.Max(pit, (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 3.2f, Mathf.Abs(x)))) *
+                   (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 1f, z))));
         }
 
         /// <summary>No terrain grass here: the Hidden Pond's water and the shelter's floor.</summary>
