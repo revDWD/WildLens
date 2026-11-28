@@ -16,6 +16,12 @@ namespace WildLens.EditorTools
         private const float Sink = 0.18f;      // metres set into the ground
         private const float MaxExtend = 3.5f;  // longer than this is a design problem, not a slope
 
+        private static bool UnderPackBridge(Transform t)
+        {
+            for (var p = t.parent; p != null; p = p.parent) if (p.name == PackFittings.BridgeChildName) return true;
+            return false;
+        }
+
         public static int Run(Transform root)
         {
             int fixedCount = 0;
@@ -24,6 +30,7 @@ namespace WildLens.EditorTools
             {
                 var t = r.transform;
                 if (System.Array.IndexOf(SupportNames, t.name) < 0) continue;
+                if (UnderPackBridge(t)) continue; // 1.14: a pack bridge's own parts are placed as measured, never stretched
                 if (Vector3.Dot(t.up, Vector3.up) < 0.97f) continue; // only upright supports
                 Bounds b = r.bounds;
                 float bottom = b.min.y;

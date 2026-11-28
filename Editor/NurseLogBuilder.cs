@@ -29,7 +29,7 @@ namespace WildLens.EditorTools
     ///   axis height     fitted line through the lowest ground under the trunk (centre and ±r/2 either side), lowered until the
     ///                   worst-case underside (axis − 0.82 r: the mesh's flattened underside, 0.9 r, less its ±8.5% lumps; measured
     ///                   0.90 r outside Unity) is 8 cm below the ground everywhere. Nominal sink 0.08 + 0.08 r ≈ 13 cm at the
-    ///                   tightest sample; a length whose ground leaves it buried more than 0.48 m anywhere (a bump), or pitched
+    ///                   tightest sample; a length whose ground leaves it buried more than 0.25 m anywhere (a bump: the thin end never low enough to step onto), or pitched
     ///                   over 9°, is rejected, so it can neither float nor bridge a dip.
     ///   top             axis + 1.07 r (lumps and moss) ≈ ground + 0.98 m (r 0.55) to 1.27 m (r 0.7): chest height, not climbable.
     ///   root plate      radius 1.45–1.65 m (rim 0.81–1.19 of that), 0.5 m thick, its lowest point 0.35 m in the ground. Its
@@ -100,6 +100,9 @@ namespace WildLens.EditorTools
             for (int k = 0; k < count; k++) { plan.gaps[k] = D(0.25f, 0.6f); plan.yaws[k] = k == 0 ? 0f : D(-5f, 5f); plan.lats[k] = k == 0 ? 0f : D(-0.25f, 0.25f); }
             plan.meshSeed = rng.Next(1, 100000);
 
+            // Older rocks, logs and stumps (what MacroBuilder.FindRocks / FindDeadWood list, in hierarchy order): the place is never sited
+            // within 8 m of one, nor with one in the viewpoint's cone, so the build deletes none of them and no older small life moves.
+            var older = R14OlderWoodAndRock();
             Vector3 tPos = _terrain.transform.position, size = _terrain.terrainData.size;
             float half = plan.length * 0.5f, best = float.MinValue;
             List<R14LogPiece> bestPieces = null;
@@ -119,6 +122,8 @@ namespace WildLens.EditorTools
                 float forest = Forest(p);
                 if (forest < 0.5f || MaxSlope(p, 8f) > 12f) continue;
                 if (NearSite(p, 40f + half) || NearHiddenPlace(p, 50f + half)) continue;
+                var near = new List<Vector3>();
+                foreach (var q in older) if (TerrainUtil.FlatDistance(q, p) < half + 14f) near.Add(q);
                 Vector3 fn = TerrainUtil.Flat(TerrainUtil.SampleNormal(p));
                 Vector3 contour = fn.sqrMagnitude > 1e-4f ? Vector3.Cross(Vector3.up, fn.normalized) : Vector3.forward;
                 float[] offsets = slope < 2f ? new[] { 0f, 30f, 60f, 90f, 120f, 150f } : new[] { 0f, 15f, -15f, 30f, -30f };
@@ -136,6 +141,14 @@ namespace WildLens.EditorTools
                         worstPitch = Mathf.Max(worstPitch, Mathf.Abs(Mathf.Atan(pc.b) * Mathf.Rad2Deg));
                     }
                     if (!ok || TerrainUtil.SlopeDegrees(pieces[0].Ground(0f)) > 12f) continue;
+                    R14View(pieces[0], R14Uphill(p, Vector3.Cross(Vector3.up, pieces[0].dir)), out Vector3 eyeG, out Vector3 look);
+                    foreach (var q in near)
+                    {
+                        if (R14InView(q, eyeG, look)) { ok = false; break; }
+                        foreach (var pc in pieces) if (R14SegDist(q, pc.start, pc.start + pc.dir * pc.horiz) < 8f) { ok = false; break; }
+                        if (!ok) break;
+                    }
+                    if (!ok) continue;
                     float score = forest * 4f + Mathf.Min(pd, 110f) * 0.02f - Mathf.Max(0f, pd - 110f) * 0.05f
                                   - worstBurial * 4f - worstPitch * 0.15f - slope * 0.1f - Mathf.Abs(off) * 0.01f;
                     if (score > best) { best = score; bestPieces = pieces; bestCentre = p; bestDir = d; bestPd = pd; }
@@ -184,7 +197,7 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>
-        /// Fits a straight length to the ground (see the class notes): false when it would be pitched over 9°, buried over 0.48 m by a
+        /// Fits a straight length to the ground (see the class notes): false when it would be pitched over 9°, buried over 0.25 m by a
         /// bump, or lie on ground steeper than <paramref name="maxSlope"/> or in a keep-out.
         /// </summary>
         private bool R14Fit(R14LogPiece pc, float maxSlope)
@@ -217,7 +230,7 @@ namespace WildLens.EditorTools
             a += c;
             float burial = 0f;
             for (int i = 0; i <= n; i++) burial = Mathf.Max(burial, gs[i] - (a + b * hs[i] - 0.9f * rs[i]));
-            if (burial > 0.48f) return false;
+            if (burial > 0.25f) return false; // 1.14 review: was 0.48 (the thin crown end, r ≈ 0.45, could sink to under 0.4 m high)
             pc.a = a; pc.b = b; pc.burial = burial;
             return true;
         }
@@ -258,8 +271,7 @@ namespace WildLens.EditorTools
             Vector3 rootBase = first.Ground(0f);
             Vector3 mid = pieces[pieces.Count > 2 ? 1 : 0].Ground(pieces[pieces.Count > 2 ? 1 : 0].horiz * 0.5f);
             // Uphill side (the viewpoint looks down onto the trunk's back from there); the sunny side faces south (−Z).
-            Vector3 grad = TerrainUtil.Flat(TerrainUtil.SampleNormal(pl.centre)); // points downhill
-            float uphill = Vector3.Dot(grad, side0) > 0f ? -1f : 1f;
+            float uphill = R14Uphill(pl.centre, side0);
             float sunny = side0.z <= 0f ? 1f : -1f;
 
             // ---- decide where everything goes (before clearing, so the clearing covers it)
@@ -272,8 +284,7 @@ namespace WildLens.EditorTools
             }
 
             // The viewpoint: uphill, 5.5 m off the trunk's first length, looking down onto its back with the root plate in frame.
-            Vector3 eyeGround = TerrainUtil.Ground(TerrainUtil.Flat(first.start + dir0 * first.horiz * 0.45f) + side0 * uphill * (first.rStart + 5.5f));
-            Vector3 lookAt = first.Axis(first.horiz * 0.4f) + Vector3.up * 0.4f;
+            R14View(first, uphill, out Vector3 eyeGround, out Vector3 lookAt); // the same as the plan checked
 
             // The smaller log beside the giant: angled 25–50° off it, on the downhill side first, its near end 0.7 m clear.
             R14LogPiece cross = null;
@@ -328,7 +339,7 @@ namespace WildLens.EditorTools
             }
 
             // ---- clear what stood there (trees, bushes, rocks, logs), then build
-            R14Clear(p =>
+            int cleared = R14Clear(p =>
             {
                 if (DistToTrunk(p) < maxR * 1.22f + 1.4f) return true;
                 if (TerrainUtil.FlatDistance(p, rootBase) < pl.plateR + 1.2f) return true;
@@ -337,7 +348,7 @@ namespace WildLens.EditorTools
                 foreach (var q in stoneSpots) if (TerrainUtil.FlatDistance(p, q) < 1.2f) return true;
                 return TerrainUtil.FlatDistance(p, eyeGround) < 1.2f;
             });
-            ClearCone(eyeGround, TerrainUtil.Flat(lookAt - eyeGround).normalized, 20f, TerrainUtil.FlatDistance(eyeGround, lookAt));
+            cleared += R14Clear(p => R14InView(p, eyeGround, lookAt)); // trees and bushes only (ClearCone would take rocks too)
 
             var group = new GameObject("The Nurse Log").transform;
             group.SetParent(hidden, false);
@@ -476,8 +487,8 @@ namespace WildLens.EditorTools
                     sap.transform.localScale *= k2;
                     sap.transform.position = top - nrm * 0.04f;
                     sap.name = "Seedling";
-                    var fe = sap.GetComponent<EnvironmentFeature>();
-                    if (fe != null) { fe.radius *= k2; fe.height *= k2; }
+                    // No EnvironmentFeature: a seedling on a log is not a tree for the wildlife's nearest-tree tests.
+                    foreach (var fe in sap.GetComponentsInChildren<EnvironmentFeature>()) Object.DestroyImmediate(fe);
                     MakeStaticExceptSway(sap);
                     AddDistanceCull(sap, 0.012f);
                     seedlings++;
@@ -630,25 +641,69 @@ namespace WildLens.EditorTools
                 if (free) break;
             }
             Residence(group, "Nurse log box turtle", turtle, 0.9f, "eastern_box_turtle");
-            Vector3 chip = TerrainUtil.Ground(TerrainUtil.Flat(first.start + dir0 * 1.2f) + side0 * uphill * (first.RadiusAt(1.2f) * 1.1f + 1f));
+            Vector3 chip = TerrainUtil.Ground(TerrainUtil.Flat(first.start + dir0 * 1.2f) + side0 * uphill * (first.RadiusAt(1.2f) * 1.1f + 2.2f)); // 2.2 m off the trunk: clear of the root plate
             Residence(group, "Nurse log chipmunk", chip, 0.8f, "eastern_chipmunk");
             AddViewpoint(group, "The Nurse Log", eyeGround + Vector3.up * 1.5f, lookAt);
             Discovery(hidden, TerrainUtil.Ground(pl.centre), "The Nurse Log", "An old giant, fallen long ago; a row of young trees now grows from its back.", pl.length * 0.5f + 3f);
             _r14Notes?.Add($"The Nurse Log {pl.length:0.0} m long and {pl.r0 * 2f:0.00} m thick in {pieces.Count} lengths ({sections.Count} mossy sections), " +
-                           $"{seedlings} seedlings on its back, {deadWood} pieces of dead wood for small life{(cross == null ? " (no room for the smaller log)" : "")}, " +
+                           $"{seedlings} seedlings on its back, {deadWood} pieces of dead wood for small life, {cleared} trees and bushes cleared{(cross == null ? " (no room for the smaller log)" : "")}, " +
                            $"{pl.pathDistance:0} m from the nearest path");
         }
 
-        /// <summary>Removes trees, bushes and non-tree features (rocks, logs) of the built reserve where <paramref name="inside"/> holds: one scene query.</summary>
-        private void R14Clear(System.Func<Vector3, bool> inside)
+        /// <summary>
+        /// Removes trees and bushes where <paramref name="inside"/> holds, and returns how many. Never a rock, log or stump: MacroBuilder lists those
+        /// in hierarchy order, so deleting one would move older small life (the plan keeps the place 8 m from every one instead).
+        /// </summary>
+        private int R14Clear(System.Func<Vector3, bool> inside)
         {
+            int before = _treeObjects.Count + _bushObjects.Count;
             RemoveWhere(_treeObjects, inside);
             RemoveWhere(_bushObjects, inside);
-            var doomed = new List<GameObject>();
+            return before - _treeObjects.Count - _bushObjects.Count;
+        }
+
+        /// <summary>Positions of every older rock, log and stump in the built reserve: Rock and Log features, dead wood by MacroBuilder's names, and the Logs group's children.</summary>
+        private static List<Vector3> R14OlderWoodAndRock()
+        {
+            var list = new List<Vector3>();
+            Transform root = null;
             foreach (var f in SceneQuery.FindAll<EnvironmentFeature>())
-                if (f != null && f.kind != FeatureKind.Tree && inside(f.transform.position) && f.transform.root.name == WildLensSliceBuilder.RootName)
-                    doomed.Add(f.gameObject);
-            foreach (var d in doomed) if (d != null) Object.DestroyImmediate(d);
+            {
+                if (f == null || f.transform.root.name != WildLensSliceBuilder.RootName) continue;
+                root = f.transform.root;
+                if (f.kind == FeatureKind.Rock || f.kind == FeatureKind.Log) list.Add(f.transform.position);
+            }
+            if (root != null)
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    string n = t.name;
+                    if (n == "Mossy Log" || n == "Stump" || n == "Fallen Log" || (t.parent != null && t.parent.name == "Logs")) list.Add(t.position);
+                }
+            return list;
+        }
+
+        /// <summary>+1 or −1: which side of the trunk (along <paramref name="side0"/>) is uphill at <paramref name="centre"/>.</summary>
+        private static float R14Uphill(Vector3 centre, Vector3 side0)
+        {
+            Vector3 grad = TerrainUtil.Flat(TerrainUtil.SampleNormal(centre)); // points downhill
+            return Vector3.Dot(grad, side0) > 0f ? -1f : 1f;
+        }
+
+        /// <summary>The viewpoint: uphill, 5.5 m off the trunk's first length, looking down onto its back with the root plate in frame.</summary>
+        private static void R14View(R14LogPiece first, float uphill, out Vector3 eyeGround, out Vector3 lookAt)
+        {
+            Vector3 side0 = Vector3.Cross(Vector3.up, first.dir);
+            eyeGround = TerrainUtil.Ground(TerrainUtil.Flat(first.start + first.dir * first.horiz * 0.45f) + side0 * uphill * (first.rStart + 5.5f));
+            lookAt = first.Axis(first.horiz * 0.4f) + Vector3.up * 0.4f;
+        }
+
+        /// <summary>At the viewpoint (within 1.2 m) or inside its 20° cone out to the look-at point.</summary>
+        private static bool R14InView(Vector3 p, Vector3 eye, Vector3 look)
+        {
+            Vector3 to = TerrainUtil.Flat(p - eye);
+            float d = to.magnitude;
+            if (d < 1.2f) return true;
+            return d < TerrainUtil.FlatDistance(eye, look) && Vector3.Angle(TerrainUtil.Flat(look - eye), to) < 20f;
         }
 
         /// <summary>Flat distance from a point to a segment.</summary>

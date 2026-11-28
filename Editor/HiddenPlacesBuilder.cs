@@ -514,7 +514,8 @@ namespace WildLens.EditorTools
         {
             var cabin = PlanCabinSite(notes);
             // 1.14: the Nurse Log is planned after every older place (NurseLogBuilder.cs), so none of their choices can see it.
-            R14PlanNurseLog(notes);
+            try { R14PlanNurseLog(notes); }
+            catch (System.Exception e) { _r14NurseLog = null; notes.Add("no Nurse Log (planning failed: " + e.Message + ")"); } // never cancels the ravine or the older places
             return cabin;
         }
 

@@ -933,7 +933,8 @@ namespace WildLens.Data
             s.secondaryColor = new Color(0.86f, 0.74f, 0.56f); // the buff flanks and face stripes
             s.accentColor = new Color(0.2f, 0.14f, 0.1f);      // the dark stripes
             s.habitat = HabitatPreference.ForestEdge;
-            s.groupCount = 0; s.groupSize = new Vector2Int(1, 2); // one or two to a residence (residents only)
+            // One to a residence (residents only): a second member would be placed 1.5 to 4.5 m from home in any direction, which can be inside a log or a rock.
+            s.groupCount = 0; s.groupSize = new Vector2Int(1, 1);
             s.spawnDistanceFromTrail = new Vector2(3f, 15f);
             s.preferredHotspots = HotspotType.BrushPile | HotspotType.MatureTree; s.hotspotAffinity = 0.7f;
             s.gait = GaitStyle.Bursty;
@@ -958,8 +959,9 @@ namespace WildLens.Data
         }
 
         /// <summary>
-        /// 1.14: the turkey vulture, on the red-tailed hawk's soaring brain and model (tinted near-black, the second material reddish). Out only on fair days
-        /// from 10:00 to the end of midday (thermals), by the 1.10 "away unless fair" data: otherwise it is on its roost, out of sight. Silent on purpose (VoiceBank).
+        /// 1.14: the turkey vulture, on the red-tailed hawk's soaring brain and model (tinted near-black, the second material reddish). Always present, never
+        /// away: it soars over the ridge through the midday period (11:00 to 15:30) when it is fair, and otherwise sits on its perch, visibly, by the hawk's own
+        /// data (fairOnlyPeriods + foulPlace, rainPlace). Silent on purpose (VoiceBank).
         /// </summary>
         public static SpeciesDefinition TurkeyVulture()
         {
@@ -987,18 +989,18 @@ namespace WildLens.Data
             Awareness(s, aware: 45f, alert: 30f, flee: 16f, gain: 0.8f, decay: 0.08f, patience: 3.5f, startle: 0.9f);
             // 0.70 m long and 1.7 m across: high overhead it is a long-lens bird, like the hawk (0.8 / 45 m).
             s.photoSizeScale = 0.85f; s.clearPhotoDistance = 50f; s.observationTime = 1.5f;
-            s.behaviors.Add(new BehaviorOption(AnimalActivity.Flying, 5f, 25f, 50f));
-            s.behaviors.Add(new BehaviorOption(AnimalActivity.Perched, 1.2f, 10f, 25f));
-            // Over the ridge in the morning, over open ground (the nearest meadow) at midday; on a snag otherwise. WHETHER it is there at all is the habit below.
-            s.rhythm = new DailyRhythm(RhythmPlace.Perch, RhythmPlace.Perch, RhythmPlace.Ridge, RhythmPlace.Meadow, RhythmPlace.Perch, RhythmPlace.Perch);
+            // The hawk's balance (3 / 3): the brain does not choose perching by place, so a heavier flying weight would keep it circling even at its roost hours.
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Flying, 3f, 25f, 50f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Perched, 3f, 15f, 40f));
+            // DailyRhythm order: dawn, morning, midday, golden hour, dusk, night. On its perch (the Overlook snag) at dawn and through the morning (7:00 to 11:00,
+            // before the thermals), over the ridge through midday (11:00 to 15:30: "late morning to mid afternoon"), back on the perch from golden hour on.
+            s.rhythm = new DailyRhythm(RhythmPlace.Perch, RhythmPlace.Perch, RhythmPlace.Ridge, RhythmPlace.Perch, RhythmPlace.Perch, RhythmPlace.Perch);
+            // Thermals, as the hawk's data does it (and it works for a flyer: the hawk has used it since 1.9): midday is fair-only, so a grey, wet or just-rained
+            // midday keeps it on its perch (foulPlace), and in rain it sits there too (rainPlace). It is never away: no awayUnlessFair, no AnimalRetreat.
             s.weatherHabits = Habits(RhythmPlace.Perch, false);
-            // Thermals: out only in the morning and midday periods (to 15:30) of a fair day, and not before 10:00 (the ground has to warm); otherwise
-            // away on its roost (AnimalRetreat), exactly like the basking turtle and snake. Never because of the player.
-            s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(2, 3);
+            s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(3);
             s.weatherHabits.foulPlace = RhythmPlace.Perch;
-            s.weatherHabits.awayUnlessFair = true;
-            s.weatherHabits.fairFromHour = 10f;
-            Hint(s, "It needs the rising air of a fair day: look for it over the ridge from late morning to mid afternoon; on grey or wet days it stays on its roost.");
+            Hint(s, "On a fair day it rides the rising air over the ridge from late morning to mid afternoon; early, late and in grey or wet weather it sits hunched on its perch.");
             return s;
         }
 

@@ -77,6 +77,8 @@ namespace WildLens.EditorTools
             public Bounds bounds;           // in the model's authored frame (its root's own rotation and scale included)
             public bool alongX;             // long axis X instead of Z: turned a quarter so it runs along the bridge
             public float length, widthM, height;
+            public float overallWidth, plankWidth; // 1.14 review: widthM is the PLANK width when it could be measured, else the overall width
+            public string widthNote = "";
             public float deckA, deckB, deckEnd, deckMid, sag; // model units, measured; sag = ends minus middle (positive: the middle is lower)
             public int parts, tris;
             public Material[][] materials;  // converted once, reused for every bridge
@@ -185,6 +187,7 @@ namespace WildLens.EditorTools
                     report.head = $"pack model '{p}': {F(m.bounds.size.x)} x {F(m.bounds.size.y)} x {F(m.bounds.size.z)} m (x/y/z, long axis {(m.alongX ? "X, turned a quarter" : "Z")}, " +
                                   $"{m.parts} parts, {m.tris} triangles); walking surface {F(m.deckA - m.bounds.min.y)} / {F(m.deckB - m.bounds.min.y)} m above its bottom at the two ends, " +
                                   $"{F(m.deckMid - m.bounds.min.y)} m at mid-span (sag {F(sagM)} m{(Mathf.Abs(sagM) > SagNote ? ": feet hover a little over the middle planks, the walk surface is the flat generated deck" : "")}); " +
+                                  $"width overall {F(m.overallWidth)} m, planks {(m.plankWidth > 0f ? F(m.plankWidth) + " m (the width scale uses the planks)" : "not measured: " + m.widthNote + ", the width scale uses the overall width")}; " +
                                   $"placed with its end planks at the generated deck's top, height kept x1.00.";
                     return m;
                 }
@@ -240,6 +243,18 @@ namespace WildLens.EditorTools
             if (Mathf.Abs(dA - dB) > 0.2f) { why = $"{size}: its two ends are at different heights ({F(dA - b.min.y)} and {F(dB - b.min.y)} m)"; return null; }
             if (Mathf.Abs(sag) > MaxSag) { why = $"{size}: mid-span sags {F(sag)} m below the ends (more than {F(MaxSag)} m: feet would float over the planks)"; return null; }
 
+            // 1.14 review: the width scale must fit the PLANKS (not posts and rope anchors) to the generated deck, so its invisible colliders sit on what is seen.
+            float pA = PlankWidth(verts, tris, alongX, cW, width, lMin + length * 0.1f, dA);
+            float pB = PlankWidth(verts, tris, alongX, cW, width, lMin + length * 0.9f, dB);
+            float pM = PlankWidth(verts, tris, alongX, cW, width, lMin + length * 0.5f, dM);
+            float plank = Mathf.Min(pA, Mathf.Min(pB, pM)); // the narrowest place decides
+            string widthNote = "";
+            if (float.IsNaN(plank) || plank < 0.5f || plank > width + 0.01f)
+            {
+                widthNote = float.IsNaN(plank) ? "no plank edge found" : $"implausible {F(plank)} m";
+                plank = 0f;
+            }
+
             int triCount = 0;
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
                 if (mf != null && mf.sharedMesh != null)
@@ -247,7 +262,7 @@ namespace WildLens.EditorTools
                         if (mf.sharedMesh.GetTopology(k) == MeshTopology.Triangles) triCount += (int)(mf.sharedMesh.GetIndexCount(k) / 3);
             return new P14Bridge
             {
-                source = go, path = path, bounds = b, alongX = alongX, length = length, widthM = width, height = height,
+                source = go, path = path, bounds = b, alongX = alongX, length = length, widthM = plank > 0f ? plank : width, height = height, overallWidth = width, plankWidth = plank, widthNote = widthNote,
                 deckA = dA, deckB = dB, deckEnd = end, deckMid = dM, sag = sag, parts = parts, tris = triCount,
             };
         }
@@ -279,6 +294,44 @@ namespace WildLens.EditorTools
             if (answers.Count < 5) return float.NaN;
             answers.Sort();
             return answers[answers.Count / 2];
+        }
+
+        /// <summary>
+        /// 1.14 review: how wide the walking surface is at one point along the bridge (model units): vertical rays every 2.5 cm across the whole width, each at
+        /// three spots 5 cm apart along (a gap between planks cannot break the run), count as plank when the top of their lowest slab is within 8 cm of the
+        /// measured surface <paramref name="deck"/>. The answer is the unbroken run (one missed ray allowed) through the centre line; NaN when the centre misses.
+        /// </summary>
+        private static float PlankWidth(List<Vector3> v, List<int> t, bool alongX, float cW, float width, float l, float deck)
+        {
+            const float step = 0.025f;
+            int n = Mathf.CeilToInt(width / step);
+            int centre = n / 2;
+            var on = new bool[n + 1];
+            var hits = new List<float>();
+            for (int k = 0; k <= n; k++)
+            {
+                float ww = cW - width * 0.5f + k * step;
+                for (int a = -1; a <= 1 && !on[k]; a++)
+                {
+                    float lw = l + a * 0.05f;
+                    float x = alongX ? lw : ww, z = alongX ? ww : lw;
+                    hits.Clear();
+                    for (int i = 0; i + 2 < t.Count; i += 3)
+                        if (VerticalHit(v[t[i]], v[t[i + 1]], v[t[i + 2]], x, z, out float y)) hits.Add(y);
+                    if (hits.Count == 0) continue;
+                    hits.Sort();
+                    float top = hits[0];
+                    for (int h = 1; h < hits.Count && hits[h] - top < 0.12f; h++) top = hits[h];
+                    if (Mathf.Abs(top - deck) <= 0.08f) on[k] = true;
+                }
+            }
+            int c0 = -1;
+            for (int d = 0; d <= 2 && c0 < 0; d++) { if (centre - d >= 0 && on[centre - d]) c0 = centre - d; else if (centre + d <= n && on[centre + d]) c0 = centre + d; }
+            if (c0 < 0) return float.NaN;
+            int lo = c0, hi = c0;
+            while (lo - 1 >= 0 && (on[lo - 1] || (lo - 2 >= 0 && on[lo - 2]))) lo -= on[lo - 1] ? 1 : 2;
+            while (hi + 1 <= n && (on[hi + 1] || (hi + 2 <= n && on[hi + 2]))) hi += on[hi + 1] ? 1 : 2;
+            return (hi - lo) * step + step; // each ray stands for one step of width
         }
 
         /// <summary>Where a vertical line at (x, z) meets a triangle (false when it misses or the triangle stands on edge).</summary>
@@ -390,7 +443,7 @@ namespace WildLens.EditorTools
             catch (System.Exception e) { Debug.LogWarning("[WildLens] Pause icons: skipped (" + e.Message + ")"); }
         }
 
-        private static readonly string[] CogNames = { "cogwheel", "cog", "gear", "settings", "setting" };
+        private static readonly string[] CogNames = { "cogwheel", "cog", "gear" }; // 1.14 review: a bare "settings" could be any pack's art
         // Words that mean the image is not the plain icon (a button frame, a slot), or not about settings at all (no currency or reward art, ever).
         private static readonly string[] NotCogWords = { "coin", "gem", "gold", "cash", "money", "reward", "shop", "chest", "prize", "price", "star", "frame", "slot", "bg", "background", "button", "btn", "gearbox" };
 
@@ -418,7 +471,7 @@ namespace WildLens.EditorTools
 
         private static int SizeRank(int px) => px == 128 ? 0 : px == 256 ? 1 : px == 512 ? 2 : px >= 64 && px <= 1024 ? 3 : 4;
 
-        /// <summary>The best cog/gear/settings sprite in the project (Layer Lab's first, then the plainest name, then 128 or 256 px), or null with the reason.</summary>
+        /// <summary>The best cog/gear sprite in the project (square, at most 1024 px) (Layer Lab's first, then the plainest name, then 128 or 256 px), or null with the reason.</summary>
         internal static Sprite FindCogSprite(out string note)
         {
             var found = new List<(string path, int layer, int rank, int size, int px)>();
@@ -430,7 +483,7 @@ namespace WildLens.EditorTools
                     string p = AssetDatabase.GUIDToAssetPath(g);
                     if (string.IsNullOrEmpty(p) || !seen.Add(p) || p.StartsWith(GeneratedAssets.Root + "/", System.StringComparison.Ordinal)) continue;
                     string stem = Path.GetFileNameWithoutExtension(p), ls = Letters(stem);
-                    if (!ls.Contains("cog") && !ls.Contains("gear") && !ls.Contains("setting")) continue; // cheap test first: a project has thousands of textures
+                    if (!ls.Contains("cog") && !ls.Contains("gear")) continue; // cheap test first: a project has thousands of textures
                     int rank = CogRank(stem);
                     if (rank < 0) continue;
                     string lp = Letters(p);
@@ -439,14 +492,25 @@ namespace WildLens.EditorTools
                 }
             }
             catch (System.Exception e) { note = "the project could not be searched (" + e.Message + "); no icon."; return null; }
-            if (found.Count == 0) { note = "no cog, gear or settings image in the project; the Settings row has no icon."; return null; }
+            if (found.Count == 0) { note = "no cog or gear image in the project; the Settings row has no icon."; return null; }
             // Pixel sizes only for the few candidates (each texture is loaded once).
-            for (int i = 0; i < found.Count && i < 60; i++)
+            // 1.14 review: only roughly square images of at most 1024 px are icons; unmeasured ones are dropped too.
+            if (found.Count > 60) found.RemoveRange(60, found.Count - 60);
+            var shapes = new List<string>();
+            for (int i = found.Count - 1; i >= 0; i--)
             {
-                int px = 0;
-                try { var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(found[i].path); if (tex != null) px = Mathf.Max(tex.width, tex.height); } catch (System.Exception) { }
+                int w = 0, h = 0;
+                try { var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(found[i].path); if (tex != null) { w = tex.width; h = tex.height; } } catch (System.Exception) { }
+                int px = Mathf.Max(w, h);
+                if (w <= 0 || h <= 0 || px > 1024 || Mathf.Abs(w - h) > px * 0.1f)
+                {
+                    if (shapes.Count < 4) shapes.Add($"'{Path.GetFileName(found[i].path)}' {w}x{h}");
+                    found.RemoveAt(i);
+                    continue;
+                }
                 var f = found[i]; f.px = px; f.size = SizeRank(px); found[i] = f;
             }
+            if (found.Count == 0) { note = $"cog images found but none is a square icon of at most 1024 px ({string.Join(", ", shapes)}); the Settings row has no icon."; return null; }
             found.Sort((a, b) =>
                 a.layer != b.layer ? a.layer.CompareTo(b.layer) :
                 a.rank != b.rank ? a.rank.CompareTo(b.rank) :
