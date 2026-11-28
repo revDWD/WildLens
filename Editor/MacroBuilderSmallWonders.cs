@@ -29,6 +29,8 @@ namespace WildLens.EditorTools
             public List<Transform> trunks, bigTrunks, wood, rocks;
             public List<(Vector3 centre, float radius)> creekSpots, stillSpots;
             public readonly Dictionary<Transform, int> onLog = new Dictionary<Transform, int>();
+            public Transform group;                                      // the Macro Subjects group (read only: where the earlier trunk subjects sit)
+            public List<Vector3> barkSpots;                              // bark spots taken: the earlier trunk subjects' and each 1.14 one's
             public Vector3 colonyCentre;
             public int colonyLeft;
             public void BeginSubject() { onLog.Clear(); colonyLeft = 0; }
@@ -80,7 +82,25 @@ namespace WildLens.EditorTools
                         ctx.bigTrunks = ctx.trunks.FindAll(t => t != null && t.GetComponent<EnvironmentFeature>() != null && t.GetComponent<EnvironmentFeature>().radius >= 0.25f);
                     }
                     var trees = bracket && ctx.bigTrunks.Count > 0 ? ctx.bigTrunks : ctx.trunks;
-                    if (TryTrunk(rng, trees, ctx.onLog, out surface, out normal, MaxPerLog, bracket ? 0.3f : 0.4f, bracket ? 0.9f : 1.2f)) { onGround = false; return true; }
+                    if (ctx.barkSpots == null)
+                    {
+                        // Where the earlier trunk subjects already sit (read from the placed instances; their placement is untouched).
+                        ctx.barkSpots = new List<Vector3>();
+                        if (ctx.group != null)
+                            foreach (var m in ctx.group.GetComponentsInChildren<MacroSubject>())
+                                if (m != null && m.subject != null && m.subject.where == SubjectHabitat.Trunk) ctx.barkSpots.Add(m.transform.position);
+                    }
+                    // Up to four tries for a spot at least 0.3 m from every subject already on bark (a 20 cm conk and an 8 cm butterfly must not overlap).
+                    for (int attempt = 0; attempt < 4; attempt++)
+                    {
+                        if (!TryTrunk(rng, trees, ctx.onLog, out surface, out normal, MaxPerLog, bracket ? 0.3f : 0.4f, bracket ? 0.9f : 1.2f)) break;
+                        bool crowded = false;
+                        foreach (var q in ctx.barkSpots) if ((q - surface).sqrMagnitude < 0.09f) { crowded = true; break; }
+                        if (crowded) continue;
+                        ctx.barkSpots.Add(surface);
+                        onGround = false;
+                        return true;
+                    }
                     normal = Vector3.up;
                     if (bracket) return false; // a bracket on a log top would stand up like a fan: with no trunk free it is left out
                     if (TryDeadWood(rng, S14Wood(ctx, env), ctx.onLog, out surface)) { onGround = false; return true; }
@@ -168,7 +188,7 @@ namespace WildLens.EditorTools
                 {
                     float a = (float)rng.NextDouble() * Mathf.PI * 2f, r = rMin + (float)rng.NextDouble() * (rMax - rMin);
                     Vector3 q = TerrainUtil.Ground(ctx.colonyCentre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
-                    if (InKeepOut(q) || PathDistance(q) < 1f || TerrainUtil.SlopeDegrees(q) > 26f || CreekDistance(q) < creekMin || !S14GroundOk(q, 0.4f)) continue;
+                    if (InKeepOut(q) || PathDistance(q) < _s.trailWidth * 0.5f + 0.5f || TerrainUtil.SlopeDegrees(q) > 26f || CreekDistance(q) < creekMin || !S14GroundOk(q, 0.4f)) continue;
                     ctx.colonyLeft--;
                     p = q;
                     return true;
@@ -235,14 +255,18 @@ namespace WildLens.EditorTools
                 p = TerrainUtil.Ground(c + side * (half + 0.2f + (float)rng.NextDouble() * 0.6f));
                 float f = Forest(p);
                 if (f < 0.45f || f > 0.85f) continue; // in the woods, where the sun still reaches the path
-                if (PathDistance(p) < trailHalf + 0.1f || InKeepOut(p) || TerrainUtil.SlopeDegrees(p) > 20f || CreekDistance(p) < 2.5f || !S14GroundOk(p, 0.15f)) continue;
+                if (PathDistance(p) < trailHalf + 0.1f || RunDistance(p) < 2f || InKeepOut(p) || TerrainUtil.SlopeDegrees(p) > 20f || CreekDistance(p) < 2.5f || !S14GroundOk(p, 0.15f)) continue;
                 return true;
             }
             p = default;
             return false;
         }
 
-        /// <summary>On the ground beside a fallen log or stump, 14 to 40 cm out from its side, lying along it (the salamander's yaw is set from the log in S14Pose).</summary>
+        /// <summary>
+        /// On the ground beside a fallen log or stump, lying along it: a point on the wood (a ray down onto its collider), a spot 0.25 to 0.6 m out from it
+        /// in a random direction, then a ray from there back toward the wood, 8 cm above the ground and 0.45 m long, that must hit that same log; the
+        /// salamander lies 12 cm out from the hit, heading along the bark (the cross of up and the hit's normal). Retried otherwise.
+        /// </summary>
         private bool S14BesideWood(System.Random rng, List<Transform> wood, out Vector3 p)
         {
             p = default;
@@ -251,15 +275,21 @@ namespace WildLens.EditorTools
             {
                 var log = wood[rng.Next(wood.Count)];
                 if (log == null || !TryBounds(log.gameObject, out Bounds b)) continue;
-                bool alongX = b.size.x >= b.size.z;
-                float along = ((float)rng.NextDouble() - 0.5f) * 0.8f * (alongX ? b.size.x : b.size.z);
-                float sideSign = rng.NextDouble() < 0.5 ? -1f : 1f;
-                float off = (alongX ? b.extents.z : b.extents.x) + 0.14f + (float)rng.NextDouble() * 0.26f;
-                Vector3 q = alongX ? new Vector3(b.center.x + along, 0f, b.center.z + sideSign * off) : new Vector3(b.center.x + sideSign * off, 0f, b.center.z + along);
-                q = TerrainUtil.Ground(q);
+                Vector3 xz = new Vector3(b.center.x + ((float)rng.NextDouble() - 0.5f) * b.size.x * 0.8f, 0f, b.center.z + ((float)rng.NextDouble() - 0.5f) * b.size.z * 0.8f);
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f, out0 = 0.25f + (float)rng.NextDouble() * 0.35f;
+                if (!Physics.Raycast(new Vector3(xz.x, b.max.y + 0.5f, xz.z), Vector3.down, out RaycastHit top, b.size.y + 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || top.collider == null || !top.collider.transform.IsChildOf(log)) continue;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Vector3 start = TerrainUtil.Ground(new Vector3(top.point.x, 0f, top.point.z) + dir * out0) + Vector3.up * 0.08f;
+                if (!Physics.Raycast(start, -dir, out RaycastHit side, 0.45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || side.collider == null || !side.collider.transform.IsChildOf(log)) continue;
+                Vector3 n = TerrainUtil.Flat(side.normal);
+                if (n.sqrMagnitude < 0.01f) continue;
+                n.Normalize();
+                Vector3 q = TerrainUtil.Ground(side.point + n * 0.12f);
                 if (TerrainUtil.SlopeDegrees(q) > 26f || PathDistance(q) < 1.2f || InKeepOut(q) || CreekDistance(q) < 2.5f || !S14GroundOk(q, 0.12f)) continue;
                 p = q;
-                _s14Face = alongX ? Vector3.right : Vector3.forward;
+                _s14Face = Vector3.Cross(Vector3.up, n).normalized;
                 return true;
             }
             return false;
@@ -332,7 +362,7 @@ namespace WildLens.EditorTools
         {
             foreach (var site in _sites)
                 if (site.kind == DestinationKind.Wetland && TerrainUtil.FlatDistance(p, site.centre) < PondRadius(site, p) + 0.5f) return false;
-            if (GeographyNoGrass(p)) return false;
+            if (GeographyNoGrass(p) || RunDistance(p) < 2f) return false; // not in Hemlock Run either
             return S14Clear(p, height);
         }
 
@@ -361,7 +391,30 @@ namespace WildLens.EditorTools
         {
             if (m == null) return;
             Vector3 head = m.focusPoint != null ? m.focusPoint.position : m.transform.position;
-            list.Add(new FlowerSpot { p = head + Vector3.up * FlowerLift(kind), kind = kind, hasStem = true, root = m.transform.position, top = head });
+            Vector3 sit = head + Vector3.up * FlowerLift(kind);
+            // A goldenrod's focus is the middle of its plume, on the stem: an insect sits on the plume's top instead (its highest vertex, 2 mm down).
+            if (kind == "canada_goldenrod" && S14TopOf(m.transform, "Head", out Vector3 top)) sit = top - Vector3.up * 0.002f;
+            list.Add(new FlowerSpot { p = sit, kind = kind, hasStem = true, root = m.transform.position, top = head });
+        }
+
+        /// <summary>The highest vertex, in world space, of the meshes under the child named <paramref name="child"/>; false when there is none.</summary>
+        private static bool S14TopOf(Transform root, string child, out Vector3 top)
+        {
+            top = default;
+            var c = FindDeep(root, child);
+            if (c == null) return false;
+            bool any = false;
+            foreach (var mf in c.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = mf != null ? mf.sharedMesh : null;
+                if (mesh == null) continue;
+                foreach (var v in mesh.vertices)
+                {
+                    Vector3 w = mf.transform.TransformPoint(v);
+                    if (!any || w.y > top.y) { top = w; any = true; }
+                }
+            }
+            return any;
         }
 
         /// <summary>
@@ -406,7 +459,10 @@ namespace WildLens.EditorTools
                         t.rotation = Quaternion.identity;
                         Vector3 localFace = TryBounds(go, out Bounds b) && b.size.x < b.size.z ? Vector3.right : Vector3.forward;
                         t.rotation = Quaternion.AngleAxis(jitter * 24f, Vector3.up) * Quaternion.LookRotation(_s14Face) * Quaternion.Inverse(Quaternion.LookRotation(localFace));
-                        t.position = surface;
+                        // On a slope the two anchor stems (0.2 m either side across the web, scaled) must not hang above the ground: the pivot goes to the lowest of the three.
+                        Vector3 across = t.rotation * (localFace == Vector3.forward ? Vector3.right : Vector3.forward) * (0.2f * t.localScale.x);
+                        float low = Mathf.Min(TerrainUtil.SampleHeight(surface), Mathf.Min(TerrainUtil.SampleHeight(surface + across), TerrainUtil.SampleHeight(surface - across)));
+                        t.position = new Vector3(surface.x, low, surface.z);
                     }
                     break;
                 case SmallLifeModel.SpottedSalamander:
@@ -421,13 +477,13 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>A bracket fungus against the bark (see <see cref="S14Pose"/> for the conventions).</summary>
-        private void S14PoseBracket(GameObject go, Vector3 surface, Vector3 normal)
+        private void S14PoseBracket(GameObject go, Vector3 surface, Vector3 normal, bool packShelf = false)
         {
             var t = go.transform;
             t.rotation = Quaternion.identity;
             if (!TryBounds(go, out Bounds b)) { t.rotation = Quaternion.LookRotation(Vector3.up, normal); t.position = surface; return; }
             Vector3 o = t.position;
-            if (b.size.y > b.size.z)
+            if (!packShelf && b.size.y > b.size.z)
             {
                 // The trunk convention (the generated conk): +Y out of the bark, +Z up the trunk, the pivot at the middle of its back, which is already
                 // curved to hug a trunk (so its ends lie behind the pivot): the pivot goes on the bark, 3 mm in.
@@ -435,7 +491,7 @@ namespace WildLens.EditorTools
                 t.position = surface - normal * 0.003f;
                 return;
             }
-            // A shelf (thin top to bottom, deep along Z): +Z out of the bark, +Y up, the back at its minimum Z. The middle of a straight back goes into the bark
+            // A shelf (a pack model always; a generated one thin top to bottom, deep along Z): +Z out of the bark, +Y up, the back at its minimum Z. The middle of a straight back goes into the bark
             // by the sag of the trunk's curve under it, so its ends touch rather than stand off.
             Quaternion rot = Quaternion.LookRotation(normal, Vector3.up);
             Vector3 back = new Vector3(b.center.x - o.x, b.center.y - o.y, b.min.z - o.z);
@@ -520,8 +576,8 @@ namespace WildLens.EditorTools
         private static readonly string[] S14DriftInsects = { "monarch_butterfly", "bumble_bee", "honey_bee", "eastern_tiger_swallowtail", "cabbage_white" };
 
         /// <summary>
-        /// Flower drifts (1.14, <c>SliceBuildSettings.flowerDrifts</c>): dense, mixed patches 6 to 10 m across (20 to 26 flowers of milkweed, black-eyed Susan, oxeye
-        /// daisy and goldenrod, 0.38 m apart or more) with four to six butterflies and bees among them, one per flower, at places a photographer stops: the pond's
+        /// Flower drifts (1.14, <c>SliceBuildSettings.flowerDrifts</c>): dense, mixed patches 5 to 8 m across (30 to 40 flowers of milkweed, black-eyed Susan, oxeye
+        /// daisy and goldenrod, two thirds of them in the inner half of the radius, 0.3 m apart or more) with six to eight butterflies and bees among them, one per flower, at places a photographer stops: the pond's
         /// meadow, in front of the Meadow Blind, and a sunny Reserve Road verge (with no reserve, one on the Meadow Loop's verge). Each drift has its own stream;
         /// the flowers are more instances of the same subjects, so the field notebook is unchanged.
         /// </summary>
@@ -547,17 +603,19 @@ namespace WildLens.EditorTools
             {
                 var (name, centre, R) = anchors[k];
                 var rng = new System.Random(unchecked(_s.seed * 709 + 41 + 977 * (k + 1)));
-                int target = 20 + rng.Next(7);
+                int target = 30 + rng.Next(11);
                 var spots = new List<FlowerSpot>();
                 var pending = new List<Vector3>();
-                for (int attempt = 0; attempt < target * 8 && pending.Count < target; attempt++)
+                for (int attempt = 0; attempt < target * 10 && pending.Count < target; attempt++)
                 {
-                    float a = (float)rng.NextDouble() * Mathf.PI * 2f, r = R * Mathf.Sqrt((float)rng.NextDouble());
+                    // Two in three within the inner half of the radius, the rest in the ring outside it: a dense heart thinning to the edge.
+                    float a = (float)rng.NextDouble() * Mathf.PI * 2f, u = (float)rng.NextDouble(), v = (float)rng.NextDouble();
+                    float r = u < 0.667f ? 0.5f * R * Mathf.Sqrt(v) : R * Mathf.Sqrt(0.25f + 0.75f * v);
                     double pick = rng.NextDouble();
                     Vector3 q = TerrainUtil.Ground(centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
                     if (InKeepOut(q) || PathDistance(q) < trailHalf + 0.5f || TerrainUtil.SlopeDegrees(q) > 18f || CreekDistance(q) < 3f || Forest(q) > 0.45f) continue;
                     bool crowded = false;
-                    foreach (var o in pending) if (TerrainUtil.FlatDistance(o, q) < 0.38f) { crowded = true; break; }
+                    foreach (var o in pending) if (TerrainUtil.FlatDistance(o, q) < 0.3f) { crowded = true; break; }
                     if (crowded || !S14GroundOk(q, 0.5f)) continue;
                     int kind = S14Weighted(weights, pick);
                     var m = S14PlaceExtra(group, kinds[kind], q, rng, controllers, ref total, ref generated, ref extras);
@@ -565,11 +623,11 @@ namespace WildLens.EditorTools
                     pending.Add(q);
                     S14AddFlower(spots, m, kinds[kind].subjectId);
                 }
-                foreach (var q in pending) AddKeepOut(q, 0.3f); // thin the tall grass round each stem, after the drift (its own flowers are spaced by the 0.38 m rule)
+                foreach (var q in pending) AddKeepOut(q, 0.3f); // thin the tall grass round each stem, after the drift (its own flowers are spaced by the 0.3 m rule)
                 int bugs = 0;
                 if (insects.Count > 0)
                 {
-                    int want = 4 + rng.Next(3);
+                    int want = 6 + rng.Next(3);
                     for (int j = 0; j < want; j++)
                     {
                         var ins = insects[rng.Next(insects.Count)];
@@ -600,7 +658,7 @@ namespace WildLens.EditorTools
             return weights.Count - 1;
         }
 
-        /// <summary>Where the drifts go: (name, centre, radius 3 to 5 m). Each is the best of a fixed number of tries, so the choice repeats.</summary>
+        /// <summary>Where the drifts go: (name, centre, radius 2.5 to 4 m). Each is the best of a fixed number of tries, so the choice repeats.</summary>
         private List<(string name, Vector3 centre, float radius)> S14DriftAnchors(System.Random rng)
         {
             var list = new List<(string, Vector3, float)>();
@@ -616,7 +674,7 @@ namespace WildLens.EditorTools
             var pond = _sites.Find(x => x.kind == DestinationKind.Wetland);
             if (pond != null)
             {
-                float R = 3f + (float)rng.NextDouble() * 2f, best = float.MaxValue;
+                float R = 2.5f + (float)rng.NextDouble() * 1.5f, best = float.MaxValue;
                 Vector3 pick = default;
                 for (int i = 0; i < 32; i++)
                 {
@@ -635,7 +693,7 @@ namespace WildLens.EditorTools
             var blind = _sites.Find(x => x.kind == DestinationKind.ObservationBlind);
             if (blind != null)
             {
-                float R = 3.5f + (float)rng.NextDouble() * 1.5f, best = float.MaxValue;
+                float R = 2.5f + (float)rng.NextDouble() * 1.5f, best = float.MaxValue;
                 Vector3 pick = default;
                 Vector3 from = blind.structure != Vector3.zero ? blind.structure : blind.centre;
                 Vector3 face = TerrainUtil.Flat(blind.facing).sqrMagnitude > 0.01f ? TerrainUtil.Flat(blind.facing).normalized : TerrainUtil.Flat(blind.centre - from).normalized;
@@ -656,7 +714,7 @@ namespace WildLens.EditorTools
             var roads = _tracks.FindAll(t => t != null && t.kind == TrackKind.Road && t.Points.Count > 1);
             if (roads.Count > 0)
             {
-                float R = 3f + (float)rng.NextDouble() * 1.5f, best = float.MaxValue;
+                float R = 2.5f + (float)rng.NextDouble() * 1.5f, best = float.MaxValue;
                 Vector3 pick = default;
                 for (int i = 0; i < 48; i++)
                 {
@@ -705,14 +763,40 @@ namespace WildLens.EditorTools
             if (nurse.Count == 0) return;
             var rng = new System.Random(unchecked(_s.seed * 733 + 57));
             int placed = 0;
+            // Everything else in the Nurse Log's group (its seedlings, their roots, ferns, moss cushions, the root plate, boulders) has no collider to speak of:
+            // a fungus must not stand inside one, so their renderer boxes (8 cm wider) are kept clear, as are colliders (S14Clear).
+            var clutter = new List<Bounds>();
+            var roots = new HashSet<Transform>();
+            foreach (var w in nurse)
+                for (var x = w; x != null && x != env; x = x.parent)
+                    if (x.name.IndexOf("Nurse Log", System.StringComparison.OrdinalIgnoreCase) >= 0) { roots.Add(x); break; }
+            foreach (var root in roots)
+                foreach (var r in root.GetComponentsInChildren<Renderer>())
+                {
+                    if (r == null) continue;
+                    bool onWood = false;
+                    foreach (var w in nurse) if (r.transform.IsChildOf(w)) { onWood = true; break; }
+                    if (onWood) continue;
+                    var bb = r.bounds;
+                    bb.Expand(0.16f);
+                    clutter.Add(bb);
+                }
+            bool Clear(Vector3 q)
+            {
+                foreach (var bb in clutter) if (bb.Contains(q + Vector3.up * 0.03f)) return false;
+                return S14Clear(q, 0.2f);
+            }
             foreach (var (id, count) in S14NurseLife)
             {
                 var s = S14Usable(subjects, id);
                 if (s == null) continue;
                 var onLog = new Dictionary<Transform, int>();
-                for (int i = 0; i < count; i++)
+                int done = 0;
+                for (int attempt = 0; attempt < count * 4 && done < count; attempt++)
                 {
                     if (!TryDeadWood(rng, nurse, onLog, out var p)) break;
+                    if (!Clear(p)) continue; // the piece keeps the count TryDeadWood gave it: two of a kind at most, tried or not
+                    done++;
                     if (S14PlaceExtra(group, s, p, rng, controllers, ref total, ref generated, ref extras) != null) placed++;
                 }
             }

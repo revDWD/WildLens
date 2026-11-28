@@ -164,7 +164,7 @@ namespace WildLens.EditorTools
                 case "black_eyed_susan": return 0.012f;
                 case "oxeye_daisy": return 0.005f;
                 case "canada_goldenrod": return 0.03f;   // 1.14: on top of the plume
-                case "white_trillium": return 0.012f;    // 1.14: in the cup of the petals
+                case "white_trillium": return -0.006f;   // 1.14: down in the cup of the petals
                 case "common_blue_violet": return 0.004f; // 1.14: the spring azure's flower
                 default: return 0.01f;
             }
@@ -217,7 +217,7 @@ namespace WildLens.EditorTools
             int total = 0, generated = 0, extras = 0;
             var summary = new System.Text.StringBuilder();
             try { Physics.SyncTransforms(); } catch (System.Exception) { }
-            var s14 = new S14Context(); // 1.14: the new subjects' own lists (flowers, trunks, all dead wood); nothing earlier reads them
+            var s14 = new S14Context { group = group }; // 1.14: the new subjects' own lists (flowers, trunks, all dead wood); nothing earlier reads them
 
             foreach (var s in list)
             {
@@ -378,7 +378,8 @@ namespace WildLens.EditorTools
             f.used = true;
             flowers[pick] = f;
             float lift = f.kind == "common_dandelion" ? 0.01f : 0f; // generated flowers already carry their own lift
-            float spread = f.kind == "common_milkweed" ? 0.025f : 0.015f;
+            float spread = f.kind == "common_milkweed" ? 0.025f
+                : f.kind == "white_trillium" || f.kind == "common_blue_violet" || f.kind == "canada_goldenrod" ? 0.004f : 0.015f; // 1.14: small heads (the old list never holds these)
             p = f.p + new Vector3((float)(rng.NextDouble() - 0.5) * 2f * spread, lift, (float)(rng.NextDouble() - 0.5) * 2f * spread);
             return true;
         }
@@ -786,7 +787,12 @@ namespace WildLens.EditorTools
                 go.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
                 TryBounds(go, out b);
                 go.transform.position += new Vector3(surface.x - b.center.x, surface.y + s.hoverHeight - b.min.y, surface.z - b.center.z);
-                if (s14Normal.HasValue && s14Normal.Value.y < 0.7f) S14PoseOnBark(go, surface, s14Normal.Value); // 1.14 only: a pack model on a trunk lies against the bark, not half inside it
+                // 1.14 only: a pack model on a trunk lies against the bark, not half inside it; a pack conk is a shelf (top up, back to the bark), never posed as an insect.
+                if (s14Normal.HasValue && s14Normal.Value.y < 0.7f)
+                {
+                    if (s.generatedModel == SmallLifeModel.ArtistsConk) S14PoseBracket(go, surface, s14Normal.Value, true);
+                    else S14PoseOnBark(go, surface, s14Normal.Value);
+                }
                 go.name = s.displayName;
 
                 var animator = go.GetComponentInChildren<Animator>();

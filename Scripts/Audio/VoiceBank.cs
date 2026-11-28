@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 // PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-seven of the thirty-eight; the other eleven are
-// silent on purpose), three for small life (frogs). Each is a few lines: the calls as notes (pitch sweep, length, gap, texture) and then
+// silent on purpose), four for small life (three frogs and, since 1.14, the American toad). Each is a few lines: the calls as notes (pitch sweep, length, gap, texture) and then
 // when and how far it is heard. Tune a species by editing its entry; nothing else needs to change. Rendering is VoiceSynth, scheduling is
 // VoiceRules, playing is VoiceDirector.
 //
@@ -290,6 +290,13 @@ namespace WildLens.Sound
                 call: C("trill", 22050, N(1700, 1900, .75f, 0, buzz: .55f, am: 21, amDepth: 1f, atk: .02f, dec: .2f)),
                 songShare: 0, perMin: 3.0f, period: P(1.4f, .6f, .1f, 0, .3f, 1.4f), rain: .8f, after: 1, wet: 1, needsWetNight: true,
                 answer: .6f, minGap: 3, range: 55, near: 3, vol: .45f));
+            // 1.14, the American toad: one long, sweet, musical trill on a single pitch (about 1.8 kHz, some 38 pulses a second) held for about eight seconds;
+            // at dusk and through the night, hardly by day, and most of all after rain. Quiet and seldom: a bed under the chorus, not a solo.
+            AddSubject("american_toad", V(
+                call: C("trill", 16000, N(1800, 1760, 8f, 0, buzz: .35f, am: 38, amDepth: 1f, atk: .35f, dec: .4f)),
+                songShare: 0, perMin: .5f, period: P(1.2f, .3f, 0, 0, .15f, 1.4f), rain: .6f, after: 1, wet: 2.5f,
+                answer: .35f, minGap: 15, range: 60, near: 3, vol: .3f));
+            // The dog-day cicada is not given a voice here: VoiceDirector plays small-life voices only for frogs (group Frog), so a recipe would never sound.
         }
 
         // ------------------------------------------------------------------ builders

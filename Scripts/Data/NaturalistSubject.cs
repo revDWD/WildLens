@@ -632,7 +632,7 @@ namespace WildLens.Data
                 0.014f, "sunny paths and logs in the woods", SubjectBehaviour.Still, SubjectHabitat.PathEdge, Daytime, 0f, 8);
             s.hidesInRain = true;
             s.condition = SubjectCondition.Sunshine;
-            s.fillForGrade = new Vector2(0.042f, 0.072f); // 1.4 cm on the ground: Excellent within 1.09 m (crouched, about a metre off), Good within 1.87 m; on a log top, easier
+            s.fillForGrade = new Vector2(0.06f, 0.072f); // 1.4 cm on the ground: Excellent within 1.09 m (crouched, about a metre off), Good within 1.31 m (0.06 is MacroAnalyzer's speck floor); on a log top, easier
             s.generatedModel = SmallLifeModel.TigerBeetle;
             return s;
         }

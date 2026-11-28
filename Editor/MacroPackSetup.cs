@@ -65,7 +65,7 @@ namespace WildLens.EditorTools
             // 1.14: as strict as 1.9. A generic "butterfly" stays with the monarch, "beetle" with the lady beetle (a stand-in), "salamander" with the newt,
             // "dragonfly" with the whitetail, "spider" with the wolf spider, "mushroom" with the honey mushroom: these match only a model that names the real thing.
             { "six_spotted_tiger_beetle", (new[] { "tigerbeetle", "cicindela" }, new string[0]) },
-            { "carolina_grasshopper", (new[] { "grasshopper", "dissosteira", "locust" }, new[] { "cricket" }) },
+            { "carolina_grasshopper", (new[] { "grasshopper", "dissosteira" }, new[] { "cricket" }) },
             { "american_toad", (new[] { "toad", "anaxyrus", "bufo" }, new string[0]) },
             { "spotted_salamander", (new[] { "spottedsalamander", "ambystoma" }, new string[0]) },
             { "dog_day_cicada", (new[] { "cicada", "tibicen", "neotibicen" }, new string[0]) },
