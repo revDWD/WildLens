@@ -16,6 +16,7 @@ namespace WildLens.UI
     ///   <see cref="NoticeView"/>        quiet notices (two at most) and the name of a hidden place
     ///   <see cref="PromptView"/>        context-sensitive prompts, at most two, that fade when ignored or learnt
     ///   <see cref="ControlsCardView"/>  the Field Guide controls card (H)
+    ///   <see cref="PauseMenuView"/>     the pause card and settings (Esc)
     /// With the camera lowered and nothing happening the screen is empty apart from a faint centre dot (1.9): no clock, no
     /// counters, no hint block. Speed shows while riding; "Crouched", "Hidden" and the clock while waiting are small, quiet
     /// lines at the bottom-left. The whole canvas is hidden for the capture frame so it never appears in photographs.
@@ -38,6 +39,7 @@ namespace WildLens.UI
         private NoticeView _notice;
         private PromptView _prompts;
         private ControlsCardView _card;
+        private PauseMenuView _pause;
         private CameraModeController _mode;
         private ZoomLens _lens;
         private FramingAssistant _framing;
@@ -216,7 +218,7 @@ namespace WildLens.UI
             _prompts = new PromptView(root);
 
             _pausedText = UIFactory.CreateText("Paused", root,
-                "Click to resume\n<size=" + UiStyle.SizeSmall + ">" + PromptView.Prompt(GameInput.Labels.Controls, "Controls") + "</size>",
+                "Click to resume\n<size=" + UiStyle.SizeSmall + ">" + PromptView.Prompt(GameInput.Labels.Pause, "Pause & settings") + "</size>",
                 28, UiStyle.Text, TextAnchor.MiddleCenter);
             UIFactory.Place(_pausedText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(600f, 90f));
             UiStyle.SoftShadow(_pausedText, 0.7f);
@@ -225,6 +227,7 @@ namespace WildLens.UI
             _notice = new NoticeView(root);
             _shutter = new ShutterEffectView(root); // last: draws over everything
             _card = new ControlsCardView(transform, WildLensGame.Instance);
+            _pause = new PauseMenuView(transform, WildLensGame.Instance, _card);
         }
 
         private StateLine MakeStateLine(RectTransform root, string name, string text, float strength)
@@ -245,9 +248,11 @@ namespace WildLens.UI
 
             // The controls card works whether or not the HUD is showing; opening it retires the "H Controls" line.
             if (_card != null && _card.Update()) _prompts.Retire(PromptId.Intro);
+            // The pause card (Esc) is updated after the controls card, so an Esc that closed the card (or the journal) is never also read as "pause".
+            if (_pause != null) _pause.Update();
 
             bool uiOpen = game != null && game.IsUiOpen;
-            if (uiOpen && !_prevUiOpen && (_card == null || !_card.IsOpen)) _prompts.Acted(PromptId.Journal); // the journal was opened
+            if (uiOpen && !_prevUiOpen && (_card == null || !_card.IsOpen) && (_pause == null || !_pause.IsActive)) _prompts.Acted(PromptId.Journal); // the journal was opened
             _prevUiOpen = uiOpen;
             _canvas.gameObject.SetActive(!uiOpen);
             if (uiOpen) return;

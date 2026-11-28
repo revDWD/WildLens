@@ -449,6 +449,27 @@ namespace WildLens.EditorTools
             return -1;
         }
 
+        private static readonly string[] FurLayerWords = { "fur", "shell", "shells", "card", "cards", "hair" };
+
+        /// <summary>
+        /// 1.12.2: whether a shader, material or object name says "fur layer": fur, shell(s), card(s) or hair as a whole word ("Wild Boar/Built-in/Fur/Shell",
+        /// "Boar_Fur_Cards"). A fur shell shader URP cannot draw is REMOVED from the animal, never converted: converted to Lit it would become a solid skin over the body.
+        /// </summary>
+        internal static bool IsFurLayerName(string name)
+        {
+            foreach (var t in Tokens(name)) foreach (var w in FurLayerWords) if (t == w) return true;
+            return false;
+        }
+
+        /// <summary>1.12.2: any colour property that is not a non-surface one (emission, rim, fresnel, specular, shadow, outline): the last-resort surface colour of a toon shader with oddly named properties.</summary>
+        internal static bool IsPlausibleSurfaceColour(string prop)
+        {
+            if (string.IsNullOrEmpty(prop)) return false;
+            string l = prop.ToLowerInvariant();
+            foreach (var w in ColourNever) if (l.Contains(w)) return false;
+            return true;
+        }
+
         // <pure-end>
 
         /// <summary>Bump when the factory's output improves enough that prefabs it made before should be rebuilt (1.8: real sizes, looping clips, pack scripts stripped, materials converted; 3: tinted copies bake the species colours, so changed colours need a rebuild; 4: every material slot is checked for what URP can really draw (a
@@ -576,7 +597,7 @@ namespace WildLens.EditorTools
             GameObject root = null, model = null, prefab;
             float scale = 1f;
             int converted = 0, tinted = 0, repaired = 0;
-            string conversionNote = "", repairNote = "", materialLine = "";
+            string conversionNote = "", repairNote = "", materialLine = "", lodAndFur = "";
             Color fallbackColour = species.primaryColor; fallbackColour.a = 1f;
             try
             {
@@ -591,6 +612,13 @@ namespace WildLens.EditorTools
                 UnpackCompletely(model);
                 model.transform.SetParent(root.transform, false);
                 StripPackComponents(model);
+                // 1.12.2: only the best level of detail is kept (a LODGroup prefab would be measured and drawn with all four copies of the body), and fur shell or
+                // card layers whose shader URP cannot draw are removed rather than converted into an opaque shell around the animal.
+                string lodNote = "", furNote = "";
+                try { int lodsRemoved = FlattenLods(model); if (lodsRemoved > 0) lodNote = $"{lodsRemoved} lower-detail renderers removed (LOD0 kept)"; }
+                catch (System.Exception e) { lodNote = "level-of-detail clean-up failed: " + e.Message; }
+                try { int furRemoved = RemoveUndrawableFurLayers(model); if (furRemoved > 0) furNote = $"{furRemoved} fur shell/card renderers URP cannot draw were removed"; }
+                catch (System.Exception e) { furNote = "fur layer check failed: " + e.Message; }
                 model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * model.transform.localRotation; // keep the file's own axis fix
 
                 // The idle pose is sampled on the object the Animator sits on (clip paths are relative to it), then the model is measured
@@ -618,6 +646,7 @@ namespace WildLens.EditorTools
                 // Materials the active pipeline cannot draw (a built-in shader in URP is pink) are replaced by converted COPIES, then tinted.
                 // Every slot URP cannot draw (built-in or built-in-only shader, broken shader, empty slot) gets a converted COPY (1.9.1).
                 // 1.11.2: a texture shipped beside the model under its own name (Skunk.png) is bound FIRST, and a model that has its own colours is then not tinted.
+                lodAndFur = (lodNote.Length > 0 && furNote.Length > 0 ? lodNote + "; " + furNote : lodNote + furNote);
                 try { if (BindExtractedTexture(model, AssetDatabase.GetAssetPath(source), id)) tint = false; }
                 catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: could not bind the texture beside the model for " + species.displayName + ": " + e); }
                 try { converted = ConvertMaterialsForPipeline(model, id, Folder, fallbackColour, out conversionNote); }
@@ -647,9 +676,68 @@ namespace WildLens.EditorTools
             try { WildlifePackSetup.SetKeepPlaceholder(species.speciesId, false); } catch (System.Exception e) { Debug.LogWarning("[WildLens] Wildlife models: could not clear the keep-placeholder mark of " + species.displayName + ": " + e.Message); } // a model was set: no longer kept as a placeholder
             message = $"{species.displayName}: {prefabPath} (scale {scale:0.###}" + (converted > 0 ? $", {converted} materials converted for URP" : "") +
                       (tinted > 0 ? $", {tinted} materials tinted" : "") + (repaired > 0 ? $", {repaired} more repaired after the tint" : "") +
-                      (string.IsNullOrEmpty(conversionNote) ? "" : "; " + conversionNote) + (string.IsNullOrEmpty(repairNote) ? "" : "; " + repairNote) +
+                      (string.IsNullOrEmpty(lodAndFur) ? "" : "; " + lodAndFur) + (string.IsNullOrEmpty(conversionNote) ? "" : "; " + conversionNote) + (string.IsNullOrEmpty(repairNote) ? "" : "; " + repairNote) +
                       ") " + materialLine;
             return prefab;
+        }
+
+        /// <summary>1.12.2: keeps the renderers of the first (best) level of a LODGroup, removes the rest and the LODGroup itself. Returns how many renderers went.</summary>
+        internal static int FlattenLods(GameObject model)
+        {
+            int removed = 0;
+            foreach (var lg in model.GetComponentsInChildren<LODGroup>(true))
+            {
+                if (lg == null) continue;
+                var lods = lg.GetLODs();
+                var keep = new HashSet<Renderer>();
+                if (lods != null && lods.Length > 0 && lods[0].renderers != null)
+                    foreach (var r in lods[0].renderers) if (r != null) keep.Add(r);
+                if (keep.Count > 0)
+                    for (int i = 1; i < lods.Length; i++)
+                    {
+                        if (lods[i].renderers == null) continue;
+                        foreach (var r in lods[i].renderers)
+                        {
+                            if (r == null || keep.Contains(r)) continue;
+                            var go = r.gameObject;
+                            var mf = r is MeshRenderer ? go.GetComponent<MeshFilter>() : null;
+                            Object.DestroyImmediate(r);
+                            if (mf != null) Object.DestroyImmediate(mf);
+                            removed++;
+                            if (go != null && go.transform.childCount == 0 && go.GetComponents<Component>().Length == 1) Object.DestroyImmediate(go);
+                        }
+                    }
+                Object.DestroyImmediate(lg);
+            }
+            return removed;
+        }
+
+        /// <summary>
+        /// 1.12.2: under URP, removes every renderer whose materials are ALL fur shell or card layers (by shader, material or object name) that URP cannot draw
+        /// (a pack's own "Fur/Shell" shader). Converted to Lit such a layer would be a solid skin; the plain body underneath keeps the animal. Returns how many went.
+        /// </summary>
+        internal static int RemoveUndrawableFurLayers(GameObject model)
+        {
+            if (model == null || !UrpActive()) return 0;
+            int removed = 0;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var mats = r.sharedMaterials;
+                if (mats == null || mats.Length == 0) continue;
+                bool all = true;
+                foreach (var m in mats)
+                {
+                    bool fur = m != null && (IsFurLayerName(m.shader != null ? m.shader.name : "") || IsFurLayerName(m.name) || IsFurLayerName(r.name)) && UrpDrawIssue(m) != null;
+                    if (!fur) { all = false; break; }
+                }
+                if (!all) continue;
+                var mf = r is MeshRenderer ? r.gameObject.GetComponent<MeshFilter>() : null;
+                Object.DestroyImmediate(r);
+                if (mf != null) Object.DestroyImmediate(mf);
+                removed++;
+            }
+            return removed;
         }
 
         /// <summary>
@@ -1259,6 +1347,10 @@ namespace WildLens.EditorTools
                 // 1.11.2: the "first texture with a value" fallback only for a property whose name suggests colour.
                 for (int i = 0; i < names.Count; i++)
                     if (PropertyNameSuggestsColour(names[i]) && !ContainsAny(names[i].ToLowerInvariant(), NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
+                // 1.12.2: a toon shader may call its texture anything ("_Texture", "_Surface"): the first texture that is not noise (already left out above) and not a normal,
+                // mask or other helper by name. Better a textured animal than a white one.
+                for (int i = 0; i < names.Count; i++)
+                    if (!ContainsAny(names[i].ToLowerInvariant(), NotAlbedo) && !ContainsAny(texes[i].name.ToLowerInvariant(), NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
             }
             catch (System.Exception e) { Debug.LogWarning("[WildLens] Material conversion: scanning the textures of '" + src.name + "' failed: " + e.Message); }
             return false;
@@ -1290,6 +1382,18 @@ namespace WildLens.EditorTools
                     if (rank >= 0 && rank < bestRank) { bestRank = rank; colour = c; }
                 }
                 listing = parts.Count == 0 ? "none" : string.Join("; ", parts);
+                if (bestRank == int.MaxValue)
+                {
+                    // 1.12.2: nothing names itself the surface colour: the first colour property that is plausibly the surface (not emission, rim, specular...).
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (sh.GetPropertyType(i) != ShaderPropertyType.Color) continue;
+                        string pn = sh.GetPropertyName(i);
+                        if (!IsPlausibleSurfaceColour(pn)) continue;
+                        colour = src.GetColor(pn); colour.a = 1f;
+                        return true;
+                    }
+                }
                 return bestRank != int.MaxValue;
             }
             catch (System.Exception e) { Debug.LogWarning("[WildLens] Material conversion: scanning the colours of '" + src.name + "' failed: " + e.Message); }

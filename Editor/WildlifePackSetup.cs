@@ -35,7 +35,7 @@ namespace WildLens.EditorTools
             { "eastern_gray_squirrel", (new[] { "squirrel", "squirel" }, new[] { "chipmunk" }) },
             { "raccoon", (new[] { "raccoon", "racoon" }, new[] { "badger", "redpanda", "coati" }) },
             { "virginia_opossum", (new[] { "opossum", "possum" }, new[] { "rat", "mouse" }) },
-            { "groundhog", (new[] { "groundhog", "woodchuck", "marmot" }, new[] { "beaver", "gopher", "prairiedog", "capybara", "hamster", "guineapig" }) },
+            { "groundhog", (new[] { "groundhog", "woodchuck", "marmot" }, new[] { "beaver", "gopher", "prairiedog", "capybara", "hamster", "guineapig", "muskrat" }) }, // 1.12.2: the muskrat is the muskrat's own (exact below) and only a last-choice stand-in here
             { "wild_turkey", (new[] { "turkey" }, new[] { "pheasant", "grouse", "partridge", "quail", "guineafowl", "chicken", "rooster", "hen", "peacock" }) },
             { "red_tailed_hawk", (new[] { "hawk", "buteo" }, new[] { "eagle", "falcon", "buzzard", "harrier", "osprey", "kite", "vulture", "raptor" }) },
             { "barred_owl", (new[] { "owl" }, new string[0]) },
@@ -65,9 +65,11 @@ namespace WildLens.EditorTools
             { "mallard", (new[] { "mallard", "duck" }, new string[0]) }, // "duck" is a short key: whole word only ("duckling", "ducky" are not it)
             { "painted_turtle", (new[] { "turtle=", "terrapin" }, new[] { "tortoise" }) },
             { "striped_skunk", (new[] { "skunk=" }, new string[0]) },
-            { "common_garter_snake", (new[] { "gartersnake", "garter=", "snake=" }, new[] { "serpent", "viper" }) },
+            { "common_garter_snake", (new[] { "gartersnake", "garter=", "snake=" }, new[] { "serpent", "viper", "taipan" }) }, // 1.12.2: a taipan is a stand-in at most, and never over the shipped Snake (kind first)
             // 1.12.2: the boar (feral swine in North America). "hog=" is whole-word, so "Groundhog" and "Hedgehog" are not it; a pig, a warthog or a peccary
             // stands in. "Piggy_Bank", "Guinea_Pig" and the meat words are ruled out in SpeciesNever.
+            // 1.12.2: the muskrat of Cattail Pond. Exact on its own word only; a "Muskrat" model is also a (last, "owned") stand-in for the groundhog.
+            { "common_muskrat", (new[] { "muskrat" }, new string[0]) },
             { "wild_boar", (new[] { "wildboar", "boar", "feralhog", "hog=", "razorback" }, new[] { "pig", "swine", "warthog", "peccary", "javelina" }) },
         };
 
@@ -81,6 +83,7 @@ namespace WildLens.EditorTools
             { "mallard", new[] { "rubber=", "plush=" } },                     // "Rubber_Duck", "Plush_Duck"
             { "striped_skunk", new[] { "plush=", "cabbage=" } },              // "Plush_Skunk", "Skunk_Cabbage"
             { "common_garter_snake", new[] { "plush=", "plant=", "skin=" } }, // "Snake_Plant", "Snake_Skin"
+            { "common_muskrat", new[] { "plush=", "ball=" } }, // "Plush_Muskrat"
             { "wild_boar", new[] { "pork=", "bacon=", "ham=", "roast=", "piggybank", "bank=", "guinea=", "plush=", "piggy=" } }, // food, toys and "Guinea_Pig" are not boars
         };
 
@@ -161,6 +164,9 @@ namespace WildLens.EditorTools
             "beetle", "moth", "bee", "spider", "bug", "ant", "butterfly", "dragonfly", "damselfly", "firefly", "horsefly", "mantis",
             "snail", "fish", "net", "statue", "toy", "hat", "mask", "costume", "skeleton", "bone", "bones", "skull", "meat", "trophy",
             "rug", "pelt",
+            // 1.12.2: animals that are not Willow Creek's (a "Quirky Series" pack has colobus, gecko, herring, squid and pudu; none is a stand-in for anything here).
+            "colobus", "gecko", "herring", "squid", "pudu", "monkey", "lion", "tiger", "elephant", "giraffe", "zebra", "penguin", "octopus", "shark", "whale",
+            "dolphin", "kangaroo", "koala", "crocodile", "iguana", "chameleon",
             // Rigs, spawners and demo scenes that sit next to a pack's animals ("_livingBirdsController" is not a bird).
             "controller", "manager", "spawner", "system", "demo",
         };
@@ -257,14 +263,61 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>One model as the ranking sees it (no Unity types, so the ranking can be tested without Unity).</summary>
-        internal struct ModelRef { public string path, name, folder; public int clips; public bool prefab; public bool shipped; }
+        internal struct ModelRef { public string path, name, folder; public int clips; public bool prefab; public bool shipped; public int tris; }
 
         /// <summary>A model that matched a species, in rank order.</summary>
-        internal struct Ranked { public int model; public MatchKind kind; public int rank; public bool owned, hq, demoted; }
+        internal struct Ranked { public int model; public MatchKind kind; public int rank; public bool owned, hq, demoted, pinnedDown, heavy; public int pipeline; }
 
         /// <summary>Whether a model path is one of WildLens's own shipped stopgap animals (Assets/WildLens/Art/Animals): a pack model of the same kind outranks it (1.12.2).</summary>
         internal static bool IsShippedArt(string path) =>
             !string.IsNullOrEmpty(path) && path.Replace('\\', '/').Contains("/WildLens/Art/Animals/");
+
+        /// <summary>Models over this many triangles lose to a same-kind model under it (a pack's "HD" fur-shell body is 344,000).</summary>
+        internal const int HeavyTriangles = 60000;
+
+        /// <summary>
+        /// 0: the path names the ACTIVE pipeline ("URP" folder under URP); 1: no pipeline word at all; 2: it names another one ("Built-in", "BIRP", "HDRP"
+        /// under URP). Words: urp / universal; builtin / "built in" / birp; hdrp. <paramref name="pipeline"/> is "URP", "Built-in" or anything else (all 1).
+        /// </summary>
+        internal static int PipelineTokenRank(string path, string pipeline)
+        {
+            var t = AnimalPrefabFactory.Tokens(path ?? "");
+            bool urp = false, builtin = false, hdrp = false;
+            for (int i = 0; i < t.Count; i++)
+            {
+                if (t[i] == "urp" || t[i] == "universal") urp = true;
+                else if (t[i] == "birp" || t[i] == "builtin" || (t[i] == "built" && i + 1 < t.Count && t[i + 1] == "in")) builtin = true;
+                else if (t[i] == "hdrp") hdrp = true;
+            }
+            if (pipeline == "URP") return urp ? 0 : (builtin || hdrp) ? 2 : 1;
+            if (pipeline == "Built-in") return builtin ? 0 : (urp || hdrp) ? 2 : 1;
+            return 1;
+        }
+
+        /// <summary>Songbird species: the proven Living Birds models are pinned for them (see <see cref="IsCartoonPackPath"/>).</summary>
+        internal static readonly HashSet<string> SongbirdSpecies = new HashSet<string>
+        {
+            "northern_cardinal", "blue_jay", "red_winged_blackbird", "belted_kingfisher", "eastern_phoebe", "american_crow", "american_robin",
+            "black_capped_chickadee", "american_goldfinch", "song_sparrow", "eastern_bluebird", "tufted_titmouse", "louisiana_waterthrush",
+        };
+
+        /// <summary>A path in a cartoon pack ("Quirky Series Ultimate"): fine for animals nothing else covers, never over the realistic songbirds that are proven.</summary>
+        internal static bool IsCartoonPackPath(string path)
+        {
+            foreach (var t in AnimalPrefabFactory.Tokens(path ?? "")) if (t == "quirky") return true;
+            return false;
+        }
+
+        /// <summary>A clip source ("Animations/Sparrow_Animations.fbx"): its file name has "animations" and a folder of the path is named so. Never a model.</summary>
+        internal static bool IsClipSourcePath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string p = path.Replace('\\', '/');
+            int slash = p.LastIndexOf('/');
+            string file = slash >= 0 ? p.Substring(slash + 1) : p;
+            string dir = slash >= 0 ? p.Substring(0, slash) : "";
+            return AnimalPrefabFactory.Tokens(file).Contains("animations") && AnimalPrefabFactory.Tokens(dir).Contains("animations");
+        }
 
         /// <summary>The lower levels of detail of a pack's model ("Owl_LOD1", "Owl_lod2"): only the LOD0 or unmarked one is the animal.</summary>
         internal static bool IsLowLod(string name)
@@ -302,16 +355,19 @@ namespace WildLens.EditorTools
         /// high-quality variant ("lb_crowHQ" over "lb_crow"); a prefab over a raw model; then by path, so the pick is the same
         /// on every machine.
         /// </summary>
-        internal static List<Ranked> RankFor(string speciesId, IList<ModelRef> models, Dictionary<string, List<string>> owners)
+        internal static List<Ranked> RankFor(string speciesId, IList<ModelRef> models, Dictionary<string, List<string>> owners, string pipeline = "URP")
         {
+            bool songbird = SongbirdSpecies.Contains(speciesId);
             var list = new List<Ranked>();
             for (int i = 0; i < models.Count; i++)
             {
                 var m = models[i];
+                if (IsClipSourcePath(m.path)) continue;
                 var kind = MatchAsset(m.name, m.folder, speciesId, out int rank);
                 if (kind == MatchKind.None) continue;
                 bool owned = kind == MatchKind.StandIn && owners != null && owners.TryGetValue(m.path, out var o) && o.Count > 0;
-                list.Add(new Ranked { model = i, kind = kind, rank = rank, owned = owned, hq = HasWord(m.name, "hq") });
+                list.Add(new Ranked { model = i, kind = kind, rank = rank, owned = owned, hq = HasWord(m.name, "hq"),
+                    pinnedDown = songbird && IsCartoonPackPath(m.path), heavy = m.tris > HeavyTriangles, pipeline = PipelineTokenRank(m.path, pipeline) });
             }
             // 1.12.2: the shipped stopgap animals rank below a pack model of the same kind that is at least as animated. Worked out once per
             // candidate (so the sort stays a plain lexicographic order): a shipped Exact is demoted when ANY pack Exact has as many clip roles; a
@@ -331,6 +387,7 @@ namespace WildLens.EditorTools
             }
             list.Sort((a, b) =>
             {
+                if (a.pinnedDown != b.pinnedDown) return a.pinnedDown ? 1 : -1; // 1.12.2: a cartoon pack never outranks a realistic model for a songbird
                 if (a.kind != b.kind) return b.kind.CompareTo(a.kind);
                 if (a.owned != b.owned) return a.owned ? 1 : -1;
                 if (a.kind == MatchKind.Exact && a.demoted != b.demoted) return a.demoted ? 1 : -1;
@@ -339,6 +396,8 @@ namespace WildLens.EditorTools
                 var ma = models[a.model]; var mb = models[b.model];
                 bool la = IsLowLod(ma.name), lb = IsLowLod(mb.name);
                 if (la != lb) return la ? 1 : -1;
+                if (a.heavy != b.heavy) return a.heavy ? 1 : -1;            // 1.12.2: over 60,000 triangles loses to a lighter model of the same kind
+                if (a.pipeline != b.pipeline) return a.pipeline.CompareTo(b.pipeline); // the active pipeline's folder, then no pipeline word, then another pipeline's
                 if (ma.clips != mb.clips) return mb.clips.CompareTo(ma.clips);
                 int pa = PreferScore(speciesId, ma.name, ma.folder), pb = PreferScore(speciesId, mb.name, mb.folder);
                 if (pa != pb) return pa.CompareTo(pb);
