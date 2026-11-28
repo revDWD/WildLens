@@ -47,6 +47,7 @@ namespace WildLens.Photography
 
         private void Start()
         {
+            WildLens.Wildlife.MaterialGuard.Check(gameObject, subject != null ? subject.name : name, new Color(0.6f, 0.55f, 0.5f), new Color(0.5f, 0.45f, 0.4f), new Color(0.4f, 0.35f, 0.3f)); // 1.11.1: a pack model is never magenta
             _nextPoll = Time.time + Random.value; // per-instance phase: no frame has all the polls
             if (!hideWhenNotShowing) return;
             Apply(IsShowing);

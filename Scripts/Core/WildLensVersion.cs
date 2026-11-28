@@ -7,7 +7,7 @@ namespace WildLens.Core
     /// </summary>
     public static class WildLensVersion
     {
-        public const string Package = "1.11.0";
+        public const string Package = "1.11.1";
         public const string ReleaseName = "On the Bank";
         public const string ReleaseDate = "November 2026";
 

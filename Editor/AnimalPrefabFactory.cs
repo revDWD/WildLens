@@ -379,12 +379,21 @@ namespace WildLens.EditorTools
             return line;
         }
 
+        /// <summary>Near-white or neutral grey: saturation (max - min) / max under 0.08 and the largest channel over 0.6.</summary>
+        internal static bool NeutralLightRgb(float r, float g, float b)
+        {
+            float mx = System.Math.Max(r, System.Math.Max(g, b)), mn = System.Math.Min(r, System.Math.Min(g, b));
+            float sat = mx <= 0f ? 0f : (mx - mn) / mx;
+            return sat < 0.08f && mx > 0.6f;
+        }
+
         // <pure-end>
 
         /// <summary>Bump when the factory's output improves enough that prefabs it made before should be rebuilt (1.8: real sizes, looping clips, pack scripts stripped, materials converted; 3: tinted copies bake the species colours, so changed colours need a rebuild; 4: every material slot is checked for what URP can really draw (a
         /// shader whose passes are all built-in-only, a broken shader, an empty slot) and repaired, materials are updated in place instead of deleted and
-        /// recreated, pack animation events are silenced, and lighter tints on textured stand-ins).</summary>
-        internal const int FactoryVersion = 4;
+        /// recreated, pack animation events are silenced, and lighter tints on textured stand-ins; 5 (1.11.1): prefabs with a MISSING material are rebuilt from the
+        /// best pack prefab instead of being stamped current, colourless shipped models are tinted, an unusual pack shader's albedo texture is found by name).</summary>
+        internal const int FactoryVersion = 5;
 
         /// <summary>Every clip in the given assets (models, animation FBXs, clips, controllers).</summary>
         public static List<AnimationClip> ClipsIn(IEnumerable<Object> sources)
@@ -544,6 +553,8 @@ namespace WildLens.EditorTools
 
                 // Materials the active pipeline cannot draw (a built-in shader in URP is pink) are replaced by converted COPIES, then tinted.
                 // Every slot URP cannot draw (built-in or built-in-only shader, broken shader, empty slot) gets a converted COPY (1.9.1).
+                try { BindExtractedTexture(model, AssetDatabase.GetAssetPath(source), id); }
+                catch (System.Exception e) { Debug.LogWarning("[WildLens] Could not bind an extracted texture for " + species.displayName + ": " + e.Message); }
                 try { converted = ConvertMaterialsForPipeline(model, id, Folder, fallbackColour, out conversionNote); }
                 catch (System.Exception e) { conversionNote = "material conversion failed: " + e.Message; }
                 try { tinted = tint ? Tint(model, species, id) : 0; }
@@ -614,24 +625,45 @@ namespace WildLens.EditorTools
                 if (sp == null || sp.prefab == null) continue;
                 string path = AssetDatabase.GetAssetPath(sp.prefab);
                 if (string.IsNullOrEmpty(path) || !path.StartsWith(Folder + "/", System.StringComparison.Ordinal)) continue; // the factory's own prefabs only
-                bool bad = false;
-                foreach (var r in sp.prefab.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (r == null) continue;
-                    foreach (var m in r.sharedMaterials) if (UrpDrawIssue(m) != null) { bad = true; break; }
-                    if (bad) break;
-                }
-                if (!bad) continue;
+                if (!WildlifePackSetup.HasDamagedMaterials(sp.prefab)) continue; // a null slot (a deleted material) counts as damaged
                 string id = string.IsNullOrEmpty(sp.speciesId) ? sp.name : sp.speciesId;
                 GameObject contents = null;
                 try
                 {
                     contents = PrefabUtility.LoadPrefabContents(path);
                     Color c = sp.primaryColor; c.a = 1f;
+                    // 1.11.1: slots that point at a deleted material (null) are filled first, directly and one by one (a failure on one slot is reported, not fatal).
+                    var filled = new List<string>();
+                    Shader target = null; string from = "";
+                    var renderers = contents.GetComponentsInChildren<Renderer>(true);
+                    for (int ri = 0; ri < renderers.Length; ri++)
+                    {
+                        var r = renderers[ri];
+                        if (r == null) continue;
+                        var mats = r.sharedMaterials;
+                        bool changed = false;
+                        for (int i = 0; i < mats.Length; i++)
+                        {
+                            if (mats[i] != null) continue;
+                            try
+                            {
+                                if (target == null) target = UrpLitShader(out from);
+                                if (target == null) { filled.Add($"slot {i} on '{r.name}' could not be filled (no URP Lit shader)"); continue; }
+                                GeneratedAssets.EnsureFolder(Folder);
+                                mats[i] = PlainMaterial($"{Folder}/{FallbackName(id + "_Fix", ri, i)}", target, c);
+                                changed = true;
+                                filled.Add($"slot {i} on '{r.name}' was a MISSING material, filled with a plain {id} colour");
+                            }
+                            catch (System.Exception e) { filled.Add($"slot {i} on '{r.name}' could not be filled ({e.Message})"); }
+                        }
+                        if (changed) r.sharedMaterials = mats;
+                    }
                     int n = ConvertMaterialsForPipeline(contents, id + "_Fix", Folder, c, out string note);
                     string line = DescribeMaterials(contents);
                     PrefabUtility.SaveAsPrefabAsset(contents, path);
-                    lines.Add($"{sp.displayName}: {n} material slots repaired in {path}" + (string.IsNullOrEmpty(note) ? "" : "; " + note) + "; " + line);
+                    AssetDatabase.SaveAssets();
+                    string after = WildlifePackSetup.HasDamagedMaterials(AssetDatabase.LoadAssetAtPath<GameObject>(path)) ? " STILL DAMAGED after saving: please paste the Asset Audit." : " Verified: no missing or undrawable slot is left.";
+                    lines.Add($"{sp.displayName}: {filled.Count} empty slots ({string.Join("; ", filled)}), {n} other slots repaired in {path}" + (string.IsNullOrEmpty(note) ? "" : "; " + note) + "; " + line + "." + after);
                 }
                 catch (System.Exception e) { lines.Add($"{sp.displayName}: materials could not be repaired ({e.Message})"); }
                 finally { if (contents != null) { try { PrefabUtility.UnloadPrefabContents(contents); } catch (System.Exception) { } } }
@@ -992,8 +1024,13 @@ namespace WildLens.EditorTools
                 }
                 catch (System.Exception) { }
             }
-            s = Shader.Find("Universal Render Pipeline/Simple Lit");
-            if (UsableTarget(s)) { from = "Simple Lit"; return s; }
+            var simple = Shader.Find("Universal Render Pipeline/Simple Lit");
+            if (UsableTarget(simple)) { from = "Simple Lit"; return simple; }
+            // 1.11.1: when no candidate passes the pass test (it can be inconclusive on a newer URP), a shader that exists in the URP package is still
+            // better than leaving a known-bad or missing material in place.
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit != null) { from = "Shader.Find (pass test inconclusive)"; return lit; }
+            if (simple != null) { from = "Simple Lit (pass test inconclusive)"; return simple; }
             return null;
         }
 
@@ -1097,6 +1134,88 @@ namespace WildLens.EditorTools
             return SaveInPlace(m, path);
         }
 
+        private static void SetAlbedo(Material m, Texture tex, Vector2 scale, Vector2 offset)
+        {
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", scale);
+            m.SetTextureOffset("_BaseMap", offset);
+            if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", tex); m.SetTextureScale("_MainTex", scale); m.SetTextureOffset("_MainTex", offset); }
+        }
+
+        private static Vector2 SafeScale(Material m, string p) { try { return m.GetTextureScale(p); } catch (System.Exception) { return Vector2.one; } }
+        private static Vector2 SafeOffset(Material m, string p) { try { return m.GetTextureOffset(p); } catch (System.Exception) { return Vector2.zero; } }
+
+        private static readonly string[] AlbedoOrder = { "albedo", "diffuse", "basecolor", "base", "main", "color", "colour", "tex" };
+        private static readonly string[] NotAlbedo = { "normal", "bump", "mask", "emiss", "occl", "metal", "rough", "spec", "height", "detail", "parallax", "smooth", "gloss", "ao" };
+
+        /// <summary>
+        /// 1.11.1: finds a 2D texture on a material by scanning ALL of its shader's texture properties by name. For the albedo: names containing
+        /// albedo, diffuse, basecolor, base, main, color, colour, tex (in that order), skipping normal, bump, mask, emission, occlusion, metallic, roughness,
+        /// specular, height, detail; else the first non-excluded texture that has a value. For a normal map (<paramref name="normal"/>): a name with normal or bump.
+        /// Never throws.
+        /// </summary>
+        private static bool TryScanTexture(Material src, bool normal, out string propName, out Texture tex)
+        {
+            propName = null; tex = null;
+            try
+            {
+                var sh = src.shader;
+                if (sh == null) return false;
+                int n = sh.GetPropertyCount();
+                var names = new List<string>(); var texes = new List<Texture>();
+                for (int i = 0; i < n; i++)
+                {
+                    if (sh.GetPropertyType(i) != ShaderPropertyType.Texture) continue;
+                    string pn = sh.GetPropertyName(i);
+                    Texture t = src.GetTexture(pn);
+                    if (t == null || t is Cubemap) continue;
+                    names.Add(pn); texes.Add(t);
+                }
+                if (normal)
+                {
+                    for (int i = 0; i < names.Count; i++)
+                    {
+                        string l = names[i].ToLowerInvariant();
+                        if (l.Contains("normal") || l.Contains("bump")) { propName = names[i]; tex = texes[i]; return true; }
+                    }
+                    return false;
+                }
+                foreach (var key in AlbedoOrder)
+                    for (int i = 0; i < names.Count; i++)
+                    {
+                        string l = names[i].ToLowerInvariant();
+                        if (l.Contains(key) && !ContainsAny(l, NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
+                    }
+                for (int i = 0; i < names.Count; i++)
+                    if (!ContainsAny(names[i].ToLowerInvariant(), NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
+            }
+            catch (System.Exception) { }
+            return false;
+        }
+
+        private static bool ContainsAny(string s, string[] words) { foreach (var w in words) if (s.Contains(w)) return true; return false; }
+
+        /// <summary>The first Color property whose name says tint, color or base (not emission, specular, rim, shadow, outline).</summary>
+        private static bool TryScanColour(Material src, out Color colour)
+        {
+            colour = Color.white;
+            try
+            {
+                var sh = src.shader;
+                if (sh == null) return false;
+                int n = sh.GetPropertyCount();
+                for (int i = 0; i < n; i++)
+                {
+                    if (sh.GetPropertyType(i) != ShaderPropertyType.Color) continue;
+                    string l = sh.GetPropertyName(i).ToLowerInvariant();
+                    if (ContainsAny(l, new[] { "emiss", "spec", "rim", "shadow", "outline", "fresnel", "glow" })) continue;
+                    if (l.Contains("tint") || l.Contains("color") || l.Contains("colour") || l.Contains("base")) { colour = src.GetColor(sh.GetPropertyName(i)); return true; }
+                }
+            }
+            catch (System.Exception) { }
+            return false;
+        }
+
         private static Material ConvertMaterial(Material src, string path, Shader target)
         {
             var m = new Material(target);
@@ -1106,27 +1225,41 @@ namespace WildLens.EditorTools
 
             // Colour and main texture (read from the material's saved values when its shader cannot say: a broken shader keeps them).
             Color colour = Color.white;
+            bool gotColour = false;
             foreach (var p in ColourProps)
-                if (TryColour(src, so, p, out var c)) { colour = c; break; }
+                if (TryColour(src, so, p, out var c)) { colour = c; gotColour = true; break; }
+            if (!gotColour && TryScanColour(src, out var scanColour)) colour = scanColour;
             m.SetColor("_BaseColor", colour);
+            bool gotAlbedo = false;
             foreach (var p in MainTextureProps)
             {
                 if (!TryTexture(src, so, p, out var tex, out var scale, out var offset)) continue;
-                m.SetTexture("_BaseMap", tex);
-                m.SetTextureScale("_BaseMap", scale);
-                m.SetTextureOffset("_BaseMap", offset);
-                if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", tex); m.SetTextureScale("_MainTex", scale); m.SetTextureOffset("_MainTex", offset); }
+                SetAlbedo(m, tex, scale, offset);
+                gotAlbedo = true;
                 break;
+            }
+            // 1.11.1: a pack shader that names its albedo oddly ("Sinuous Shrooms/Standard Shroom"): scan every texture property by name.
+            if (!gotAlbedo && TryScanTexture(src, false, out string scanName, out var scanTex))
+            {
+                SetAlbedo(m, scanTex, SafeScale(src, scanName), SafeOffset(src, scanName));
+                Debug.Log($"[WildLens] Material conversion: '{src.name}' ({sn}) has no standard albedo property; its texture '{scanTex.name}' was taken from the shader property '{scanName}'.");
             }
 
             // Normal map.
+            bool gotNormal = false;
             foreach (var p in NormalProps)
             {
                 if (!TryTexture(src, so, p, out var tex, out _, out _)) continue;
                 m.SetTexture("_BumpMap", tex);
                 if (TryFloat(src, so, "_BumpScale", out float bs)) m.SetFloat("_BumpScale", bs);
                 m.EnableKeyword("_NORMALMAP");
+                gotNormal = true;
                 break;
+            }
+            if (!gotNormal && TryScanTexture(src, true, out string nName, out var nTex))
+            {
+                m.SetTexture("_BumpMap", nTex);
+                m.EnableKeyword("_NORMALMAP");
             }
 
             // Emission.
@@ -1248,14 +1381,49 @@ namespace WildLens.EditorTools
                 else c = Color.Lerp(c, Color.white, 0.25f);
             }
             float g = c.grayscale;
-            if (g < TintLuminanceFloor)
+            float floor = speciesId == "painted_turtle" ? 0.22f : TintLuminanceFloor; // 1.11.1: a dark olive shell still has to read as olive under a tint that replaces the colour
+            if (g < floor)
             {
-                if (g > 0.01f) { float k = TintLuminanceFloor / g; c = new Color(c.r * k, c.g * k, c.b * k, 1f); }
+                if (g > 0.01f) { float k = floor / g; c = new Color(c.r * k, c.g * k, c.b * k, 1f); }
                 else c = DarkTintFloor;
             }
             c.r = Mathf.Clamp01(c.r); c.g = Mathf.Clamp01(c.g); c.b = Mathf.Clamp01(c.b); c.a = 1f;
             return c;
         }
+
+        /// <summary>
+        /// 1.11.1: whether a model carries no colour information: it has materials, none has a main texture, and every colour is near-white or neutral grey
+        /// (saturation under 0.08, value over 0.6). The importer gives such materials to a model whose file colours did not come through; tinting it to the
+        /// species' colours is better than a white animal.
+        /// </summary>
+        internal static bool IsColourlessModel(GameObject model)
+        {
+            if (model == null) return false;
+            try
+            {
+                int n = 0;
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null) continue;
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null) continue;
+                        n++;
+                        if (MainTexture(m) != null) return false;
+                        Color c = Color.white;
+                        bool found = false;
+                        foreach (var p in ColourProps) if (HasProp(m, p, ShaderPropertyType.Color)) { c = m.GetColor(p); found = true; break; }
+                        if (!found) continue; // no colour property: nothing to tell it apart
+                        if (!IsNeutralLightColour(c)) return false;
+                    }
+                }
+                return n > 0;
+            }
+            catch (System.Exception) { return false; }
+        }
+
+        /// <summary>Near-white or neutral grey: saturation under 0.08 and value over 0.6.</summary>
+        internal static bool IsNeutralLightColour(Color c) => NeutralLightRgb(c.r, c.g, c.b);
 
         private static Texture MainTexture(Material m)
         {
@@ -1285,6 +1453,62 @@ namespace WildLens.EditorTools
                 return n == 0 ? -1f : (float)(sum / n);
             }
             catch (System.Exception) { return -1f; }
+        }
+
+        /// <summary>
+        /// 1.11.1: a shipped model (Art~/Animals) whose largest material has no main texture, with exactly one extracted texture beside the model whose name
+        /// contains the model's name (the snake's and skunk's embedded textures once extracted), gets a copy of that material with the texture and a white colour.
+        /// Nothing happens for any other model.
+        /// </summary>
+        private static void BindExtractedTexture(GameObject model, string sourcePath, string id)
+        {
+            if (model == null || string.IsNullOrEmpty(sourcePath) || !sourcePath.StartsWith(ArtLibrary.AnimalsFolder + "/", System.StringComparison.Ordinal)) return;
+            string dir = System.IO.Path.GetDirectoryName(sourcePath).Replace('\\', '/');
+            string stem = System.IO.Path.GetFileNameWithoutExtension(sourcePath).ToLowerInvariant();
+            var found = new List<Texture2D>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { dir }))
+            {
+                string tp = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetDirectoryName(tp).Replace('\\', '/') != dir) continue;
+                string tn = System.IO.Path.GetFileNameWithoutExtension(tp).ToLowerInvariant();
+                if (!tn.Contains(stem) || tn.Contains("normal") || tn.Contains("bump")) continue;
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+                if (t != null) found.Add(t);
+            }
+            if (found.Count != 1) return;
+            var coverage = new Dictionary<Material, int>();
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    int tris = mesh != null && i < mesh.subMeshCount ? (int)mesh.GetIndexCount(i) / 3 : 1;
+                    coverage.TryGetValue(mats[i], out int c);
+                    coverage[mats[i]] = c + tris;
+                }
+            }
+            Material best = null; int bestTris = -1;
+            foreach (var kv in coverage) if (kv.Value > bestTris) { best = kv.Key; bestTris = kv.Value; }
+            if (best == null || MainTexture(best) != null) return;
+            var copy = new Material(best) { name = id + "_Textured" };
+            bool set = false;
+            if (copy.HasProperty("_BaseMap")) { copy.SetTexture("_BaseMap", found[0]); set = true; }
+            if (copy.HasProperty("_MainTex")) { copy.SetTexture("_MainTex", found[0]); set = true; }
+            if (!set) { Object.DestroyImmediate(copy); return; }
+            if (copy.HasProperty("_BaseColor")) copy.SetColor("_BaseColor", Color.white);
+            if (copy.HasProperty("_Color")) copy.SetColor("_Color", Color.white);
+            GeneratedAssets.EnsureFolder(Folder);
+            copy = SaveInPlace(copy, $"{Folder}/{id}_Textured.mat");
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++) if (mats[i] == best) { mats[i] = copy; changed = true; }
+                if (changed) r.sharedMaterials = mats;
+            }
+            Debug.Log($"[WildLens] {id}: bound the extracted texture '{found[0].name}' to the model's largest material.");
         }
 
         private static int Tint(GameObject model, SpeciesDefinition s, string id)

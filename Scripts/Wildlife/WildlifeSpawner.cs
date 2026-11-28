@@ -297,6 +297,7 @@ namespace WildLens.Wildlife
                 PlaceholderAnimalBuilder.Build(species, go.transform);
             }
             go.name = $"{species.displayName} #{_spawned.Count + 1}";
+            MaterialGuard.Check(go, species.displayName, species.primaryColor, species.secondaryColor, species.accentColor); // 1.11.1: never magenta in play
 
             EnsureTriggerCollider(go);
             var rb = go.GetComponent<Rigidbody>();

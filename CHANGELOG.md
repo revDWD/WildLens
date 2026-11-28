@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.11.1] The magenta birds, found and fixed
+Your Asset Audit showed the cause. **Five birds pointed at a material file that no longer existed**: the cardinal, blue jay,
+red-winged blackbird, kingfisher and phoebe, the five WildLens built first, in 1.8. Each later update was meant to rebuild them,
+but WildLens traced them back to the wrong source (a bare model with no animations), decided it could not rebuild them, and
+skipped them every time. Their first materials had since been cleaned away. None of 1.11.1 has run in Unity.
+- **Those five are rebuilt from the proper Living Birds models** on the next Rebuild, and a model with a missing or undrawable
+  material can no longer be skipped. Models you set up by hand are repaired in place instead.
+- **A safety net in the game itself:** when an animal appears with a material that cannot be drawn, it is given a working one on
+  the spot, and the Console says which animal and why (`[WildLens] Material guard: …`). If you see that line, send it.
+- **Colours:** the rabbit was pure white and the turtle pale grey (their models carry no colour), and the fox was bright red. The
+  cottontail, turtle, squirrel and fox are now tinted to their species. Each is one flat colour: the models have one material.
+- **Snake and skunk:** their patterns are textures inside the model files, which were not being unpacked on import. They are now
+  (unproven). Until its texture shows, the snake is tinted; the skunk stays plain dark.
+- **Pack mushrooms** lost their texture when their material was converted. The conversion now finds it.
+- **The keeper print** moves to the bottom-right while the camera is raised, so it no longer covers the animal. An arrival notice
+  waits until the camera is lowered.
+- **The motorcycle pack** (nine "SuperMotors" bikes): supermoto and sport bikes for a racing game, with no separately named wheels
+  or fork. Wrong character for a quiet trail bike. The generated bike stays.
+
+**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**. Copy the Console lines that
+begin `[WildLens] Wildlife models refreshed` and any `Material guard` line, and run the Asset Audit again.
+**What to look at:** the cardinal at the feeder and a blue jay (magenta gone?); the fox, rabbit, squirrel and turtle (colour);
+the snake and skunk (pattern?); a mushroom through the macro lens; a keeper photo with the camera up.
+
 ## [1.11.0] On the Bank
 Four free models shipped with 1.10 and waited for species of their own: a duck, a turtle, a skunk and a snake. 1.11 gives each
 a place it would really live, and with them a new natural event: **basking**. **None of 1.11 has been run in Unity.** Everything

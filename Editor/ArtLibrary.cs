@@ -45,7 +45,7 @@ namespace WildLens.EditorTools
         /// <summary>1.6: animated CC0 animals (Quaternius) that Wildlife Pack Setup may use as stand-ins.</summary>
         public const string AnimalsFolder = Destination + "/Animals";
         private const string PrefabFolder = Destination + "/Prefabs";
-        private const string ImportVersion = "8"; // 2: Foliage card textures. 3: rock faces (outcrops). 4: plank texture. 5: overcast sky. 6: macro plants. 7: animals. 8: free-licence animals (fox, rabbit, squirrel, rat, turtle, duck, skunk, snake)
+        private const string ImportVersion = "9"; // 9: embedded textures of the shipped animals are extracted (snake, skunk). 2: Foliage card textures. 3: rock faces (outcrops). 4: plank texture. 5: overcast sky. 6: macro plants. 7: animals. 8: free-licence animals (fox, rabbit, squirrel, rat, turtle, duck, skunk, snake)
 
         private struct ModelSpec
         {
@@ -140,10 +140,44 @@ namespace WildLens.EditorTools
                 File.WriteAllText(marker, "WildLens art import " + ImportVersion);
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 foreach (var path in copied) ConfigureImporter(path);
+                // 1.11.1: animals copied by an earlier version are not "copied" now, but still need their embedded textures extracted (snake, skunk).
+                try
+                {
+                    foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { AnimalsFolder }))
+                    {
+                        string mp = AssetDatabase.GUIDToAssetPath(guid);
+                        if (!copied.Contains(mp)) ExtractEmbeddedTextures(mp);
+                    }
+                }
+                catch (System.Exception e) { Debug.LogWarning("[WildLens] Extracting embedded animal textures failed: " + e.Message); }
                 Debug.Log($"[WildLens] Imported {copied.Count} scanned art files (CC0, Poly Haven) into {Destination}.");
             }
             _imported = true;
             return true;
+        }
+
+        /// <summary>
+        /// 1.11.1: a shipped animal whose file embeds its textures (the snake's 256 px, the skunk's 1024 px) shows them only once they are extracted
+        /// next to the model; the material-description import then binds them. Only when the model really holds embedded Texture2D sub-assets; once per import
+        /// version; never throws.
+        /// </summary>
+        private static void ExtractEmbeddedTextures(string assetPath)
+        {
+            try
+            {
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter animal) || !assetPath.StartsWith(AnimalsFolder + "/")) return;
+                bool embedded = false;
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(assetPath)) if (o is Texture2D) { embedded = true; break; }
+                if (!embedded) return;
+                string folder = Path.GetDirectoryName(assetPath).Replace('\\', '/');
+                if (animal.ExtractTextures(folder))
+                {
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                    AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate); // the material description now finds the extracted files
+                    Debug.Log("[WildLens] Extracted the embedded textures of " + assetPath + " into " + folder + ".");
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Could not extract the textures of " + assetPath + ": " + e.Message); }
         }
 
         private static void ConfigureImporter(string assetPath)
@@ -161,6 +195,7 @@ namespace WildLens.EditorTools
                 foreach (var c in clips) { c.loopTime = true; c.name = c.name.Substring(c.name.LastIndexOf('|') + 1); }
                 animal.clipAnimations = clips;
                 animal.SaveAndReimport();
+                ExtractEmbeddedTextures(assetPath);
                 return;
             }
             if (importer is ModelImporter model)

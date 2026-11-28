@@ -93,11 +93,18 @@ namespace WildLens.EditorTools
         /// Species tinted to their own colours even when the model is the real thing (an Exact match): a pack's bears are usually
         /// brown grizzlies, and the black bear is black.
         /// </summary>
-        public static readonly HashSet<string> TintExact = new HashSet<string> { "american_black_bear" };
+        public static readonly HashSet<string> TintExact = new HashSet<string>
+        {
+            "american_black_bear",
+            // 1.11.1: the shipped CC0 models come through the importer with colours that are wrong in real Unity (screenshots): the cottontail white, the fox fire-engine red,
+            // the turtle white, the squirrel a flat pale grey. They take their species colours.
+            "red_fox", "eastern_cottontail", "eastern_gray_squirrel", "painted_turtle",
+        };
 
         /// <summary>Whether a match is tinted by default: every stand-in, and the species in <see cref="TintExact"/>.</summary>
         internal static bool TintByDefault(string speciesId, MatchKind kind) =>
             kind == MatchKind.StandIn || (kind == MatchKind.Exact && speciesId != null && TintExact.Contains(speciesId));
+
 
         /// <summary>Lower is preferred: the index of the first <see cref="Prefer"/> word in the model's name (then, further back, in its folder); a large number when none.</summary>
         internal static int PreferScore(string speciesId, string name, string folder)
@@ -322,6 +329,13 @@ namespace WildLens.EditorTools
 
         // <pure-end>
 
+        /// <summary>
+        /// As above, plus (1.11.1) the general rule: an exact-match model that carries no colour information (every material has no texture and a near-white or
+        /// neutral grey colour: the cottontail, turtle, snake, squirrel) is tinted by default, because the model alone would show a white animal.
+        /// </summary>
+        internal static bool TintByDefault(string speciesId, MatchKind kind, GameObject model) =>
+            TintByDefault(speciesId, kind) || (kind == MatchKind.Exact && model != null && AnimalPrefabFactory.IsColourlessModel(model));
+
         private class Candidate
         {
             public GameObject asset;
@@ -380,7 +394,7 @@ namespace WildLens.EditorTools
                     var labels = new string[row.candidates.Count];
                     for (int i = 0; i < labels.Length; i++) labels[i] = row.candidates[i].Label;
                     int pick = EditorGUILayout.Popup(row.pick, labels);
-                    if (pick != row.pick) { row.pick = pick; row.tint = TintByDefault(row.species.speciesId, row.Picked.kind); }
+                    if (pick != row.pick) { row.pick = pick; row.tint = TintByDefault(row.species.speciesId, row.Picked.kind, row.Picked.asset); }
                     row.size = EditorGUILayout.FloatField(row.size, GUILayout.Width(46));
                     EditorGUILayout.LabelField("m", GUILayout.Width(14));
                     row.yaw = EditorGUILayout.FloatField(row.yaw, GUILayout.Width(40));
@@ -520,7 +534,7 @@ namespace WildLens.EditorTools
                 try
                 {
                     AnimalPrefabFactory.Create(sp, best.asset, AnimalPrefabFactory.Classify(best.clips), AnimalPrefabFactory.DefaultSize(sp), 0f,
-                        TintByDefault(sp.speciesId, best.kind), out string message, manual: false);
+                        TintByDefault(sp.speciesId, best.kind, best.asset), out string message, manual: false);
                     lines.Add($"{sp.displayName}: now uses {best.asset.name} (was {cur.asset.name}); {message}");
                     count++;
                 }
@@ -551,11 +565,16 @@ namespace WildLens.EditorTools
             var refreshedLines = new List<string>(); // 1.9.1: each species' build message (scale, materials) reaches the Console
             var failed = new List<string>();
             bool touched = false;
+            List<Row> rows = null; // the pack scan, made once and only when a damaged prefab needs a new source
             foreach (var sp in db.species)
             {
                 if (sp == null || sp.prefab == null || string.IsNullOrEmpty(sp.speciesId) || IsKeptPlaceholder(settings, sp.speciesId)) continue;
                 var rec = AnimalPrefabFactory.FindRecord(settings, sp.speciesId);
-                if (rec != null && (rec.manual || rec.factoryVersion >= AnimalPrefabFactory.FactoryVersion)) continue;
+                if (rec != null && rec.manual) continue; // a manual build's slots are repaired in place by RepairBuiltPrefabs, never rebuilt
+                bool ownFile = AssetDatabase.GetAssetPath(sp.prefab) == $"{AnimalPrefabFactory.Folder}/{sp.speciesId}.prefab";
+                // 1.11.1: a record at the current version is no reason to skip a prefab with a missing or undrawable material (the old rule stamped such a
+                // prefab "current" and never looked again: the magenta cardinal, jay, blackbird, kingfisher and phoebe).
+                if (rec != null && rec.factoryVersion >= AnimalPrefabFactory.FactoryVersion && (!ownFile || !HasDamagedMaterials(sp.prefab))) continue;
                 string id = sp.speciesId;
                 try
                 {
@@ -574,19 +593,37 @@ namespace WildLens.EditorTools
                             if (AssetDatabase.LoadAssetAtPath<GameObject>(candidate) != null) { srcPath = candidate; break; }
                     }
                     var src = string.IsNullOrEmpty(srcPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(srcPath);
-                    if (src == null || src.GetComponentInChildren<SkinnedMeshRenderer>(true) == null)
+                    bool damaged = HasDamagedMaterials(sp.prefab);
+                    List<AnimationClip> srcClips = null;
+                    bool srcUsable = src != null && src.GetComponentInChildren<SkinnedMeshRenderer>(true) != null;
+                    if (srcUsable) { srcClips = CollectClips(srcPath, src); if (srcClips.Count == 0) srcUsable = false; }
+                    if (!srcUsable && damaged)
+                    {
+                        // 1.11.1: the source is lost, or is a raw model without clips (the five magenta birds traced to Assets/living birds/models/*.FBX), AND a
+                        // material is missing or undrawable: rebuild from the best candidate a fresh set-up would pick now (the pack's prefab with its clips).
+                        if (rows == null) { var models = FindAnimatedModels(); rows = models.Count == 0 ? new List<Row>() : BuildRows(db, models, settings); }
+                        Row row = null;
+                        foreach (var rr in rows) if (rr.species == sp) { row = rr; break; }
+                        var pick = row != null ? row.Picked : null;
+                        if (pick != null)
+                        {
+                            AnimalPrefabFactory.Create(sp, pick.asset, AnimalPrefabFactory.Classify(pick.clips), AnimalPrefabFactory.DefaultSize(sp), 0f,
+                                TintByDefault(id, pick.kind, pick.asset), out string rebuilt, manual: false);
+                            refreshedNames.Add(sp.displayName);
+                            refreshedLines.Add($"{rebuilt} (REBUILT: a material was missing or undrawable and the old source '{(string.IsNullOrEmpty(srcPath) ? "none" : srcPath)}' had no usable clips; now from {pick.asset.name})");
+                            continue;
+                        }
+                        failed.Add(sp.displayName + " (a material was missing or undrawable and no model candidate was found: the slots are filled with plain colours instead)");
+                        continue; // RepairBuiltPrefabs (next, in AutoSetUp) fills the slots; the record is NOT stamped, so a later import is still noticed
+                    }
+                    if (!srcUsable)
                     {
                         touched = true; AnimalPrefabFactory.WriteRecord(id, "", rec != null ? rec.size : AnimalPrefabFactory.DefaultSize(sp), rec != null ? rec.yaw : 0f, rec != null && rec.tint, false);
                         continue; // cannot be traced: left alone, not retried
                     }
-                    var clips = CollectClips(srcPath, src);
-                    if (clips.Count == 0)
-                    {
-                        touched = true; AnimalPrefabFactory.WriteRecord(id, AssetDatabase.AssetPathToGUID(srcPath), AnimalPrefabFactory.DefaultSize(sp), rec != null ? rec.yaw : 0f, rec != null && rec.tint, false);
-                        continue;
-                    }
+                    var clips = srcClips;
                     var kind = MatchAsset(src.name, System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(srcPath)), id, out _);
-                    bool tint = (rec != null ? rec.tint : kind == MatchKind.StandIn) || TintByDefault(id, kind);
+                    bool tint = (rec != null ? rec.tint : kind == MatchKind.StandIn) || TintByDefault(id, kind, src);
                     float yaw = rec != null ? rec.yaw : 0f;
                     AnimalPrefabFactory.Create(sp, src, AnimalPrefabFactory.Classify(clips), AnimalPrefabFactory.DefaultSize(sp), yaw, tint, out string message, manual: false);
                     refreshedNames.Add(sp.displayName);
@@ -607,6 +644,23 @@ namespace WildLens.EditorTools
             else if (failed.Count > 0)
                 Debug.LogWarning("[WildLens] Could not refresh older wildlife models: " + string.Join("; ", failed) + ".");
             return refreshedNames.Count;
+        }
+
+        /// <summary>Whether any material slot of a species prefab is missing (a deleted material) or, under URP, one URP cannot draw.</summary>
+        internal static bool HasDamagedMaterials(GameObject prefab)
+        {
+            if (prefab == null) return false;
+            bool urp = AnimalPrefabFactory.UrpActive();
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) return true;
+                    if (urp && AnimalPrefabFactory.UrpDrawIssue(m) != null) return true;
+                }
+            }
+            return false;
         }
 
         private static List<Row> BuildRows(SpeciesDatabase db, List<Model> models, SliceBuildSettings settings = null)
@@ -633,7 +687,7 @@ namespace WildLens.EditorTools
                 }
                 row.kept = IsKeptPlaceholder(settings, species.speciesId);
                 row.on = row.candidates.Count > 0 && species.prefab == null && !row.kept;
-                row.tint = row.Picked != null && TintByDefault(species.speciesId, row.Picked.kind);
+                row.tint = row.Picked != null && TintByDefault(species.speciesId, row.Picked.kind, row.Picked.asset);
                 rows.Add(row);
             }
             return rows;

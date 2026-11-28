@@ -170,10 +170,24 @@ namespace WildLens.UI
             _notice.Show(WildLens.Environment.DayCycle.PeriodName(p), note, 6f);
         }
 
+        // 1.11.1: an arrival notice is never shown over the viewfinder. It is held (one at most; a later arrival replaces it) and shown when the camera is next
+        // lowered, but only if the player is still within that destination's arrival radius; otherwise it is dropped.
+        private WildLens.Environment.ReserveDestination _heldArrival;
+
         private void OnArrived(WildLens.Environment.ReserveDestination d)
         {
-            if (_notice == null) return;
+            if (_notice == null || d == null) return;
+            if (_mode != null && _mode.Blend > 0.05f) { _heldArrival = d; return; }
             _notice.Show(d.title, d.fieldNote, 6f);
+        }
+
+        private void ReleaseHeldArrival()
+        {
+            var d = _heldArrival;
+            _heldArrival = null;
+            if (d == null || _notice == null || !PlayerPresence.Exists) return;
+            if (TerrainUtil.FlatDistance(PlayerPresence.Position, d.transform.position) <= d.arrivalRadius)
+                _notice.Show(d.title, d.fieldNote, 6f);
         }
 
         private void Build()
@@ -264,7 +278,9 @@ namespace WildLens.UI
             _clockLine.want = waiting;
             UpdateStateLines(dt, blend);
 
+            if (_heldArrival != null && blend < 0.05f) ReleaseHeldArrival();
             _shutter.Update(dt);
+            _preview.SetCameraRaised(blend > 0.5f);
             _preview.Update(dt);
             _notice.Update(dt);
 

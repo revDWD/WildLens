@@ -35,6 +35,31 @@ namespace WildLens.Core
             return mat;
         }
 
+        private struct TexKey : System.IEquatable<TexKey>
+        {
+            public Texture tex; public Color32 colour;
+            public bool Equals(TexKey o) => tex == o.tex && colour.r == o.colour.r && colour.g == o.colour.g && colour.b == o.colour.b;
+            public override bool Equals(object o) => o is TexKey k && Equals(k);
+            public override int GetHashCode() => (tex != null ? tex.GetHashCode() : 0) * 31 + colour.r * 65536 + colour.g * 256 + colour.b;
+        }
+        private static readonly Dictionary<TexKey, Material> TexCache = new Dictionary<TexKey, Material>();
+
+        /// <summary>
+        /// A shared, two-sided lit material with a main texture (may be null) and colour, cached by (texture, colour): used by the runtime material
+        /// guard so twenty birds that needed repairing share one material.
+        /// </summary>
+        public static Material GetTextured(Texture texture, Color color)
+        {
+            var key = new TexKey { tex = texture, colour = (Color32)color };
+            if (TexCache.TryGetValue(key, out var mat) && mat != null) return mat;
+            if (LitShader == null) return null;
+            mat = Create(color, 0.12f, texture);
+            mat.name = "WL_Guard_" + (texture != null ? texture.name : "plain") + "_" + ColorUtility.ToHtmlStringRGB(color);
+            MakeDoubleSided(mat);
+            TexCache[key] = mat;
+            return mat;
+        }
+
         /// <summary>Creates a new (uncached) material instance.</summary>
         public static Material Create(Color color, float smoothness = 0.12f, Texture texture = null)
         {
