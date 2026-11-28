@@ -19,7 +19,7 @@ model present and looking animated, a gray squirrel.
 **Two bugs, both addressed in 1.13.1 and not yet confirmed:**
 - **"The groundhogs are huge!"** The groundhog stands taller than the conifers. It is a tinted Quirky Series Muskrat,
   built from `Quirky Series Ultimate/FREE/Prefabs/Muskrat.prefab`, an LODGroup prefab. The muskrat is very probably the
-  same. 1.13.1 re-measures built models from the baked mesh and corrects the size (`AnimalPrefabFactory.FactoryVersion`
+  same. 1.13.1 re-measures built models from the skinned vertices and corrects the size (`AnimalPrefabFactory.FactoryVersion`
   7, so every auto-built model rebuilds once). The root cause is not proven.
 - **Magenta blobs** scattered in the grass and along the road verge, from specks to rabbit size. **Not the animals**
   (audit: 29 species prefabs, 41 material slots, 0 undrawable). The cause is not proven: small life from packs,

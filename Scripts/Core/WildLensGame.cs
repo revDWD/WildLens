@@ -47,6 +47,16 @@ namespace WildLens
             GameSettings.Apply();
         }
 
+        /// <summary>
+        /// 1.13.1: one frame after the scene starts (so the animals, rain, mist and spray made in other Start methods exist), every renderer is checked once for a
+        /// material that cannot be drawn (magenta) and repaired, and the Console gets one line saying what it was (see <see cref="WildLens.Wildlife.MaterialGuard.CheckScene"/>).
+        /// </summary>
+        private System.Collections.IEnumerator Start()
+        {
+            yield return null;
+            if (Instance == this) WildLens.Wildlife.MaterialGuard.CheckScene(gameObject.scene);
+        }
+
         private void OnDestroy()
         {
             if (Instance == this)

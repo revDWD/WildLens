@@ -51,6 +51,7 @@ namespace WildLens.Environment
             noise.frequency = 0.08f;
             var r = GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = _mat;
+            if (WildLens.Wildlife.MaterialGuard.CheckParticles(r, "Mist") && r.sharedMaterial != null) _mat = r.sharedMaterial; // 1.13.1: never magenta squares (the fade then drives the copy)
             r.renderMode = ParticleSystemRenderMode.Billboard;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;

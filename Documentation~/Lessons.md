@@ -116,3 +116,6 @@ What the director's project holds today: [DirectorsPacks.md](DirectorsPacks.md).
   brain stopped, never because of the player.
 - **A rule must be re-asked when the director's taste says otherwise** (1.13).
 - **The authors never ran Unity** (0.7 to 1.13). Say what is unverified, every time, and say what to screenshot next.
+- **A baked skinned mesh must be placed with the renderer's own matrix (1.13.1).** `BakeMesh(mesh, true)` with a scale-one matrix divides the measure by the mesh node's scale: the Quirky muskrat came out tree-sized. Measure from skinned vertices and re-check the finished model against its real size.
+- **Terrain detail meshes are invisible to renderer-based material guards (1.13.1).** The terrain draws them itself, so a pack material URP cannot draw shows as magenta blobs in the grass. Check a detail mesh's material before giving it to the terrain.
+- **1.13.1 shipped without the independent reviewer** because the session was ending. Review `SkinnedBounds`, `DetailInstancingProblem` and `MaterialGuard.CheckScene` before building on them.

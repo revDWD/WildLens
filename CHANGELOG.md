@@ -44,6 +44,12 @@ The audit's new sections showed them at last. None is used yet.
 proven. If the groundhog is still wrong, or magenta remains, the Console lines above are what we need most. The voices are still
 unheard by anyone.
 
+**Added after the code review of this fix (read this first if anything is still wrong):**
+- **Likely cause of the giant groundhog:** the old measurement ignored a scale on the Quirky model's mesh node. Animals are now measured from their skinned vertices, checked again after scaling, and corrected if more than 25% off. All automatic models rebuild once (factory version 7). An animal whose pivot is not at its feet may sit slightly higher or lower than before.
+- **Likely cause of the magenta blobs:** since 1.13.0 stylised packs can supply grass and flower detail meshes, and the terrain drew them with the pack's own material, which URP may not be able to draw. A pack mesh is now used that way only when its material is safe; otherwise the terrain's own shader draws it or the generated grass stays. Not proven: the Console now names the culprit.
+- **Console lines to paste after Rebuild:** `[WildLens] Wildlife models refreshed for factory version 7`, any `size corrected`, `[WildLens] Environment Kit: the detail mesh ...`, `[WildLens] Material guard (build)` and `(terrain)`. After Play: `[WildLens] Material guard (scene)`.
+- This fix was not read by the independent reviewer (the session was ending). Treat it as less certain than usual.
+
 ## [1.13.0] Rooting Around
 A wild boar and a muskrat, a pause card with settings, and a change of mind about style: stylised scenery is welcome now. **None
 of 1.13 has run in Unity.** It compiles in five configurations.

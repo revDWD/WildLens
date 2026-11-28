@@ -79,6 +79,7 @@ namespace WildLens.Environment
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = _sprayMat;
+            if (WildLens.Wildlife.MaterialGuard.CheckParticles(r, "Falls Spray") && r.sharedMaterial != null) _sprayMat = r.sharedMaterial; // 1.13.1: never magenta squares
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             _spray.Play();

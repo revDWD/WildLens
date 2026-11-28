@@ -178,6 +178,9 @@ namespace WildLens.EditorTools
                 Selection.activeGameObject = root;
                 GroundingPass.Run(root.transform); // 1.5: posts and legs reach the ground on slopes
                 SignCheck.RunAfterBuild(); // 1.4: measure every sign's lettering against its board once glyphs exist
+                // 1.13.1: every renderer of the finished reserve is checked once for a material URP cannot draw (magenta), repaired with a saved copy, and reported in one Console line.
+                try { AnimalPrefabFactory.CheckSceneMaterials(root, GeneratedAssets.Folder + "/SceneMaterials"); }
+                catch (System.Exception e) { Debug.LogWarning("[WildLens] Material guard (build) skipped: " + e.Message); }
 
                 Debug.Log($"[WildLens] Vertical slice built on '{terrain.name}': trail {trail.Length:0} m, " +
                           $"{veg.TreesPlaced} trees, {veg.BushesPlaced} bushes, {veg.RocksPlaced} rocks, {veg.HotspotsPlaced} habitat hotspots, " +

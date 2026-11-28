@@ -273,6 +273,7 @@ namespace WildLens.Environment
             r.lengthScale = 1f;
             r.velocityScale = 0.045f;
             r.sharedMaterial = rainMaterial;
+            WildLens.Wildlife.MaterialGuard.CheckParticles(r, "Rain"); // 1.13.1: never magenta streaks
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             _rain.Play();

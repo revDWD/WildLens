@@ -41,8 +41,9 @@ namespace WildLens.Core
         /// bank, snakes by the Rock Shelter (or the ridge's outcrops), the skunk's den at the Old Cabin Ruins (or the blind meadow's edge) (1.11).
         /// 24: four more small-life subjects (carpenter ant, cabbageworm, wolf spider, and a fourteen-spotted lady beetle when a pack supplies it) (1.12).
         /// 25: sign lettering on a depth-tested material, so it no longer shows through boards (1.12.1).
-        /// 26: three new residences: the boar sounder in the woods away from the bear's den, muskrats on a bank of Cattail Pond and at the Hidden Pond (1.13).</summary>
-        public const int Environment = 26;
+        /// 26: three new residences: the boar sounder in the woods away from the bear's den, muskrats on a bank of Cattail Pond and at the Hidden Pond (1.13).
+        /// 27: pack grass and flower detail meshes are drawn with their own material only when URP can draw it; undrawable scene materials are repaired at the end of a build (1.13.1).</summary>
+        public const int Environment = 27;
 
         /// <summary>What a visitor can do. Shown on the trailhead board.</summary>
         public static readonly string[] Features =

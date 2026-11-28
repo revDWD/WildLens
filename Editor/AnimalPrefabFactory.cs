@@ -1186,6 +1186,244 @@ namespace WildLens.EditorTools
             return made;
         }
 
+        // ---- 1.13.1: the whole built scene, once (the builder's end-of-build report)
+
+        /// <summary>
+        /// Why URP cannot draw a material that sits in the SCENE (null: it can). The same structural test as <see cref="UrpDrawIssue"/>, without its name rule: a shader
+        /// with a built-in name whose passes URP does draw (the legacy particle and unlit shaders, used by the firefly's halo) is fine in a scene, and URP's own shaders
+        /// are never condemned by the pass test.
+        /// </summary>
+        internal static string SceneDrawIssue(Material m)
+        {
+            string issue = UrpDrawIssue(m);
+            if (issue == null || m == null) return issue;
+            Shader sh = null;
+            try { sh = m.shader; } catch (System.Exception) { }
+            if (sh == null) return issue;
+            string name = sh.name ?? "";
+            if (issue.StartsWith("built-in", System.StringComparison.Ordinal))
+            {
+                bool supported = true;
+                try { supported = sh.isSupported; } catch (System.Exception) { }
+                var modes = LightModes(sh);
+                if (supported && (modes == null || UrpDrawsAnyPass(modes))) return null;
+                return issue;
+            }
+            if (issue.StartsWith("no pass", System.StringComparison.Ordinal) &&
+                (name.StartsWith("Universal Render Pipeline/", System.StringComparison.Ordinal) || name.StartsWith("Hidden/Universal", System.StringComparison.Ordinal))) return null;
+            return issue;
+        }
+
+        /// <summary>
+        /// 1.13.1: run by the builder when the reserve is finished. Every renderer under <paramref name="root"/> is checked once (each shared material judged once); a mesh
+        /// or skinned renderer's bad slot gets a converted URP COPY saved under <paramref name="folder"/> (an asset, so it survives saving the scene; the original is never
+        /// touched), other renderer kinds are only reported. ONE Console line names up to 15 examples (object path → shader, and why), or says that everything can be
+        /// drawn; a second line reports the terrain's detail meshes and tree prototypes, which no renderer scan can see. Returns the number of slots replaced.
+        /// </summary>
+        internal static int CheckSceneMaterials(GameObject root, string folder)
+        {
+            if (root == null) return 0;
+            int replaced = 0, touched = 0, checkedRenderers = 0, reportedOnly = 0, index = 0;
+            try
+            {
+                if (UrpActive())
+                {
+                    var verdict = new Dictionary<Material, Material>();  // bad material → its copy (null: reported only)
+                    var reasons = new Dictionary<Material, string>();
+                    var healthy = new HashSet<Material>();
+                    var examples = new List<string>();
+                    var exampled = new HashSet<Material>();
+                    bool emptyExampled = false;
+                    Material emptyFill = null;
+                    Shader target = null;
+                    foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (r == null) continue;
+                        checkedRenderers++;
+                        bool body = r is MeshRenderer || r is SkinnedMeshRenderer;
+                        bool particle = r.GetType().Name == "ParticleSystemRenderer";
+                        var mats = r.sharedMaterials;
+                        bool changed = false;
+                        for (int i = 0; i < mats.Length; i++)
+                        {
+                            var m = mats[i];
+                            Material copy = null;
+                            string reason;
+                            if (m == null)
+                            {
+                                if (particle) { if (i > 0) continue; }
+                                else if (body)
+                                {
+                                    Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : (r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null);
+                                    if (mesh == null) continue; // nothing is drawn with this slot
+                                }
+                                else continue;
+                                reason = "empty slot";
+                                if (body)
+                                {
+                                    if (target == null) target = UrpLitShader(out _);
+                                    if (target != null && emptyFill == null) { GeneratedAssets.EnsureFolder(folder); emptyFill = PlainMaterial($"{folder}/Scene_EmptySlot.mat", target, new Color(0.46f, 0.43f, 0.36f, 1f)); }
+                                    copy = emptyFill;
+                                }
+                            }
+                            else
+                            {
+                                if (healthy.Contains(m)) continue;
+                                if (!verdict.TryGetValue(m, out copy))
+                                {
+                                    reason = SceneDrawIssue(m);
+                                    if (reason == null) { healthy.Add(m); continue; }
+                                    reasons[m] = reason;
+                                    if (body)
+                                    {
+                                        if (target == null) target = UrpLitShader(out _);
+                                        try
+                                        {
+                                            if (target != null)
+                                            {
+                                                GeneratedAssets.EnsureFolder(folder);
+                                                copy = ConvertMaterial(m, $"{folder}/{ConversionCopyName("Scene", index++, m.name)}", target, new Color(0.46f, 0.43f, 0.36f, 1f));
+                                            }
+                                        }
+                                        catch (System.Exception e) { reasons[m] = reason + "; could not be converted: " + e.Message; copy = null; }
+                                    }
+                                    verdict[m] = copy;
+                                    if (copy != null) healthy.Add(copy);
+                                }
+                                else reasons.TryGetValue(m, out reason);
+                                reasons.TryGetValue(m, out reason);
+                            }
+                            if (copy != null) { mats[i] = copy; changed = true; replaced++; } else reportedOnly++;
+                            bool fresh = m == null ? !emptyExampled : exampled.Add(m);
+                            if (m == null) emptyExampled = true;
+                            if (fresh && examples.Count < 15)
+                            {
+                                string sn = m == null ? "none" : m.shader != null ? m.shader.name : "none";
+                                examples.Add($"{ScenePath(r.transform)} [{r.GetType().Name} slot {i}] material '{(m != null ? m.name : "(none)")}' → shader '{sn}' ({reason})" +
+                                             (copy != null ? "" : ": reported only, not repaired"));
+                            }
+                        }
+                        if (changed) { r.sharedMaterials = mats; EditorUtility.SetDirty(r); touched++; }
+                    }
+                    if (replaced > 0) AssetDatabase.SaveAssets();
+                    int distinct = verdict.Count + (emptyExampled ? 1 : 0);
+                    if (replaced > 0 || reportedOnly > 0)
+                        Debug.LogWarning($"[WildLens] Material guard (build): replaced {replaced} materials on {touched} renderers ({distinct} different bad materials" +
+                                         (reportedOnly > 0 ? $", {reportedOnly} more slots reported only" : "") + $"; {checkedRenderers} renderers checked): object path → shader, for up to 15:" +
+                                         "\n  • " + string.Join("\n  • ", examples) + "\nPlease paste this line: it says what was magenta.");
+                    else
+                        Debug.Log($"[WildLens] Material guard (build): {checkedRenderers} renderers checked, {healthy.Count} materials: every one can be drawn.");
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("[WildLens] Material guard (build) could not finish: " + e); }
+            try { LogTerrainMaterials(); } catch (System.Exception e) { Debug.LogWarning("[WildLens] Material guard (terrain) could not finish: " + e.Message); }
+            return replaced;
+        }
+
+        private static string ScenePath(Transform t)
+        {
+            if (t == null) return "(none)";
+            string path = t.name;
+            int depth = 0;
+            for (var p = t.parent; p != null && depth < 6; p = p.parent, depth++) path = p.name + "/" + path;
+            return path;
+        }
+
+        /// <summary>Whether a terrain detail prototype is drawn with its own material (Unity 2022.2+ "useInstancing"; read by reflection so older editors compile).</summary>
+        internal static bool DetailIsInstanced(DetailPrototype d)
+        {
+            try
+            {
+                var prop = typeof(DetailPrototype).GetProperty("useInstancing");
+                return prop != null && prop.GetValue(d, null) is bool b && b;
+            }
+            catch (System.Exception) { return false; }
+        }
+
+        /// <summary>
+        /// 1.13.1: why a prefab must NOT be drawn by the terrain as an instanced detail with its own material (null: it is safe). The terrain draws such a mesh itself, so
+        /// no material guard can repair it afterwards: a material it cannot draw instanced is a magenta patch in the grass. Safe means: one mesh on the prefab's own
+        /// object (or its LODGroup's first level), every material present, drawable by URP, and with GPU instancing switched on.
+        /// </summary>
+        internal static string DetailInstancingProblem(GameObject prefab)
+        {
+            if (prefab == null) return "no prefab";
+            try
+            {
+                Renderer r = prefab.GetComponent<MeshRenderer>();
+                var lodGroup = prefab.GetComponent<LODGroup>();
+                if (lodGroup != null)
+                {
+                    var lods = lodGroup.GetLODs();
+                    if (lods != null && lods.Length > 0 && lods[0].renderers != null && lods[0].renderers.Length > 0 && lods[0].renderers[0] is MeshRenderer first) r = first;
+                }
+                if (r == null) return "its mesh is not on the prefab's own object (the terrain draws one mesh per detail)";
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) return "it has no mesh";
+                var mats = r.sharedMaterials;
+                if (mats == null || mats.Length == 0) return "it has no material";
+                bool urp = UrpActive();
+                foreach (var m in mats)
+                {
+                    if (m == null) return "a material is missing";
+                    if (m.shader == null) return $"material '{m.name}' has no shader";
+                    if (urp) { string issue = SceneDrawIssue(m); if (issue != null) return $"material '{m.name}' (shader '{m.shader.name}'): {issue}"; }
+                    if (!m.enableInstancing) return $"material '{m.name}' (shader '{m.shader.name}') has GPU instancing switched off";
+                }
+                return null;
+            }
+            catch (System.Exception e) { return "it could not be checked (" + e.Message + ")"; }
+        }
+
+        /// <summary>The terrain's detail meshes and tree prototypes, and any the terrain cannot draw: one Console line (the runtime guard prints the same at Play).</summary>
+        private static void LogTerrainMaterials()
+        {
+            var terrains = Terrain.activeTerrains;
+            if (terrains == null || terrains.Length == 0) return;
+            var list = new List<string>();
+            var problems = new List<string>();
+            int meshDetails = 0, trees = 0;
+            bool urp = UrpActive();
+            foreach (var t in terrains)
+            {
+                var data = t != null ? t.terrainData : null;
+                if (data == null) continue;
+                var details = data.detailPrototypes;
+                for (int i = 0; details != null && i < details.Length; i++)
+                {
+                    var d = details[i];
+                    if (d == null || !d.usePrototypeMesh || d.prototype == null) continue;
+                    meshDetails++;
+                    bool instanced = DetailIsInstanced(d);
+                    var shaders = new List<string>();
+                    foreach (var r in d.prototype.GetComponentsInChildren<Renderer>(true))
+                        foreach (var m in r.sharedMaterials)
+                            shaders.Add((m == null ? "(no material)" : m.shader != null ? m.shader.name : "(missing shader)") + (m != null && !m.enableInstancing ? ", GPU instancing off" : ""));
+                    list.Add($"detail {i} '{AssetDatabase.GetAssetPath(d.prototype)}' {(instanced ? "(own material, instanced)" : "(terrain's own shader)")} [{string.Join("; ", shaders)}]");
+                    if (instanced) { string why = DetailInstancingProblem(d.prototype); if (why != null) problems.Add($"detail mesh '{d.prototype.name}': {why}"); }
+                }
+                var protos = data.treePrototypes;
+                for (int i = 0; protos != null && i < protos.Length; i++)
+                {
+                    var prefab = protos[i] != null ? protos[i].prefab : null;
+                    if (prefab == null) continue;
+                    trees++;
+                    if (!urp) continue;
+                    foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+                        foreach (var m in r.sharedMaterials)
+                        {
+                            string issue = SceneDrawIssue(m);
+                            if (issue != null) problems.Add($"tree prototype '{prefab.name}' material '{(m != null ? m.name : "(none)")}' → shader '{(m != null && m.shader != null ? m.shader.name : "none")}' ({issue})");
+                        }
+                }
+            }
+            if (meshDetails == 0 && trees == 0) return;
+            string head = $"[WildLens] Material guard (terrain): {meshDetails} detail meshes, {trees} tree prototypes";
+            if (problems.Count > 0)
+                Debug.LogWarning(head + $": {problems.Count} the terrain cannot draw (MAGENTA patches in the grass or magenta trees):\n  • " + string.Join("\n  • ", problems) + "\n  " + string.Join("\n  ", list));
+            else Debug.Log(head + ": every material can be drawn.\n  " + string.Join("\n  ", list));
+        }
+
         // ---- what URP can draw (1.9.1)
 
         /// <summary>

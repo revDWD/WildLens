@@ -204,28 +204,60 @@ namespace WildLens.EditorTools
             {
                 var d = kit[i];
                 if (d == null || !d.IsSet) continue;
+                if (d.mesh != null)
+                {
+                    var meshProto = MeshDetail(d);
+                    if (meshProto == null) continue; // 1.13.1: the terrain cannot use this prefab: the generated grass or flowers stay in the slot
+                    density[i] = d.density;
+                    protos[i] = meshProto;
+                    continue;
+                }
                 density[i] = d.density;
-                protos[i] = d.mesh != null ? MeshDetail(d) : Modern(Detail(d.texture, protos[i].healthyColor, protos[i].dryColor,
+                protos[i] = Modern(Detail(d.texture, protos[i].healthyColor, protos[i].dryColor,
                     protos[i].minWidth * d.scale.x, protos[i].maxWidth * d.scale.y, protos[i].minHeight * d.scale.x, protos[i].maxHeight * d.scale.y));
             }
         }
 
+        /// <summary>
+        /// A kit plant as a terrain detail mesh. 1.13.1: it is drawn with its OWN material (instanced, Unity 2022.2+) only when that is known to be safe
+        /// (<see cref="AnimalPrefabFactory.DetailInstancingProblem"/>): the terrain draws details itself, so a material it cannot draw instanced is a magenta patch in the
+        /// grass that no material guard can repair. Since 1.13 stylised packs are eligible, and their plants often carry a shader of their own, several meshes or a
+        /// material without GPU instancing. An unsafe mesh on the prefab's own object is drawn by the terrain's own shader instead (never magenta: its texture, without
+        /// the pack's shader); a prefab whose mesh the terrain cannot use at all returns null and the slot keeps WildLens's generated grass or flowers.
+        /// </summary>
         private static DetailPrototype MeshDetail(KitDetail d)
         {
+            string unsafeWhy = AnimalPrefabFactory.DetailInstancingProblem(d.mesh);
+            var rootRenderer = d.mesh.GetComponent<MeshRenderer>();
+            var rootFilter = d.mesh.GetComponent<MeshFilter>();
+            bool meshOnRoot = rootRenderer != null && rootFilter != null && rootFilter.sharedMesh != null;
+            if (unsafeWhy != null && !meshOnRoot)
+            {
+                Debug.LogWarning($"[WildLens] Environment Kit: the detail mesh '{AssetDatabase.GetAssetPath(d.mesh)}' is not used ({unsafeWhy}); that slot keeps the generated grass or flowers.");
+                return null;
+            }
+            bool cutout = false;
+            if (unsafeWhy != null)
+            {
+                foreach (var m in rootRenderer.sharedMaterials)
+                    if (m != null && (m.IsKeywordEnabled("_ALPHATEST_ON") || (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f) || m.renderQueue == (int)UnityEngine.Rendering.RenderQueue.AlphaTest)) cutout = true;
+                Debug.LogWarning($"[WildLens] Environment Kit: the detail mesh '{AssetDatabase.GetAssetPath(d.mesh)}' is drawn by the terrain's own shader, not its own material ({unsafeWhy}). " +
+                                 "Before 1.13.1 it was drawn instanced with that material, which the terrain shows as magenta patches when it cannot.");
+            }
             var proto = new DetailPrototype
             {
                 prototype = d.mesh,
                 usePrototypeMesh = true,
-                renderMode = DetailRenderMode.VertexLit,
+                renderMode = unsafeWhy != null && cutout ? DetailRenderMode.Grass : DetailRenderMode.VertexLit, // leaf cards need the terrain's alpha-tested grass shader
                 healthyColor = Color.white,
                 dryColor = new Color(0.92f, 0.9f, 0.82f),
                 minWidth = d.scale.x, maxWidth = d.scale.y,
                 minHeight = d.scale.x, maxHeight = d.scale.y,
                 noiseSpread = 0.35f,
             };
-            // Unity 2022.2+: draw the mesh with its own material (Shader Graph vegetation in the free sample packs).
+            // Unity 2022.2+: draw the mesh with its own material (Shader Graph vegetation in the free sample packs), when that is safe.
             var prop = typeof(DetailPrototype).GetProperty("useInstancing");
-            if (prop != null && prop.CanWrite) prop.SetValue(proto, true);
+            if (prop != null && prop.CanWrite) prop.SetValue(proto, unsafeWhy == null);
             return Modern(proto);
         }
     }

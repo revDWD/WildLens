@@ -740,6 +740,20 @@ namespace WildLens.EditorTools
                 }
                 float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
                 go.transform.localScale = go.transform.localScale * (s.size * sizeFactor / largest);
+                // 1.13.1 guard: a SKINNED pack model is measured again from its vertices (each through its bones, AnimalPrefabFactory.SkinnedBounds), which does not depend
+                // on the renderer's stored bounds or on a scaled renderer transform. More than 25% off the subject's size and the scale is corrected from that
+                // measurement, with one Console line per model: an 8 mm ladybird can never be left the size of a rabbit.
+                if (go.GetComponentInChildren<SkinnedMeshRenderer>(true) != null && AnimalPrefabFactory.SkinnedBounds(go, null, out Bounds skinned))
+                {
+                    float got = Mathf.Max(skinned.size.x, Mathf.Max(skinned.size.y, skinned.size.z));
+                    float want = s.size * sizeFactor;
+                    if (AnimalPrefabFactory.SizeNeedsCorrection(got, want))
+                    {
+                        go.transform.localScale = go.transform.localScale * (want / got);
+                        if (_sizeWarned.Add(s.subjectId + "/" + source.name))
+                            Debug.LogWarning($"[WildLens] Small life: {s.displayName} ('{source.name}'): size corrected from {got:0.###} m to {want:0.###} m (measured from the skinned vertices; its renderer bounds said {largest:0.###} m before scaling)");
+                    }
+                }
                 go.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
                 TryBounds(go, out b);
                 go.transform.position += new Vector3(surface.x - b.center.x, surface.y + s.hoverHeight - b.min.y, surface.z - b.center.z);
@@ -782,6 +796,7 @@ namespace WildLens.EditorTools
         // delete and recreate the same assets under the instances already placed).
         private readonly Dictionary<GameObject, Material[][]> _smallLifeMats = new Dictionary<GameObject, Material[][]>();
         private readonly HashSet<string> _matWarned = new HashSet<string>();
+        private readonly HashSet<string> _sizeWarned = new HashSet<string>();
 
         /// <summary>
         /// Under URP, swaps the pack's built-in-shader materials on one placed instance for converted copies (the pack's own are

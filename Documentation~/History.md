@@ -289,7 +289,7 @@ run in Unity.
 **1.13.1 Rooting Around, fixes and a compendium** (current). The director's first 1.13.0 screenshots and Asset Audit (Unity 6000.6.10f1, URP):
 1.13.0 compiles and runs, "it is looking great though", the mixed look reads well. Two bugs: **"the groundhogs are huge!"** (the tinted Quirky
 Muskrat, an LODGroup prefab, stood taller than the conifers) and **magenta blobs** in the grass and on the road verge that were not animals
-(the audit showed 29 species prefabs with no undrawable material). 1.13.1 re-measures built models from the baked mesh and corrects them, and
+(the audit showed 29 species prefabs with no undrawable material). 1.13.1 re-measures built models from the skinned vertices and corrects them, and
 adds a scene-wide material guard that replaces magenta materials and names them in the Console. Neither root cause is proven. The audit's new
 sections finally showed the director's bridge, icon and menu packs: one usable footbridge, two usable icons of fifteen, and a settings-menu
 folder with no files in it ([DirectorsPacks.md](DirectorsPacks.md)). At the director's request AGENTS.md became a **compendium**: a short index
