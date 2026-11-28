@@ -144,8 +144,11 @@ namespace WildLens.EditorTools
             {
                 case "monarch_butterfly": return new[] { "common_milkweed" };
                 case "eastern_tiger_swallowtail": return new[] { "common_milkweed", "black_eyed_susan" };
-                case "bumble_bee": return new[] { "black_eyed_susan", "oxeye_daisy", "common_milkweed" };
-                case "honey_bee": return new[] { "oxeye_daisy", "black_eyed_susan" };
+                // 1.14: goldenrod comes last for the bees, so a bee placed before 1.14 keeps its flower (no goldenrod is ever in the list it chose from);
+                // the extra bees in the flower drifts take goldenrod after their old favourites.
+                case "bumble_bee": return new[] { "black_eyed_susan", "oxeye_daisy", "common_milkweed", "canada_goldenrod" };
+                case "honey_bee": return new[] { "oxeye_daisy", "black_eyed_susan", "canada_goldenrod" };
+                case "spring_azure": return new[] { "common_blue_violet", "white_trillium" }; // 1.14
                 case "cabbage_white": return new[] { "oxeye_daisy", "common_dandelion" };
                 case "ladybird_beetle": return new[] { "black_eyed_susan", "oxeye_daisy" };
                 default: return new string[0];
@@ -160,6 +163,9 @@ namespace WildLens.EditorTools
                 case "common_milkweed": return 0.032f;
                 case "black_eyed_susan": return 0.012f;
                 case "oxeye_daisy": return 0.005f;
+                case "canada_goldenrod": return 0.03f;   // 1.14: on top of the plume
+                case "white_trillium": return 0.012f;    // 1.14: in the cup of the petals
+                case "common_blue_violet": return 0.004f; // 1.14: the spring azure's flower
                 default: return 0.01f;
             }
         }
@@ -175,7 +181,8 @@ namespace WildLens.EditorTools
         /// ants, spiders, caterpillars, bees, beetles), so the clip is chosen by name (an idle, never an attack) and written to the Console. Other groups keep a pack's own controller.
         /// </summary>
         private static bool OwnsAnimation(NaturalistSubject s) =>
-            s.group == SubjectGroup.Ant || s.group == SubjectGroup.Spider || s.group == SubjectGroup.Caterpillar || s.group == SubjectGroup.Bee || s.group == SubjectGroup.Beetle;
+            s.group == SubjectGroup.Ant || s.group == SubjectGroup.Spider || s.group == SubjectGroup.Caterpillar || s.group == SubjectGroup.Bee || s.group == SubjectGroup.Beetle ||
+            s.group == SubjectGroup.Grasshopper || s.group == SubjectGroup.Cicada; // 1.14
 
         /// <summary>The model a subject will be placed from: its own pack model, else a generated one (when allowed), else none.</summary>
         private bool HasModel(NaturalistSubject s) => s.prefab != null || GeneratedWanted(s);
@@ -190,9 +197,10 @@ namespace WildLens.EditorTools
             if (list.Count == 0) return;
             // Flowers first (an insect needs a flower to sit on), then the rest; each in id order, as before.
             // 1.11.2: the subjects added after 1.11.1 come last of all, so every earlier subject is placed exactly where it was (their keep-outs cannot move anyone).
+            // 1.14: and the 1.14 subjects after those, their wildflowers first (a spring azure needs its trillium); see S14Rank.
             list.Sort((a, b) =>
             {
-                int pa = IsFlowerSubject(a) ? 0 : IsNewIn1112(a.subjectId) ? 2 : 1, pb = IsFlowerSubject(b) ? 0 : IsNewIn1112(b.subjectId) ? 2 : 1;
+                int pa = S14Rank(a), pb = S14Rank(b);
                 return pa != pb ? pa.CompareTo(pb) : string.CompareOrdinal(a.subjectId, b.subjectId);
             });
 
@@ -209,6 +217,7 @@ namespace WildLens.EditorTools
             int total = 0, generated = 0, extras = 0;
             var summary = new System.Text.StringBuilder();
             try { Physics.SyncTransforms(); } catch (System.Exception) { }
+            var s14 = new S14Context(); // 1.14: the new subjects' own lists (flowers, trunks, all dead wood); nothing earlier reads them
 
             foreach (var s in list)
             {
@@ -220,13 +229,21 @@ namespace WildLens.EditorTools
                 bool packModel = s.prefab != null;
                 string[] prefer = FlowerPreference(s.subjectId);
                 int waterMode = s.group == SubjectGroup.Damselfly ? 1 : s.subjectId == "common_cattail" ? 2 : 0; // creek only, pond only
+                bool isNew = SubjectDefaults.IsNewIn114(s.subjectId);
+                if (isNew) s14.BeginSubject();
                 for (int i = 0; i < s.count; i++)
                 {
                     Vector3 surface = default, normal = Vector3.up;
                     bool onGround = true, ok = false;
                     var habitat = s.where;
                     bool extra = i >= s.count - extraCount;
-                    if (s.group == SubjectGroup.Firefly && habitat == SubjectHabitat.MeadowVerge)
+                    float keepOut = 0.7f;
+                    if (isNew)
+                    {
+                        // 1.14: every new subject is placed by its own rules, from its own lists, and never by the branches below (which read the earlier lists).
+                        ok = S14Spot(s, i, rng, envParent, s14, out surface, out normal, out onGround, out keepOut);
+                    }
+                    else if (s.group == SubjectGroup.Firefly && habitat == SubjectHabitat.MeadowVerge)
                     {
                         // Clusters: three along the verge and one at the pond (if there is one), the fireflies scattered round each.
                         if (fireflyCentres == null) fireflyCentres = FireflyCentres(rng);
@@ -260,14 +277,14 @@ namespace WildLens.EditorTools
                         onGround = false;
                         if (!ok) habitat = SubjectHabitat.WoodlandFloor;
                     }
-                    if (!ok && habitat == SubjectHabitat.DeadWood)
+                    if (!ok && !isNew && habitat == SubjectHabitat.DeadWood)
                     {
-                        if (wood == null) wood = FindDeadWood(envParent);
+                        if (wood == null) wood = FindDeadWood(envParent, false); // 1.14: the wood every earlier subject always had (not the Nurse Log)
                         ok = TryDeadWood(rng, wood, onLog, out surface, perLog);
                         onGround = false;
                         if (!ok) { habitat = SubjectHabitat.WoodlandFloor; onGround = true; }
                     }
-                    if (!ok)
+                    if (!ok && !isNew)
                     {
                         switch (habitat)
                         {
@@ -280,17 +297,20 @@ namespace WildLens.EditorTools
                             default: ok = TryVerge(rng, out surface); onGround = true; break;
                         }
                     }
-                    if (!ok) continue;
+                    if (!ok) { if (isNew) s14.EndColony(); continue; }
                     MacroSubject placedSubject = packModel
-                        ? PlaceModel(group, s, surface, rng, controllers)
-                        : PlaceGenerated(group, s, surface, normal, rng);
-                    if (placedSubject == null) continue;
+                        ? PlaceModel(group, s, surface, rng, controllers, isNew ? normal : (Vector3?)null)
+                        : PlaceGenerated(group, s, surface, normal, rng, isNew);
+                    if (placedSubject == null) { if (isNew) s14.EndColony(); continue; }
                     if (extra) { placedSubject.tier = s.extraWhen; placedSubject.hideWhenNotShowing = true; placedExtra++; }
                     if (s.condition == SubjectCondition.FairEvening) placedSubject.stagger = (float)rng.NextDouble();
-                    if (onGround) AddKeepOut(surface, 0.7f); // no tall terrain grass over a small subject
-                    if (IsFlowerSubject(s) && placedSubject.focusPoint != null)
+                    if (onGround) AddKeepOut(surface, keepOut); // no tall terrain grass over a small subject (0.7 m, as always, for every earlier subject)
+                    if (isNew) S14AfterPlace(s, placedSubject, s14);
+                    else if (IsFlowerSubject(s) && placedSubject.focusPoint != null)
                         flowers.Add(new FlowerSpot { p = placedSubject.focusPoint.position + Vector3.up * FlowerLift(s.subjectId), kind = s.subjectId,
                             hasStem = true, root = placedSubject.transform.position, top = placedSubject.focusPoint.position });
+                    // 1.14: the violets, placed long before, are the spring azure's flowers too (a list of its own: no earlier insect ever chose from it).
+                    if (s.subjectId == "common_blue_violet") S14AddFlower(s14, placedSubject, s.subjectId);
                     placed++;
                 }
                 total += placed;
@@ -303,6 +323,8 @@ namespace WildLens.EditorTools
                     foreach (var note in notes) summary.Append("\n      ").Append(note);
                 else if (packModel) summary.Append("\n      model: ").Append(s.prefab.name).Append(" (").Append(AssetDatabase.GetAssetPath(s.prefab)).Append("); no animation was set up for it");
             }
+            // 1.14: the flower drifts and the Nurse Log's own life: extra instances of existing subjects, each from a private stream, after everything else.
+            S14BuildExtras(group, envParent, subjects, controllers, s14, summary, ref total, ref generated, ref extras);
             if (total > 0)
                 Debug.Log($"[WildLens] Small life: {total} macro subjects placed ({generated} generated, {total - generated} from your packs; {extras} of them in second tiers that show only in the right weather)." + summary);
         }
@@ -452,7 +474,7 @@ namespace WildLens.EditorTools
         {
             var ponds = mode == 1 ? new List<Site>() : _sites.FindAll(x => x.kind == DestinationKind.Wetland);
             int spotCount = mode == 2 ? 0 : spots.Count;
-            int creekOption = mode == 2 ? 0 : (_creek.Count > 1 ? 1 : 0);
+            int creekOption = mode == 2 || mode == 3 ? 0 : (_creek.Count > 1 ? 1 : 0); // 1.14: mode 3, still water (ponds and the pools in the spot list the caller filtered)
             int options = ponds.Count + spotCount + creekOption;
             for (int attempt = 0; attempt < 40 && options > 0; attempt++)
             {
@@ -535,7 +557,8 @@ namespace WildLens.EditorTools
         /// On the lower trunk of a tree (0.4 to 1.6 m up), on the side facing the nearest path, found by a ray toward the trunk's axis; the
         /// normal is the bark's. At most two subjects of a species on one tree. False when there is no trunk (the caller falls back to dead wood).
         /// </summary>
-        private bool TryTrunk(System.Random rng, List<Transform> trunks, Dictionary<Transform, int> used, out Vector3 p, out Vector3 normal, int maxPer = MaxPerLog)
+        private bool TryTrunk(System.Random rng, List<Transform> trunks, Dictionary<Transform, int> used, out Vector3 p, out Vector3 normal, int maxPer = MaxPerLog,
+            float minHeight = 0.4f, float heightSpan = 1.2f)
         {
             p = default;
             normal = Vector3.up;
@@ -557,7 +580,7 @@ namespace WildLens.EditorTools
                     float score = PathDistance(tree.position + d * (radius + 1f)) + (float)rng.NextDouble() * 2f;
                     if (score < bestScore) { bestScore = score; bestDir = d; }
                 }
-                float height = 0.4f + (float)rng.NextDouble() * 1.2f;
+                float height = minHeight + (float)rng.NextDouble() * heightSpan; // 1.14: 0.4 + 1.2 r as before unless a new subject asks (the conk: 0.3 to 1.2 m)
                 Vector3 origin = tree.position + bestDir * (radius + 0.6f) + Vector3.up * height;
                 Vector3 pos = tree.position + bestDir * radius + Vector3.up * height; // the fallback: the trunk's nominal surface
                 Vector3 nrm = bestDir;
@@ -572,6 +595,7 @@ namespace WildLens.EditorTools
                 }
                 p = pos + nrm * 0.002f;
                 normal = nrm;
+                _s14TrunkRadius = radius; // 1.14: for a bracket's straight back on a round trunk (read only by the new subjects)
                 used.TryGetValue(tree, out int c);
                 used[tree] = c + 1;
                 return true;
@@ -629,19 +653,23 @@ namespace WildLens.EditorTools
             return true;
         }
 
-        /// <summary>Fallen logs and stumps the builder placed (the Logs group, "Mossy Log", "Fallen Log", "Stump"), in hierarchy order.</summary>
-        private static List<Transform> FindDeadWood(Transform env)
+        /// <summary>
+        /// Fallen logs and stumps the builder placed (the Logs group, "Mossy Log", "Fallen Log", "Stump"), in hierarchy order. 1.14: with
+        /// <paramref name="includeNew"/> false, wood inside The Nurse Log (any ancestor whose name contains "Nurse Log") is left out, so every subject placed
+        /// before 1.14 picks from exactly the list it always had and stays where it was; the new subjects and the Nurse Log's own life see it all.
+        /// </summary>
+        private static List<Transform> FindDeadWood(Transform env, bool includeNew = true)
         {
             var list = new List<Transform>();
             var seen = new HashSet<Transform>();
             var logs = env.Find("Logs");
             if (logs != null)
-                foreach (Transform t in logs) if (seen.Add(t) && t.GetComponentInChildren<Renderer>() != null) list.Add(t);
+                foreach (Transform t in logs) if ((includeNew || !S14InNurseLog(t, env)) && seen.Add(t) && t.GetComponentInChildren<Renderer>() != null) list.Add(t);
             foreach (var t in env.GetComponentsInChildren<Transform>())
             {
                 string n = t.name;
                 bool wood = n == "Mossy Log" || n == "Stump" || n == "Fallen Log";
-                if (wood && seen.Add(t) && t.GetComponentInChildren<Renderer>() != null) list.Add(t);
+                if (wood && (includeNew || !S14InNurseLog(t, env)) && seen.Add(t) && t.GetComponentInChildren<Renderer>() != null) list.Add(t);
             }
             return list;
         }
@@ -702,7 +730,8 @@ namespace WildLens.EditorTools
 
         // ---- one instance
 
-        private MacroSubject PlaceModel(Transform group, NaturalistSubject s, Vector3 surface, System.Random rng, Dictionary<string, RuntimeAnimatorController> controllers)
+        private MacroSubject PlaceModel(Transform group, NaturalistSubject s, Vector3 surface, System.Random rng, Dictionary<string, RuntimeAnimatorController> controllers,
+            Vector3? s14Normal = null)
         {
             GameObject go = null;
             // Which model: the subject's own, or one of its variants (the subject's seeded generator, so the same build repeats).
@@ -757,6 +786,7 @@ namespace WildLens.EditorTools
                 go.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
                 TryBounds(go, out b);
                 go.transform.position += new Vector3(surface.x - b.center.x, surface.y + s.hoverHeight - b.min.y, surface.z - b.center.z);
+                if (s14Normal.HasValue && s14Normal.Value.y < 0.7f) S14PoseOnBark(go, surface, s14Normal.Value); // 1.14 only: a pack model on a trunk lies against the bark, not half inside it
                 go.name = s.displayName;
 
                 var animator = go.GetComponentInChildren<Animator>();
@@ -847,7 +877,7 @@ namespace WildLens.EditorTools
         /// <summary>Animals vanish when it is the wrong hour or weather; plants and fungi stay where they grow (a flower may be closed, not gone).</summary>
         private static bool HidesWhenAway(NaturalistSubject s)
         {
-            if (s.IsPlantOrFungus) return false;
+            if (s.IsPlantOrFungus) return s.condition != SubjectCondition.None; // 1.14: a plant or fungus with a condition (a fairy ring after rain) is not there otherwise; none before 1.14 has one
             bool gated = s.hidesInRain || s.afterRain || s.condition != SubjectCondition.None;
             if (s.activePeriods != null) foreach (bool on in s.activePeriods) if (!on) gated = true;
             return gated;
@@ -861,7 +891,7 @@ namespace WildLens.EditorTools
         /// the model's authoring size, a little varied. Carries a <see cref="MacroSubject"/> (focus at the animal or flower head) and, when the
         /// behaviour calls for it, a <see cref="MacroMotion"/> that knows the model has hinged wings.
         /// </summary>
-        private MacroSubject PlaceGenerated(Transform group, NaturalistSubject s, Vector3 surface, Vector3 normal, System.Random rng)
+        private MacroSubject PlaceGenerated(Transform group, NaturalistSubject s, Vector3 surface, Vector3 normal, System.Random rng, bool isNew = false)
         {
             GameObject go = null;
             try
@@ -911,6 +941,7 @@ namespace WildLens.EditorTools
                         rider.localPosition = new Vector3(rider.localPosition.x, rider.localPosition.y * f, rider.localPosition.z);
                         perch.localScale = new Vector3(1f, f, 1f);
                     }
+                    if (isNew) S14Pose(s, go, surface, normal, rng); // 1.14: the new subjects' own poses (a bracket on bark, a web facing the path, a ring on its slope)
                 }
                 go.name = s.displayName;
 

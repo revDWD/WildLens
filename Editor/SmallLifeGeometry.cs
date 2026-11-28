@@ -138,6 +138,7 @@ namespace WildLens.EditorTools.SmallLife
     {
         public string key;
         public float size;     // the authoring size: the subject's size is applied relative to this
+        public string focusPart; // 1.14: when set, "Focus" goes to this part's centre, not the whole model's (a tall plant's flower, a spider on its web)
         public List<Part> parts = new List<Part>();
         public List<Mat> mats = new List<Mat>();
 

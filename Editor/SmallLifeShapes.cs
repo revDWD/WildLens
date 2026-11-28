@@ -16,6 +16,8 @@ namespace WildLens.EditorTools.SmallLife
             "Mantis", "LeopardFrog", "GreenFrog", "GrayTreefrog", "RedEft", "RedBackedSalamander", "Snail", "HoneyMushroom", "YellowFlyAgaric",
             "TurkeyTail", "OxeyeDaisy", "Milkweed", "BlackEyedSusan", "Violet", "HaircapMoss", "Cattail",
             "Ant", "Caterpillar", "WolfSpider", // 1.11.2
+            "TigerBeetle", "Grasshopper", "AmericanToad", "SpottedSalamander", "Cicada", "MourningCloak", "SpringAzure", "GreenDarner", // 1.14
+            "Trillium", "Goldenrod", "ArtistsConk", "FairyRing", "CardinalFlower", "GardenSpider",
         };
 
         /// <summary>The authoring size (largest side, metres) of each model: what <see cref="Build"/> normalises to. The subject's own size is applied relative to this.</summary>
@@ -52,6 +54,22 @@ namespace WildLens.EditorTools.SmallLife
                 case "Ant": return 0.012f;
                 case "Caterpillar": return 0.03f;
                 case "WolfSpider": return 0.025f;
+                // 1.14. The tall plants, the web and the ring are measured whole (the subject's size is the whole thing); their Focus sits on
+                // the graded part (see Model.focusPart), so a subject's focusPartSize grades the flower, the plume or the spider.
+                case "TigerBeetle": return 0.014f;
+                case "Grasshopper": return 0.045f;
+                case "AmericanToad": return 0.075f;
+                case "SpottedSalamander": return 0.17f;
+                case "Cicada": return 0.045f;
+                case "MourningCloak": return 0.085f;
+                case "SpringAzure": return 0.028f;
+                case "GreenDarner": return 0.078f;
+                case "Trillium": return 0.30f;
+                case "Goldenrod": return 0.80f;
+                case "ArtistsConk": return 0.20f;
+                case "FairyRing": return 0.90f;
+                case "CardinalFlower": return 0.70f;
+                case "GardenSpider": return 0.45f;
                 default: return 0f;
             }
         }
@@ -90,6 +108,20 @@ namespace WildLens.EditorTools.SmallLife
                 case "Ant": m = Ant(key, 0.012f); break;
                 case "Caterpillar": m = Caterpillar(key, 0.03f); break;
                 case "WolfSpider": m = WolfSpider(key, 0.025f); break;
+                case "TigerBeetle": m = M14TigerBeetle(key, 0.014f); break;
+                case "Grasshopper": m = M14Grasshopper(key, 0.045f); break;
+                case "AmericanToad": m = M14Toad(key, 0.075f); break;
+                case "SpottedSalamander": m = M14SpottedSalamander(key, 0.17f); break;
+                case "Cicada": m = M14Cicada(key, 0.045f); break;
+                case "MourningCloak": m = Butterfly(key, 0.085f, BfStyle.MourningCloak); break;
+                case "SpringAzure": m = Butterfly(key, 0.028f, BfStyle.SpringAzure); break;
+                case "GreenDarner": m = M14Darner(key, 0.078f); break;
+                case "Trillium": m = M14Trillium(key, 0.30f); break;
+                case "Goldenrod": m = M14Goldenrod(key, 0.80f); break;
+                case "ArtistsConk": m = M14ArtistsConk(key, 0.20f); break;
+                case "FairyRing": m = M14FairyRing(key, 0.90f); break;
+                case "CardinalFlower": m = M14CardinalFlower(key, 0.70f); break;
+                case "GardenSpider": m = M14GardenSpider(key, 0.45f); break;
                 default: return null;
             }
             Finish(m);
@@ -104,7 +136,24 @@ namespace WildLens.EditorTools.SmallLife
             Normalize(m);    // then the whole model scaled so its measured largest side is the stated size
             m.Measure(out V3 mn, out V3 mx);
             var focus = m.Find("Focus");
-            if (focus != null) focus.origin = (mn + mx) * 0.5f; // the focus group sits at the centre of what is measured
+            if (focus != null && !M14FocusOnPart(m, focus)) focus.origin = (mn + mx) * 0.5f; // the focus group sits at the centre of what is measured
+        }
+
+        /// <summary>1.14: puts Focus at the centre of <see cref="Model.focusPart"/>'s posed box (a tall plant graded on its flower). False when unset.</summary>
+        private static bool M14FocusOnPart(Model m, Part focus)
+        {
+            if (string.IsNullOrEmpty(m.focusPart)) return false;
+            var p = m.Find(m.focusPart);
+            if (p == null || p.v.Count == 0) return false;
+            V3 mn = new V3(1e9f, 1e9f, 1e9f), mx = new V3(-1e9f, -1e9f, -1e9f);
+            foreach (var l in p.v)
+            {
+                V3 w = (Math.Abs(p.restRoll) > 0.001f ? Frame.Rot(l, V3.Fwd, p.restRoll) : l) + p.origin;
+                mn = new V3(Math.Min(mn.x, w.x), Math.Min(mn.y, w.y), Math.Min(mn.z, w.z));
+                mx = new V3(Math.Max(mx.x, w.x), Math.Max(mx.y, w.y), Math.Max(mx.z, w.z));
+            }
+            focus.origin = (mn + mx) * 0.5f;
+            return true;
         }
 
         /// <summary>Scales the whole model (local vertices and part origins) so its measured largest side equals <c>m.size</c>.</summary>
@@ -127,7 +176,7 @@ namespace WildLens.EditorTools.SmallLife
 
         // ------------------------------------------------------------------ butterflies and moths
 
-        private enum BfStyle { Monarch, Swallowtail, CabbageWhite, Luna }
+        private enum BfStyle { Monarch, Swallowtail, CabbageWhite, Luna, MourningCloak, SpringAzure } // 1.14: the last two have their own underside
 
         /// <summary>The wing outlines (right side, units of the wingspan, x outward from the body, y toward the head) and what is painted on them.</summary>
         private sealed class WingField

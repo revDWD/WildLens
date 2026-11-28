@@ -706,6 +706,8 @@ namespace WildLens.EditorTools
             Snag(group, snag, deadwood);
             AddHotspot(group, "Perch Hotspot", HotspotType.Perch, snag, 6f);
             Anchor(group, ScheduleRole.Ridge, pos + f * 25f, 30f); // hawks soar out over the view in daylight
+            // 1.14: turkey vultures ride the thermals out over the same view (on fair days from late morning; their habit, not this place, decides when). No draws.
+            Residence(group, "Ridge vultures", TerrainUtil.Ground(pos + f * 25f), 30f, "turkey_vulture");
 
             // Signature (1.0): a viewing telescope at the rail and a stone cairn marking the summit.
             var brass = GeneratedAssets.Material("Brass", new Color(0.72f, 0.56f, 0.28f), 0.75f);
@@ -852,6 +854,9 @@ namespace WildLens.EditorTools
             AddHotspot(group, "Pond Edge Hotspot", HotspotType.Meadow, farShore, 10f);
             AddHotspot(group, "Pond Brush Hotspot", HotspotType.BrushPile, TerrainUtil.Ground(s.centre + side * (s.water * 1.2f + 5f)), 7f);
             Residence(group, "Pond brush", TerrainUtil.Ground(s.centre + side * (s.water * 1.2f + 5f)), 7f, "song_sparrow"); // song sparrows in the pond's brush
+            // 1.14: Baltimore orioles in the tall trees on the far side from the song sparrows' brush, beyond the cleared bank (a flying bird: it circles and perches in
+            // the trees round this point). No draws.
+            Residence(group, "Pond trees", TerrainUtil.Ground(s.centre - side * (s.water * 1.35f + 10f)), 10f, "baltimore_oriole");
             dest.wildlifeCentre = farShore; // across the water from the jetty
             Anchor(group, ScheduleRole.Water, farShore, 12f);
             AddHotspot(group, "Pond Shallows", HotspotType.Water, TerrainUtil.Ground(s.centre + side * PondRadius(s, s.centre + side * s.water)), 8f);
@@ -1085,11 +1090,13 @@ namespace WildLens.EditorTools
                 planted++;
             }
             // Moss-covered rocks, fallen timber, stumps and a carpet of ferns: an old forest floor.
+            var w14Floor = new List<Vector3>(); // 1.14: the spots this loop already gives the rocks, logs and stumps (no extra draws), for the chipmunk and the box turtle
             for (int i = 0; i < 26; i++)
             {
                 float a = R(0f, Mathf.PI * 2f), r = R(5f, 34f);
                 Vector3 p = TerrainUtil.Ground(s.centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
                 if (PathDistance(p) < 2.5f || InKeepOut(p)) continue;
+                if (i < 12) w14Floor.Add(p);
                 if (i < 7 && _art && _artRocks.Count > 0) PlaceArt(_artRocks, group, p, R(0.7f, 1.4f), 0.15f, 10f);
                 else if (i < 10 && _art && _artLogs.Count > 0 && IsFree(p, 3f)) PlaceArt(_artLogs, group, p, R(0.9f, 1.2f), 0.15f, 3f);
                 else if (i < 12 && _art && _artStumps.Count > 0) PlaceArt(_artStumps, group, p, R(0.9f, 1.3f), 0.05f, 4f);
@@ -1124,6 +1131,28 @@ namespace WildLens.EditorTools
                 "Trees older than\nthe reserve. Owls\nroost here by day.", wood, post);
             AddViewpoint(group, "Old-Growth Grove", TerrainUtil.Ground(s.centre - f * 2f) + Vector3.up * 1.2f, TerrainUtil.Ground(s.centre + f * 12f) + Vector3.up * 6f);
             AddKeepOut(s.centre, 6f);
+
+            // 1.14: a chipmunk among the rocks and logs in front of the bench (the floor spot nearest 14 m out along the view), and a box turtle on the woodland
+            // floor behind and to one side (the floor spot nearest 18 m out at -120 degrees, not the chipmunk's). Each its own residence naming only 1.14 species, so
+            // no older place is renumbered (WildlifeSpawner). Without art the spots are bare forest floor, still where they would live. No draws.
+            Vector3 chipmunkSpot = W14NearestSpot(w14Floor, s.centre + f * 14f, null);
+            Residence(group, "Grove chipmunks", chipmunkSpot, 5f, "eastern_chipmunk");
+            Vector3 turtleSpot = W14NearestSpot(w14Floor, s.centre + Quaternion.Euler(0f, -120f, 0f) * f * 18f, chipmunkSpot);
+            Residence(group, "Grove box turtle", turtleSpot, 4f, "eastern_box_turtle");
+        }
+
+        /// <summary>1.14: the spot nearest <paramref name="want"/> (other than <paramref name="not"/>), on the ground; <paramref name="want"/> itself when there is none. No draws.</summary>
+        private static Vector3 W14NearestSpot(List<Vector3> spots, Vector3 want, Vector3? not)
+        {
+            Vector3 best = want;
+            float bestD = float.MaxValue;
+            foreach (var p in spots)
+            {
+                if (not.HasValue && TerrainUtil.FlatDistance(p, not.Value) < 6f) continue;
+                float d = TerrainUtil.FlatDistance(p, want);
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            return TerrainUtil.Ground(best);
         }
 
         // ------------------------------------------------------------------ Meadow Blind
@@ -1218,6 +1247,8 @@ namespace WildLens.EditorTools
             Vector3 meadow = TerrainUtil.Ground(pos + f * 14f);
             AddHotspot(group, "Meadow Hotspot", HotspotType.Meadow, meadow, 12f);
             AddHotspot(group, "Brush Hotspot", HotspotType.BrushPile, TerrainUtil.Ground(meadow + side * 13f), 7f);
+            // 1.14: an indigo bunting singing from the brush at the meadow's edge (a flying bird: it perches round this point). No draws.
+            Residence(group, "Meadow-edge bunting", TerrainUtil.Ground(meadow + side * 13f), 7f, "indigo_bunting");
             dest.wildlifeCentre = meadow;
             dest.wildlifeRadius = 12f;
             AddKeepOut(pos, 4f);
