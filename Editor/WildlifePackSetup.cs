@@ -930,17 +930,18 @@ namespace WildLens.EditorTools
             foreach (var m in models)
                 refs.Add(new ModelRef
                 {
-                    path = m.path, name = m.asset.name, clips = m.clipCount, prefab = m.path.EndsWith(".prefab"), shipped = IsShippedArt(m.path),
+                    path = m.path, name = m.asset.name, clips = m.clipCount, prefab = m.path.EndsWith(".prefab"), shipped = IsShippedArt(m.path), tris = m.tris,
                     folder = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(m.path)),
                 });
             var ids = new List<string>();
             foreach (var species in db.species) if (species != null) ids.Add(species.speciesId);
             var owners = ExactOwners(refs, ids);
+            string pipeline = ActivePipelineName();
             foreach (var species in db.species)
             {
                 if (species == null) continue;
                 var row = new Row { species = species, size = AnimalPrefabFactory.DefaultSize(species) };
-                foreach (var r in RankFor(species.speciesId, refs, owners))
+                foreach (var r in RankFor(species.speciesId, refs, owners, pipeline))
                 {
                     var m = models[r.model];
                     row.candidates.Add(new Candidate { asset = m.asset, path = m.path, kind = r.kind, rank = r.rank, ownedElsewhere = r.owned, clips = m.clips, clipCount = m.clipCount, shipped = refs[r.model].shipped });
@@ -972,7 +973,39 @@ namespace WildLens.EditorTools
             AssetDatabase.SaveAssets(); // SaveAssetIfDirty is not in the 2021.1 reference assemblies the compile check uses
         }
 
-        private struct Model { public GameObject asset; public string path; public List<AnimationClip> clips; public int clipCount; }
+        private struct Model { public GameObject asset; public string path; public List<AnimationClip> clips; public int clipCount; public int tris; }
+
+        /// <summary>"URP", "Built-in" or the pipeline asset's type name (HDRP...): what <see cref="PipelineTokenRank"/> compares a model's folder words with.</summary>
+        internal static string ActivePipelineName()
+        {
+            try
+            {
+                if (AnimalPrefabFactory.UrpActive()) return "URP";
+                return UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null ? "Built-in" : "Other";
+            }
+            catch (System.Exception) { return "Other"; }
+        }
+
+        /// <summary>Triangles of every mesh under a model, from index counts (works without a readable mesh). Never throws; 0 when unknown.</summary>
+        internal static int CountTriangles(GameObject go)
+        {
+            long total = 0;
+            try
+            {
+                foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) total += TrianglesOf(smr.sharedMesh);
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true)) total += TrianglesOf(mf.sharedMesh);
+            }
+            catch (System.Exception) { }
+            return (int)System.Math.Min(total, int.MaxValue);
+        }
+
+        private static long TrianglesOf(Mesh mesh)
+        {
+            if (mesh == null) return 0;
+            long n = 0;
+            for (int i = 0; i < mesh.subMeshCount; i++) n += mesh.GetIndexCount(i) / 3;
+            return n;
+        }
 
         /// <summary>
         /// Every clip a model can use: its own, and the ones kept beside it ("Deer@Walk.fbx" files and loose clips named
@@ -1011,13 +1044,14 @@ namespace WildLens.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if ((path.StartsWith(GeneratedAssets.Root + "/") && !path.StartsWith(ArtLibrary.AnimalsFolder + "/")) || !seen.Add(path)) continue;
                 if (path.Contains("@")) continue; // "Deer@Walk.fbx": an animation file, used as a clip source below
+                if (IsClipSourcePath(path) || IsLowLod(System.IO.Path.GetFileNameWithoutExtension(path))) continue; // 1.12.2: "Animations/X_Animations.fbx" and "X_LOD1..3" are not the animal
                 try
                 {
                     var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                     if (go == null || go.GetComponentInChildren<SkinnedMeshRenderer>(true) == null) continue;
                     var clips = CollectClips(path, go, dirCache);
                     if (clips.Count == 0) continue;
-                    list.Add(new Model { asset = go, path = path, clips = clips, clipCount = AnimalPrefabFactory.Classify(clips).Count });
+                    list.Add(new Model { asset = go, path = path, clips = clips, clipCount = AnimalPrefabFactory.Classify(clips).Count, tris = CountTriangles(go) });
                 }
                 catch (System.Exception e)
                 {
