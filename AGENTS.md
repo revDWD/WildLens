@@ -134,7 +134,7 @@ deleted material and every rebuild skipped them; models with a missing or undraw
 `MaterialGuard` repairs one at runtime). Unity 6 compile of 1.10.1 onward is implied by those screenshots.
 
 **Written since and not yet run in Unity** (each compiles in five configurations; read [CHANGELOG.md](CHANGELOG.md) for detail):
-- **1.13.0:** two species (33 in all, 24 with voices): the **wild boar** (a sounder of 2 to 3 in the old-growth woods, away from the
+- **1.13.0:** two species (33 in all, 24 with voices): the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the
   bear; the user's Wild Boar pack, a placeholder without it) and the **common muskrat** (Cattail Pond and the Hidden Pond; silent;
   the free Quirky Series model, also a tinted stand-in for the groundhog); the **pause card and settings** (Esc: Resume, Controls,
   Settings, Journal; volume, voices, sensitivity, invert, quality, fullscreen, reset; saved); **a mixed look** (the Environment Kit
@@ -299,7 +299,7 @@ silent on purpose). A new species should get a voice, or a stated reason for sil
 
 **Since 1.11 four more** (mallard, painted turtle, striped skunk, common garter snake) live on banks, a log, a den and a rock, and
 the turtle and snake **bask only in fair weather** (`awayUnlessFair`; when not out they are simply not there).
-**Since 1.13 two more:** the **wild boar** (a sounder of 2 to 3 in the old-growth woods away from the bear; in cover in rain, rooting afterwards; from the
+**Since 1.13 two more:** the **wild boar** (a sounder of 2 to 3 in the deep woods, away from the bear; in cover in rain, rooting afterwards; from the
 user's Wild Boar pack, a placeholder without it; a grunt voice) and the **common muskrat** (the banks of Cattail Pond and the Hidden Pond; silent; from the free
 Quirky Series pack).
 
@@ -393,6 +393,7 @@ Each of these has cost at least one milestone. Details and stories in [History.m
   lettering showed through boards. Sign text uses `SignKit.TextMaterial` ("WildLens/Sign Text"); never assign `font.material`.
 - **A package cannot depend on a store pack's code** (1.13): the director's settings-menu pack may not be in anyone's project, so the pause card is built into WildLens, with an icon hook for later.
 - **Assuming a pack is imported** (1.13): the director's bridge, icon and menu packs were not in the audit. Ask for the audit (it now lists every kind of file) before building on a pack.
+- **Matching parts by a bare word (1.13):** "fur", "hair", "shell" are also ordinary material names (the shipped Rabbit's only material is `Fur.001`); never delete by name without proving something else survives.
 - **Committing store assets** (free ones included), secrets or generated `Assets/` content.
 
 ## 15. Recommended Reading Order For New Agents

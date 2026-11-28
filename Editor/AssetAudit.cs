@@ -974,7 +974,7 @@ namespace WildLens.EditorTools
             // The clipboard version: the sections that matter most, in this order, with the long tables trimmed to fit.
             // 1.9.1: what the species prefabs WildLens built actually use, slot by slot (the probe for a pink animal), near the top of both versions.
             string built = BuiltAnimalsSection(speciesList, speciesById);
-            // 1.12.2: packs that are not animals (a pack inventory by file kind, bridges and structures, icons and UI art, UI prefabs and scripts). The short
+            // 1.13: packs that are not animals (a pack inventory by file kind, bridges and structures, icons and UI art, UI prefabs and scripts). The short
             // version carries them whole (they are short) BEFORE the long animal tables are trimmed to fit.
             string extrasFull, extrasBrief;
             try { AssetAuditExtras.Build(hasRp, hasRp && rpName.IndexOf("HD", System.StringComparison.Ordinal) >= 0, out extrasFull, out extrasBrief); }

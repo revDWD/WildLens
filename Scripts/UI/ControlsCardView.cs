@@ -169,11 +169,12 @@ namespace WildLens.UI
         /// Shows the card on top of the pause card (1.12). The game stays paused and the pause card stays in charge of that:
         /// when this card closes (H or Esc) it calls <paramref name="onClosed"/> instead of unpausing.
         /// </summary>
-        public void OpenFromPause(System.Action onClosed)
+        public bool OpenFromPause(System.Action onClosed)
         {
-            if (_canvas == null || IsOpen) return;
+            if (_canvas == null || IsOpen) return false;
             _onClosed = onClosed;
             _canvas.gameObject.SetActive(true);
+            return true;
         }
     }
 }

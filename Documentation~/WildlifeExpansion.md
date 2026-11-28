@@ -174,8 +174,8 @@ placeholder bodies are the committed baseline.
 * Owls: *Low Poly Bird: Predator Pack* (owls, ~$25).
   [listing](https://assetstore-fallback.unity.com/packages/3d/characters/animals/birds/low-poly-bird-predator-pack-204079)
 * Broad packs (raccoon, owl, coyote, turkey): *Quirky Series* (stylised; large bundle).
-  [listing](https://marketplace.unity.com/packages/3d/characters/animals/quirky-series-209771). Stylised art would
-  clash with the photographic reserve; only consider it if the whole cast goes stylised.
+  [listing](https://marketplace.unity.com/packages/3d/characters/animals/quirky-series-209771). Stylised art is fine
+  since 1.6 for animals (and, since 1.13, a mixed look is welcome in the environment too, director 2026-11-28); the Quirky Series already supplies the muskrat.
 * Budget: *Low Poly Wild Animals Pack (Animated)* includes a raccoon (~$5).
   [listing](https://assetstore-fallback.unity.com/packages/3d/characters/animals/mammals/low-poly-wild-animals-pack-animated-296252)
 * Free-to-download but **not CC0** (custom royalty-free licences; fine for a local project, not for this repo):

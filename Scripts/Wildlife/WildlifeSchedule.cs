@@ -103,7 +103,7 @@ namespace WildLens.Wildlife
             // The per-animal salt (home jitter and stagger delay) counts the animals that existed before 1.10 exactly as their index in the list always
             // did (empty slots included), and numbers the 1.10 residents (WildlifeSpawner.IsLateStream) on a separate count, so interleaving a duck or a
             // turtle into the list moves no older animal's jitter or timing.
-            int stable = 0, late = 0, late2 = 0; // late2 (1.12.2): the boar and the muskrat, counted apart from the 1.10 residents too
+            int stable = 0, late = 0, late2 = 0; // late2 (1.13): the boar and the muskrat, counted apart from the 1.10 residents too
             for (int i = 0; i < spawned.Count; i++)
             {
                 var a = spawned[i];

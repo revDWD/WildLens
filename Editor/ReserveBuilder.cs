@@ -965,7 +965,7 @@ namespace WildLens.EditorTools
                 mallardDir = dir;
                 break;
             }
-            // 1.12.2: one or two muskrats on a bank of their own, off the turtles' log and the mallards' stretch (and away from the jetty), a metre nearer the reeds. Same bank
+            // 1.13: one or two muskrats on a bank of their own, off the turtles' log and the mallards' stretch (and away from the jetty), a metre nearer the reeds. Same bank
             // search, no random draws; optional (a pond with no such bank has none).
             foreach (var dir in bearings)
             {
@@ -974,7 +974,7 @@ namespace WildLens.EditorTools
                 if (mallardDir != Vector3.zero && Vector3.Dot(dir, mallardDir) > 0.8f) continue;
                 float r = PondRadius(s, s.centre + dir * s.water);
                 Vector3 spot = DryBank(s.centre, s.centre + dir * (r + 1.2f), level);
-                if (TerrainUtil.SlopeDegrees(spot) > 15f || InKeepOut(spot)) continue;
+                if (TerrainUtil.SlopeDegrees(spot) > 15f || InKeepOut(spot) || TerrainUtil.FlatDistance(spot, canoePos) < 4f) continue; // 1.13: and not by the canoe (the log search's own test)
                 Residence(group, "Pond muskrats", spot, 1.2f, "common_muskrat");
                 break;
             }

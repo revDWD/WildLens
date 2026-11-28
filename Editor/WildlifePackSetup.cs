@@ -35,7 +35,7 @@ namespace WildLens.EditorTools
             { "eastern_gray_squirrel", (new[] { "squirrel", "squirel" }, new[] { "chipmunk" }) },
             { "raccoon", (new[] { "raccoon", "racoon" }, new[] { "badger", "redpanda", "coati" }) },
             { "virginia_opossum", (new[] { "opossum", "possum" }, new[] { "rat", "mouse" }) },
-            { "groundhog", (new[] { "groundhog", "woodchuck", "marmot" }, new[] { "beaver", "gopher", "prairiedog", "capybara", "hamster", "guineapig", "muskrat" }) }, // 1.12.2: the muskrat is the muskrat's own (exact below) and only a last-choice stand-in here
+            { "groundhog", (new[] { "groundhog", "woodchuck", "marmot" }, new[] { "beaver", "gopher", "prairiedog", "capybara", "hamster", "guineapig", "muskrat" }) }, // 1.13: the muskrat is the muskrat's own (exact below) and only a last-choice stand-in here
             { "wild_turkey", (new[] { "turkey" }, new[] { "pheasant", "grouse", "partridge", "quail", "guineafowl", "chicken", "rooster", "hen", "peacock" }) },
             { "red_tailed_hawk", (new[] { "hawk", "buteo" }, new[] { "eagle", "falcon", "buzzard", "harrier", "osprey", "kite", "vulture", "raptor" }) },
             { "barred_owl", (new[] { "owl" }, new string[0]) },
@@ -65,10 +65,10 @@ namespace WildLens.EditorTools
             { "mallard", (new[] { "mallard", "duck" }, new string[0]) }, // "duck" is a short key: whole word only ("duckling", "ducky" are not it)
             { "painted_turtle", (new[] { "turtle=", "terrapin" }, new[] { "tortoise" }) },
             { "striped_skunk", (new[] { "skunk=" }, new string[0]) },
-            { "common_garter_snake", (new[] { "gartersnake", "garter=", "snake=" }, new[] { "serpent", "viper", "taipan" }) }, // 1.12.2: a taipan is a stand-in at most, and never over the shipped Snake (kind first)
-            // 1.12.2: the boar (feral swine in North America). "hog=" is whole-word, so "Groundhog" and "Hedgehog" are not it; a pig, a warthog or a peccary
+            { "common_garter_snake", (new[] { "gartersnake", "garter=", "snake=" }, new[] { "serpent", "viper", "taipan" }) }, // 1.13: a taipan is a stand-in at most, and never over the shipped Snake (kind first)
+            // 1.13: the boar (feral swine in North America). "hog=" is whole-word, so "Groundhog" and "Hedgehog" are not it; a pig, a warthog or a peccary
             // stands in. "Piggy_Bank", "Guinea_Pig" and the meat words are ruled out in SpeciesNever.
-            // 1.12.2: the muskrat of Cattail Pond. Exact on its own word only; a "Muskrat" model is also a (last, "owned") stand-in for the groundhog.
+            // 1.13: the muskrat of Cattail Pond. Exact on its own word only; a "Muskrat" model is also a (last, "owned") stand-in for the groundhog.
             { "common_muskrat", (new[] { "muskrat" }, new string[0]) },
             { "wild_boar", (new[] { "wildboar", "boar", "feralhog", "hog=", "razorback" }, new[] { "pig", "swine", "warthog", "peccary", "javelina" }) },
         };
@@ -84,6 +84,7 @@ namespace WildLens.EditorTools
             { "striped_skunk", new[] { "plush=", "cabbage=" } },              // "Plush_Skunk", "Skunk_Cabbage"
             { "common_garter_snake", new[] { "plush=", "plant=", "skin=" } }, // "Snake_Plant", "Snake_Skin"
             { "common_muskrat", new[] { "plush=", "ball=" } }, // "Plush_Muskrat"
+            { "virginia_opossum", new[] { "muskrat" } }, // 1.13: "Musk_Rat" / "MuskRat" must never become the opossum through its "rat" stand-in word (the squashed name has "muskrat")
             { "wild_boar", new[] { "pork=", "bacon=", "ham=", "roast=", "piggybank", "bank=", "guinea=", "plush=", "piggy=" } }, // food, toys and "Guinea_Pig" are not boars
         };
 
@@ -164,7 +165,7 @@ namespace WildLens.EditorTools
             "beetle", "moth", "bee", "spider", "bug", "ant", "butterfly", "dragonfly", "damselfly", "firefly", "horsefly", "mantis",
             "snail", "fish", "net", "statue", "toy", "hat", "mask", "costume", "skeleton", "bone", "bones", "skull", "meat", "trophy",
             "rug", "pelt",
-            // 1.12.2: animals that are not Willow Creek's (a "Quirky Series" pack has colobus, gecko, herring, squid and pudu; none is a stand-in for anything here).
+            // 1.13: animals that are not Willow Creek's (a "Quirky Series" pack has colobus, gecko, herring, squid and pudu; none is a stand-in for anything here).
             "colobus", "gecko", "herring", "squid", "pudu", "monkey", "lion", "tiger", "elephant", "giraffe", "zebra", "penguin", "octopus", "shark", "whale",
             "dolphin", "kangaroo", "koala", "crocodile", "iguana", "chameleon",
             // Rigs, spawners and demo scenes that sit next to a pack's animals ("_livingBirdsController" is not a bird).
@@ -268,7 +269,7 @@ namespace WildLens.EditorTools
         /// <summary>A model that matched a species, in rank order.</summary>
         internal struct Ranked { public int model; public MatchKind kind; public int rank; public bool owned, hq, demoted, pinnedDown, heavy; public int pipeline; }
 
-        /// <summary>Whether a model path is one of WildLens's own shipped stopgap animals (Assets/WildLens/Art/Animals): a pack model of the same kind outranks it (1.12.2).</summary>
+        /// <summary>Whether a model path is one of WildLens's own shipped stopgap animals (Assets/WildLens/Art/Animals): a pack model of the same kind outranks it (1.13).</summary>
         internal static bool IsShippedArt(string path) =>
             !string.IsNullOrEmpty(path) && path.Replace('\\', '/').Contains("/WildLens/Art/Animals/");
 
@@ -369,7 +370,7 @@ namespace WildLens.EditorTools
                 list.Add(new Ranked { model = i, kind = kind, rank = rank, owned = owned, hq = HasWord(m.name, "hq"),
                     pinnedDown = songbird && IsCartoonPackPath(m.path), heavy = m.tris > HeavyTriangles, pipeline = PipelineTokenRank(m.path, pipeline) });
             }
-            // 1.12.2: the shipped stopgap animals rank below a pack model of the same kind that is at least as animated. Worked out once per
+            // 1.13: the shipped stopgap animals rank below a pack model of the same kind that is at least as animated. Worked out once per
             // candidate (so the sort stays a plain lexicographic order): a shipped Exact is demoted when ANY pack Exact has as many clip roles; a
             // shipped stand-in when a pack stand-in of the same ownership and an equal or closer keyword has as many.
             for (int x = 0; x < list.Count; x++)
@@ -387,7 +388,7 @@ namespace WildLens.EditorTools
             }
             list.Sort((a, b) =>
             {
-                if (a.pinnedDown != b.pinnedDown) return a.pinnedDown ? 1 : -1; // 1.12.2: a cartoon pack never outranks a realistic model for a songbird
+                if (a.pinnedDown != b.pinnedDown) return a.pinnedDown ? 1 : -1; // 1.13: a cartoon pack never outranks a realistic model for a songbird
                 if (a.kind != b.kind) return b.kind.CompareTo(a.kind);
                 if (a.owned != b.owned) return a.owned ? 1 : -1;
                 if (a.kind == MatchKind.Exact && a.demoted != b.demoted) return a.demoted ? 1 : -1;
@@ -396,7 +397,7 @@ namespace WildLens.EditorTools
                 var ma = models[a.model]; var mb = models[b.model];
                 bool la = IsLowLod(ma.name), lb = IsLowLod(mb.name);
                 if (la != lb) return la ? 1 : -1;
-                if (a.heavy != b.heavy) return a.heavy ? 1 : -1;            // 1.12.2: over 60,000 triangles loses to a lighter model of the same kind
+                if (a.heavy != b.heavy) return a.heavy ? 1 : -1;            // 1.13: over 60,000 triangles loses to a lighter model of the same kind
                 if (a.pipeline != b.pipeline) return a.pipeline.CompareTo(b.pipeline); // the active pipeline's folder, then no pipeline word, then another pipeline's
                 if (ma.clips != mb.clips) return mb.clips.CompareTo(ma.clips);
                 int pa = PreferScore(speciesId, ma.name, ma.folder), pb = PreferScore(speciesId, mb.name, mb.folder);
@@ -419,13 +420,67 @@ namespace WildLens.EditorTools
         {
             if (curKind == MatchKind.None || newKind == MatchKind.None) return false;
             if (newKind != curKind) return newKind > curKind;
-            // 1.12.2: the one exception to "equal never swaps": WildLens's own shipped stopgap model gives way to a pack model of the same kind that has at
+            // 1.13: the one exception to "equal never swaps": WildLens's own shipped stopgap model gives way to a pack model of the same kind that has at
             // least as many clip roles. The pack model is not shipped, so the next run finds nothing better: no flip-flop.
             bool packOverShipped = curShipped && !newShipped && newClips >= curClips;
             if (newKind == MatchKind.Exact) return packOverShipped; // two models that are both the animal itself: keep what is there (unless the old one is shipped)
             if (newOwned != curOwned) return !newOwned;
             if (newRank != curRank) return newRank < curRank;
             return packOverShipped;
+        }
+
+        /// <summary>1.13: a model's stem for finding its animation files: the name without a trailing "_LOD0".."_LOD9" ("Muskrat_LOD0" -> "Muskrat").</summary>
+        internal static string ClipStem(string modelName)
+        {
+            if (string.IsNullOrEmpty(modelName)) return "";
+            string n = modelName;
+            int i = n.LastIndexOf("_LOD", System.StringComparison.OrdinalIgnoreCase);
+            if (i > 0 && i + 4 < n.Length)
+            {
+                bool digits = true;
+                for (int k = i + 4; k < n.Length; k++) if (!char.IsDigit(n[k])) { digits = false; break; }
+                if (digits) n = n.Substring(0, i);
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// 1.13: the folders (exact, never recursive) searched for a model's separate animation files when the model carries no clips of its own: the model's folder, its parent,
+        /// and the sibling folders named Animations / Animation / Anims inside the model's folder, its parent and its grandparent. So "FREE/Prefabs/Muskrat.prefab" and
+        /// "FREE/Prefabs/Single LODs/Muskrat_LOD0.prefab" both reach "FREE/Animations/Muskrat_Animations.fbx".
+        /// </summary>
+        internal static List<string> ClipSearchFolders(string modelPath)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrEmpty(modelPath)) return result;
+            string p = modelPath.Replace('\\', '/');
+            string dir = p.LastIndexOf('/') >= 0 ? p.Substring(0, p.LastIndexOf('/')) : "";
+            if (dir.Length == 0) return result;
+            var chain = new List<string> { dir };
+            for (int i = 0; i < 2; i++)
+            {
+                string last = chain[chain.Count - 1];
+                int s = last.LastIndexOf('/');
+                if (s <= 0) break;
+                chain.Add(last.Substring(0, s));
+            }
+            // The model's folder and its parent themselves.
+            for (int i = 0; i < chain.Count && i < 2; i++) if (!result.Contains(chain[i])) result.Add(chain[i]);
+            foreach (var f in chain)
+                foreach (var name in new[] { "Animations", "Animation", "Anims" })
+                {
+                    string c = f + "/" + name;
+                    if (!result.Contains(c)) result.Add(c);
+                }
+            return result;
+        }
+
+        /// <summary>1.13: whether a file name (no extension) is an animation file for a model stem: "Muskrat_Animations", "Muskrat@Walk", "Muskrat_Anim01". Case does not matter.</summary>
+        internal static bool IsAnimationFileFor(string stem, string fileName)
+        {
+            if (string.IsNullOrEmpty(stem) || string.IsNullOrEmpty(fileName)) return false;
+            return fileName.StartsWith(stem + "@", System.StringComparison.OrdinalIgnoreCase)
+                || fileName.StartsWith(stem + "_Anim", System.StringComparison.OrdinalIgnoreCase);
         }
 
         // <pure-end>
@@ -1030,7 +1085,40 @@ namespace WildLens.EditorTools
                 string file = System.IO.Path.GetFileNameWithoutExtension(cp);
                 if (cp != path && (file.StartsWith(stem + "@") || file.StartsWith(stem + "_"))) sources.Add(AssetDatabase.LoadAssetAtPath<Object>(cp));
             }
-            return AnimalPrefabFactory.ClipsIn(sources);
+            var own = AnimalPrefabFactory.ClipsIn(sources);
+            if (own.Count > 0) return own;
+            // 1.13: a model with no clips of its own (a Quirky prefab whose animations live in "../Animations/Muskrat_Animations.fbx") borrows the clips of its separate animation files.
+            // Only models that had none: what existing models get does not change.
+            try
+            {
+                string modelStem = ClipStem(System.IO.Path.GetFileNameWithoutExtension(path));
+                var extra = new List<Object>();
+                foreach (string folder in ClipSearchFolders(path))
+                {
+                    if (!AssetDatabase.IsValidFolder(folder)) continue;
+                    List<string> files = null;
+                    string key = "exact:" + folder;
+                    if (dirCache == null || !dirCache.TryGetValue(key, out files))
+                    {
+                        files = new List<string>();
+                        foreach (string cg in AssetDatabase.FindAssets("t:AnimationClip", new[] { folder }))
+                        {
+                            string cp = AssetDatabase.GUIDToAssetPath(cg);
+                            if (System.IO.Path.GetDirectoryName(cp).Replace('\\', '/') == folder) files.Add(cp);
+                        }
+                        if (dirCache != null) dirCache[key] = files;
+                    }
+                    foreach (string cp in files)
+                        if (cp != path && IsAnimationFileFor(modelStem, System.IO.Path.GetFileNameWithoutExtension(cp)))
+                        {
+                            var o = AssetDatabase.LoadAssetAtPath<Object>(cp);
+                            if (o != null && !extra.Contains(o)) extra.Add(o);
+                        }
+                }
+                if (extra.Count > 0) return AnimalPrefabFactory.ClipsIn(extra);
+            }
+            catch (System.Exception) { }
+            return own;
         }
 
         /// <summary>Models and prefabs outside WildLens's own folder with a skinned body and at least one clip.</summary>
@@ -1044,7 +1132,7 @@ namespace WildLens.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if ((path.StartsWith(GeneratedAssets.Root + "/") && !path.StartsWith(ArtLibrary.AnimalsFolder + "/")) || !seen.Add(path)) continue;
                 if (path.Contains("@")) continue; // "Deer@Walk.fbx": an animation file, used as a clip source below
-                if (IsClipSourcePath(path) || IsLowLod(System.IO.Path.GetFileNameWithoutExtension(path))) continue; // 1.12.2: "Animations/X_Animations.fbx" and "X_LOD1..3" are not the animal
+                if (IsClipSourcePath(path) || IsLowLod(System.IO.Path.GetFileNameWithoutExtension(path))) continue; // 1.13: "Animations/X_Animations.fbx" and "X_LOD1..3" are not the animal
                 try
                 {
                     var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);

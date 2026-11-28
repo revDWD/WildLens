@@ -6,7 +6,7 @@ to do it in, small life for the macro lens, the bike, and where everything belon
 (style), [WildlifeExpansion.md](WildlifeExpansion.md) (a species needs a place), [Roadmap.md](Roadmap.md) (what never
 to build).
 
-**Status, 1.13.** **Thirty-three species.** 1.13 added the **wild boar** (a sounder of two or three in the old-growth woods; the director's Wild Boar
+**Status, 1.13.** **Thirty-three species.** 1.13 added the **wild boar** (a sounder of two or three in the deep woods, away from the bear; the director's Wild Boar
 pack, URP or Mobile prefab; a placeholder body without it; a grunt) and the **common muskrat** (Cattail Pond and the Hidden Pond; the free Quirky
 Series model; silent), and the Muskrat is also a tinted last-choice stand-in for the groundhog. Of the placeholders only **heron, raccoon, owl and
 sandpiper** remain (the groundhog is a muskrat when the Quirky pack is present). The 1.11 status follows, kept for its reasoning. **Thirty-one species at 1.11.** 1.11 gave the four models that waited in 1.10 (duck, turtle, skunk, snake) species of their
@@ -26,7 +26,7 @@ in Unity. **Five species are still placeholder bodies** (heron, raccoon, owl, gr
 no free, redistributable model was found (poly.pizza wants a browser check, kenney.nl refuses, Quaternius' downloads are on Google Drive). The shopping list in section 3 stands. Natural events (weather habits) are in [Systems.md](Systems.md) 1.9.0; small life no longer needs packs (section 4).
 
 **Art direction (director, 1.7):** recognisable wildlife → biodiversity → animation quality → environmental
-storytelling → realism. A good stylised animal beats a placeholder. The environment stays photographic.
+storytelling → realism. A good stylised animal beats a placeholder. The environment is photographic at its core; since 1.13 (director, 2026-11-28) a mixed look is welcome, so a stylised scenery pack that sits well may be used.
 
 ## 1. The audit: what is known, and what is not
 
@@ -61,7 +61,7 @@ The master table the report produces has these columns, and is judged like this:
 | **Blink stylised bear** | one bear; 18 clips; built-in shader | **Use** as the black bear (tinted black) |
 | **SinuousShrooms** | 11 static mushrooms | **Use** for the mushroom subject (up to six variants); the only small life the packs gave |
 | **A motorcycle pack** | 18 static models | **Not yet judged.** The 1.8 audit lists the models by name (section 5) |
-| **BrokenVector tree packs** | low-poly trees | **Keep out** of the photographic reserve |
+| **BrokenVector tree packs** | low-poly trees | Once kept out; since 1.13 (mixed look welcome) they may be tried through the Environment Kit, and removed if they do not sit well. Packs whose materials are still Built-in "Standard" are rejected under URP |
 | **Darth_Artisan** (trees) | tree models | Scenery, not wildlife; judged with the Environment Kit ([EnvironmentMigration.md](EnvironmentMigration.md)) |
 | **Unity Terrain Sample Assets** | trees, grass, rocks, ground | Scenery: the Environment Kit's source |
 

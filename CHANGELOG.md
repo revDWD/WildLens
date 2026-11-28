@@ -6,8 +6,8 @@ of 1.13 has run in Unity.** It compiles in five configurations.
 Thirty-three species in all, twenty-four with voices.
 
 ### Two new species
-- **Wild boar** (in North America, the feral swine). A sounder of two or three in the old-growth woods, in a different woodland
-  from the black bear's den (at least 60 m away; failing that, the far side of the Old-Growth Grove). By day it keeps to cover;
+- **Wild boar** (in North America, the feral swine). A sounder of two or three in the deep woods, away from the black bear: the best woodland anchor at least 60 m
+  from the bear's den (failing that, the far side of the Old-Growth Grove). By day it keeps to cover;
   at dawn and golden hour it is in the woods, at dusk at the meadow's edge. It stays in during rain and, once the ground is soft
   afterwards, is out rooting for about three hours. Wary (notices you at 30 m, alerts at 20 m, flees at 9 m) but easily settled.
   It grunts (a low "uh-uh-uh", rare) and gives one sharp woof when startled. Its model comes from your **Wild Boar** pack (the
@@ -52,7 +52,7 @@ New sections, so more of your packs can be seen: **Pack inventory (every kind of
 **Icons and UI art**, **UI prefabs and scripts from packs**. **Your bridge, casual icon and settings-menu packs were not visible
 in the last audit.** Bridges and icons are **not used yet**; they wait for the next audit, which will show where they are.
 
-**What to do:** Update the package, check the Console for red errors (send any), then **Rebuild**. Then run **WildLens ▸ Asset
+**What to do:** Update the package, check the Console for red errors (send any), then run **WildLens ▸ Environment Kit ▸ Rescan (Replace Kit Contents)**, then **Rebuild**. (A kit that is already filled is not re-picked on its own, so the new ranking only applies after a rescan.) Then run **WildLens ▸ Asset
 Audit** again and paste the whole report.
 **What to look at and screenshot:**
 - The boar sounder under the old oaks at dawn or dusk, and in the day (is it in cover?). Is it the right size and facing?
@@ -63,7 +63,7 @@ Audit** again and paste the whole report.
 - Any scenery that now looks stylised. Does it sit well, or does it need to go?
 **Not yet verified:** everything above. In particular: the boar and muskrat models (size, facing, colours, animation), the grunt
 (judged only from a spectrogram), the pause card's layout at your screen size, that graphics quality and fullscreen apply, and
-the kit's new ranking. 1.12 and 1.12.1 were also unseen when this was written, and your last audit reported 1.11.1.
+the kit's new ranking. After resuming with Esc in the Editor the mouse may stay free ("Click to resume": click once; Enter on Resume re-locks cleanly). The Graphics quality row appears only in a built game, never in the Editor. Low-poly packs whose materials are still Built-in "Standard" are rejected under URP (look for them in the kit's Rejected lines). The groundhog becomes a tinted Quirky muskrat when that pack is present. 1.12 and 1.12.1 were also unseen when this was written, and your last audit reported 1.11.1.
 
 ## [1.12.1] Signs you cannot read from behind
 From your screenshots: the **cardinal and blue jay now look right** (textured, no magenta), and **sign lettering could be read

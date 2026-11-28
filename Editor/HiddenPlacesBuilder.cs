@@ -309,8 +309,20 @@ namespace WildLens.EditorTools
             // Both on DRY ground found by stepping outward from the pond's centre (DryBank): the real waterline wanders about a metre from the circle used here.
             float rLog = HiddenPondRadius(s, s.centre + ldir * s.radius);
             Residence(group, "Hidden pond mallards", DryBank(s.centre, s.centre + gentle1 * (HiddenPondRadius(s, s.centre + gentle1 * s.radius) + 2.2f), level), 1.2f, "mallard");
-            // 1.12.2: a muskrat on the other gentle bank (gentle2 is more than a right angle round from the mallards' shore); no random draws.
-            Residence(group, "Hidden pond muskrat", DryBank(s.centre, s.centre + gentle2 * (HiddenPondRadius(s, s.centre + gentle2 * s.radius) + 1.6f), level), 1f, "common_muskrat");
+            // 1.13: a muskrat on the other gentle bank (gentle2 is more than a right angle round from the mallards' shore); no random draws.
+            // 1.13: its own scan (the hotspot above keeps gentle2 where it was): the gentlest bank on the far side from the mallards that is NOT the turtle's Sunken Log end (Dot with ldir above 0.8 is skipped).
+            Vector3 muskDir = Vector3.zero;
+            float gm = float.MaxValue;
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i / 24f * Mathf.PI * 2f;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                if (Vector3.Dot(dir, gentle1) > -0.05f || Vector3.Dot(dir, ldir) > 0.8f) continue;
+                float sl = TerrainUtil.SlopeDegrees(s.centre + dir * (HiddenPondRadius(s, s.centre + dir * s.radius) + 2f));
+                if (sl < gm) { gm = sl; muskDir = dir; }
+            }
+            if (muskDir != Vector3.zero)
+                Residence(group, "Hidden pond muskrat", DryBank(s.centre, s.centre + muskDir * (HiddenPondRadius(s, s.centre + muskDir * s.radius) + 1.6f), level), 1f, "common_muskrat");
             // The turtle sits at the log's bank end (the log is centred 1.2 m inside the waterline and logLen long), at least half a metre beyond the waterline.
             float turtleR = Mathf.Min(rLog + 3f, Mathf.Max(rLog + 0.5f, rLog - 1.2f + logLen * 0.5f - 0.3f));
             Residence(group, "Sunken Log", DryBank(s.centre, s.centre + ldir * turtleR + Vector3.Cross(Vector3.up, ldir) * 0.5f, level), 0.4f, "painted_turtle");

@@ -33,7 +33,7 @@ namespace WildLens.Core
         private static bool _invertY, _fullscreen;
         private static int _quality, _defaultQuality;
         private static bool _defaultFullscreen;
-        private static bool _hasQualityKey, _hasVoiceKeys;
+        private static bool _hasQualityKey, _hasVoiceKeys, _hasMasterKey;
         private static float _lookScale = 1f, _ySign = 1f;
 
         /// <summary>Multiplier on the look sensitivity of the walking controller and the bike. Level 5 is 1 (today's feel); each level is 25 % more or less.</summary>
@@ -47,10 +47,20 @@ namespace WildLens.Core
         public static bool InvertY { get { EnsureLoaded(); return _invertY; } }
         public static bool Fullscreen { get { EnsureLoaded(); return _fullscreen; } }
         public static int QualityLevel { get { EnsureLoaded(); return _quality; } }
-        /// <summary>The quality names, or an empty array. The row is offered only with more than one.</summary>
+        /// <summary>
+        /// The quality names, or an empty array. The row is offered only with more than one. In the Unity EDITOR it is always empty (like the Editor's missing window mode):
+        /// a quality level changed in Play mode persists in the project, and the builder configures only the project's current level's URP asset, so the other levels would look wrong.
+        /// </summary>
         public static string[] QualityNames
         {
-            get { try { return QualitySettings.names ?? new string[0]; } catch { return new string[0]; } }
+            get
+            {
+#if UNITY_EDITOR
+                return new string[0];
+#else
+                try { return QualitySettings.names ?? new string[0]; } catch { return new string[0]; }
+#endif
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,7 +70,7 @@ namespace WildLens.Core
             _loaded = false;
             _master = MasterDefault; _voiceStep = VoiceStepDefault; _sensitivity = SensitivityDefault;
             _invertY = false; _fullscreen = false; _quality = 0; _defaultQuality = 0;
-            _hasQualityKey = false; _hasVoiceKeys = false;
+            _hasQualityKey = false; _hasVoiceKeys = false; _hasMasterKey = false;
             _lookScale = 1f; _ySign = 1f;
         }
 
@@ -77,10 +87,10 @@ namespace WildLens.Core
             _loaded = true;
             _master = MasterDefault; _voiceStep = VoiceStepDefault; _sensitivity = SensitivityDefault;
             _invertY = false; _quality = _defaultQuality; _fullscreen = _defaultFullscreen;
-            _hasQualityKey = false; _hasVoiceKeys = false;
+            _hasQualityKey = false; _hasVoiceKeys = false; _hasMasterKey = false;
             try
             {
-                if (PlayerPrefs.HasKey(KeyMaster)) _master = Mathf.Clamp(PlayerPrefs.GetInt(KeyMaster, MasterDefault), 0, 100);
+                if (PlayerPrefs.HasKey(KeyMaster)) { _hasMasterKey = true; _master = Mathf.Clamp(PlayerPrefs.GetInt(KeyMaster, MasterDefault), 0, 100); }
                 _master = Mathf.Clamp(Mathf.RoundToInt(_master / 10f) * 10, 0, 100);
                 if (PlayerPrefs.HasKey(KeySensitivity)) _sensitivity = Mathf.Clamp(PlayerPrefs.GetInt(KeySensitivity, SensitivityDefault), SensitivityMin, SensitivityMax);
                 if (PlayerPrefs.HasKey(KeyInvertY)) _invertY = PlayerPrefs.GetInt(KeyInvertY, 0) != 0;
@@ -108,7 +118,7 @@ namespace WildLens.Core
         public static void Apply()
         {
             EnsureLoaded();
-            AudioListener.volume = _master / 100f;
+            if (_hasMasterKey) AudioListener.volume = _master / 100f; // only a saved choice: never touch the engine's own volume for a player who never changed it
             RefreshDerived();
             if (_hasQualityKey) ApplyQuality();
 #if !UNITY_EDITOR
@@ -123,6 +133,7 @@ namespace WildLens.Core
         {
             EnsureLoaded();
             _master = Mathf.Clamp(Mathf.RoundToInt(percent / 10f) * 10, 0, 100);
+            _hasMasterKey = true;
             AudioListener.volume = _master / 100f;
             SaveInt(KeyMaster, _master);
         }

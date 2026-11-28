@@ -34,7 +34,7 @@ namespace WildLens.Wildlife
             "american_crow", "american_robin", "black_capped_chickadee", "american_goldfinch", "song_sparrow", "american_black_bear",
             "eastern_bluebird", "tufted_titmouse", "louisiana_waterthrush", // 1.9
             "mallard", "painted_turtle", "striped_skunk", "common_garter_snake", // 1.10: bank, log, den and rock residents
-            "wild_boar", "common_muskrat", // 1.12.2: the boar sounder in the woods, the muskrats on the pond banks
+            "wild_boar", "common_muskrat", // 1.13: the boar sounder in the woods, the muskrats on the pond banks
         };
 
         /// <summary>
@@ -45,17 +45,17 @@ namespace WildLens.Wildlife
         private static readonly HashSet<string> LateStreamSpecies = new HashSet<string> { "mallard", "painted_turtle", "striped_skunk", "common_garter_snake" };
 
         /// <summary>
-        /// The 1.12.2 residents (the boar's sounder and the muskrats). Drawn from their own streams like the 1.10 ones, and numbered on a THIRD set of counters (places,
+        /// The 1.13 residents (the boar's sounder and the muskrats). Drawn from their own streams like the 1.10 ones, and numbered on a THIRD set of counters (places,
         /// individuals, schedule salt), so adding them moves neither an older animal nor one of the 1.10 residents, whichever order the builders place them in.
         /// </summary>
         private static readonly HashSet<string> LateStream2Species = new HashSet<string> { "wild_boar", "common_muskrat" };
 
         private int _lateStreamIndex, _lateStream2Index;
 
-        /// <summary>Whether a species is one of the late residents (1.10: mallard, painted turtle, striped skunk, garter snake; 1.12.2: wild boar). WildlifeSchedule numbers these apart from every older animal.</summary>
+        /// <summary>Whether a species is one of the late residents (1.10: mallard, painted turtle, striped skunk, garter snake). The 1.13 boar and muskrat are not in this set: they are numbered on a third set of counters (see <see cref="IsLateStream2"/>). WildlifeSchedule numbers these apart from every older animal.</summary>
         public static bool IsLateStream(string speciesId) => speciesId != null && LateStreamSpecies.Contains(speciesId);
 
-        /// <summary>Whether a species is one of the 1.12.2 residents (wild boar, common muskrat). WildlifeSchedule numbers these apart from the 1.10 residents and from every older animal.</summary>
+        /// <summary>Whether a species is one of the 1.13 residents (wild boar, common muskrat). WildlifeSchedule numbers these apart from the 1.10 residents and from every older animal.</summary>
         public static bool IsLateStream2(string speciesId) => speciesId != null && LateStream2Species.Contains(speciesId);
 
         private static bool HasOwnStream(SpeciesDefinition s) => s != null && OwnStreamSpecies.Contains(s.speciesId);

@@ -341,9 +341,10 @@ namespace WildLens.UI
         private void OpenControls()
         {
             if (_controls == null) return;
+            // Hide this card only once the controls card really opened: if it refuses, stay here (never paused with no UI on screen).
+            if (!_controls.OpenFromPause(OnControlsClosed)) return;
             _page = Page.Child;
             _canvas.gameObject.SetActive(false);
-            _controls.OpenFromPause(OnControlsClosed);
         }
 
         private void OnControlsClosed()
@@ -374,7 +375,7 @@ namespace WildLens.UI
             string nav = GameInput.Labels.Forward + " / " + GameInput.Labels.Back;
             _footer.text = page == Page.Settings
                 ? nav + "   choose        " + GameInput.Labels.Left + " / " + GameInput.Labels.Right + "   change        "
-                  + GameInput.Labels.Pause + " / " + GameInput.Labels.Backspace + "   back"
+                  + GameInput.Labels.Confirm + "   select        " + GameInput.Labels.Pause + " / " + GameInput.Labels.Backspace + "   back"
                 : nav + "   choose        " + GameInput.Labels.Confirm + "   select        " + GameInput.Labels.Pause + "   resume";
             if (page == Page.Settings) { _selSetting = Mathf.Clamp(_selSetting, 0, _settingRows.Count - 1); RefreshSettings(); }
             else RefreshPause();
@@ -408,6 +409,7 @@ namespace WildLens.UI
                         break;
                     }
                     case Setting.Fullscreen: text = GameSettings.Fullscreen ? "On" : "Off"; break;
+                    case Setting.Reset: text = GameInput.Labels.Confirm; break; // a button: its value is the key that presses it
                 }
                 SetValue(r, text, 660f);
                 if (r.pips != null && r.filled != pips)

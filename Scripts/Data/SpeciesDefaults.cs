@@ -5,7 +5,7 @@ using WildLens.Sound;
 namespace WildLens.Data
 {
     /// <summary>
-    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.12.2 boar and muskrat: thirty-three in all). The editor builder writes these out as assets,
+    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.13 boar and muskrat: thirty-three in all). The editor builder writes these out as assets,
     /// and the game falls back to them at runtime if no database asset is assigned. Tune the assets, not this file.
     /// </summary>
     public static class SpeciesDefaults
@@ -46,9 +46,9 @@ namespace WildLens.Data
                 EasternBluebird(), TuftedTitmouse(), LouisianaWaterthrush(),
                 // 1.10: four more, each because a place was waiting (the pond banks, the sunken log, the cabin ruins, the shelter's ledge).
                 Mallard(), PaintedTurtle(), StripedSkunk(), CommonGarterSnake(),
-                // 1.12.2: the user's boar pack. Appended LAST (a resident of the deep woods: a small sounder).
+                // 1.13: the user's boar pack. Appended LAST (a resident of the deep woods: a small sounder).
                 WildBoar(),
-                // 1.12.2: the muskrat of the pond banks (the user's Quirky Series pack has one). Appended after the boar.
+                // 1.13: the muskrat of the pond banks (the user's Quirky Series pack has one). Appended after the boar.
                 CommonMuskrat(),
             };
         }
@@ -817,7 +817,7 @@ namespace WildLens.Data
         }
 
         /// <summary>
-        /// 1.12.2: the wild boar, from the user's boar pack. In eastern North America it is the feral swine, an introduced animal, and the field notes say
+        /// 1.13: the wild boar, from the user's boar pack. In eastern North America it is the feral swine, an introduced animal, and the field notes say
         /// so. A resident of the deep woods (groupCount 0): one sounder of two or three, placed by a residence away from the black bear's den.
         /// </summary>
         public static SpeciesDefinition WildBoar()
@@ -863,7 +863,7 @@ namespace WildLens.Data
         }
 
         /// <summary>
-        /// 1.12.2: the common muskrat, a small brown rodent of the pond bank (a Quirky Series model arrived in the user's project). It lives where the bank is, at
+        /// 1.13: the common muskrat, a small brown rodent of the pond bank (a Quirky Series model arrived in the user's project). It lives where the bank is, at
         /// Cattail Pond and at the Hidden Pond, one or two together, and never steps into the water (no swimming system exists, by design). Silent on purpose (see VoiceBank).
         /// </summary>
         public static SpeciesDefinition CommonMuskrat()

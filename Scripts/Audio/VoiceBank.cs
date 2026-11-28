@@ -205,7 +205,7 @@ namespace WildLens.Sound
                 songShare: .65f, perMin: 1.0f, period: P(.1f, 1.5f, 1.0f, .4f, 1.0f, 1.4f), rain: .3f, after: 1.6f, rest: true, flight: false,
                 alarmChance: .5f, alarmCd: 40, answer: .5f, minGap: 8, range: 100, near: 8, vol: .6f));
 
-            // The wild boar (1.12.2): the contented "uh-uh-uh" grunting of a feeding sounder, three or four short, low notes (about 230 falling to 170 Hz),
+            // The wild boar (1.13): the contented "uh-uh-uh" grunting of a feeding sounder, three or four short, low notes (about 230 falling to 170 Hz),
             // buzzy and breathy; rare, a little more at dawn and golden hour. Its alarm is a sharp "woof": one short, noisy bark, 450 Hz falling to 180.
             // The register is low for small speakers, so each note carries a strong buzz (harmonics up to about 1 kHz) and some noise to be heard at all;
             // at 16 kHz the rendering is exact enough, and there is nothing finer to tune: it is a grunt.
@@ -241,7 +241,7 @@ namespace WildLens.Sound
 
             // Silent on purpose too: the painted turtle, the striped skunk and the garter snake. Turtles and snakes have no call to speak of (a snake's
             // hiss is a threat, and a threat has no place in a game with no failure states), and a skunk's sounds are a warning: silence is how you meet them.
-            // Silent on purpose too (1.12.2): the common muskrat. It squeaks and chatters only quietly, and mostly under water or among the reeds, where nobody would hear
+            // Silent on purpose too (1.13): the common muskrat. It squeaks and chatters only quietly, and mostly under water or among the reeds, where nobody would hear
             // it from a trail; a synthesised squeak at that level would be an artefact, and a muskrat is met by sight at the bank. (The boar above does grunt: it is loud.)
             // Silent: the red fox, cottontail, raccoon, opossum and black bear. Their sounds (a fox's scream, a bear's huff) are either
             // startling or impossible to make recognisable from code, and in a quiet game their silence is true to how you meet them.

@@ -306,8 +306,8 @@ namespace WildLens.EditorTools
             { "american_black_bear", 1.6f }, { "coyote", 1.25f }, { "raccoon", 0.80f }, { "virginia_opossum", 0.75f }, { "groundhog", 0.60f },
             // 1.10: a duck (beak to tail, a GroundBird, so measured along Z), a painted turtle's shell, a skunk with its tail, a garter snake's length.
             { "mallard", 0.58f }, { "painted_turtle", 0.16f }, { "striped_skunk", 0.65f }, { "common_garter_snake", 0.70f },
-            { "wild_boar", 1.3f }, // 1.12.2: nose to tail, the largest axis
-            { "common_muskrat", 0.55f }, // 1.12.2: nose to tail-tip, the largest axis (a cartoon model is measured the same way)
+            { "wild_boar", 1.3f }, // 1.13: nose to tail, the largest axis
+            { "common_muskrat", 0.55f }, // 1.13: nose to tail-tip, the largest axis (a cartoon model is measured the same way)
         };
 
         /// <summary>Species whose size is the model's standing height (Y), not its length.</summary>
@@ -450,19 +450,39 @@ namespace WildLens.EditorTools
             return -1;
         }
 
-        private static readonly string[] FurLayerWords = { "fur", "shell", "shells", "card", "cards", "hair" };
+        private static readonly string[] FurLayerKindWords = { "shell", "shells", "card", "cards", "fin", "fins" };
+        private static readonly string[] FurCoatWords = { "fur", "hair" };
 
         /// <summary>
-        /// 1.12.2: whether a shader, material or object name says "fur layer": fur, shell(s), card(s) or hair as a whole word ("Wild Boar/Built-in/Fur/Shell",
-        /// "Boar_Fur_Cards"). A fur shell shader URP cannot draw is REMOVED from the animal, never converted: converted to Lit it would become a solid skin over the body.
+        /// 1.13: whether a SHADER name says "fur layer": fur, shell(s), card(s) or fin(s) as a whole word ("Wild Boar/Built-in/Fur/Shell"). A bare word is enough in a shader's name, never in a
+        /// material's or object's (see <see cref="IsFurLayerName"/>): a pack's own fur shader is never what an ordinary body is drawn with.
         /// </summary>
-        internal static bool IsFurLayerName(string name)
+        internal static bool IsFurShaderName(string name)
         {
-            foreach (var t in Tokens(name)) foreach (var w in FurLayerWords) if (t == w) return true;
+            foreach (var t in Tokens(name))
+            {
+                if (t == "fur") return true;
+                foreach (var w in FurLayerKindWords) if (t == w) return true;
+            }
             return false;
         }
 
-        /// <summary>1.12.2: any colour property that is not a non-surface one (emission, rim, fresnel, specular, shadow, outline): the last-resort surface colour of a toon shader with oddly named properties.</summary>
+        /// <summary>
+        /// 1.13: whether a MATERIAL or OBJECT name says "fur layer": a layer word (shell, cards, fins) together with a coat word (fur, hair), as whole words ("FurShell", "Boar_Fur_Cards").
+        /// Bare "fur", "hair" or "shell" never qualify: the shipped Rabbit's only material is "Fur.001", the Squirrel has "Ear-Hair" and the Turtle a "Turtle_Shell".
+        /// </summary>
+        internal static bool IsFurLayerName(string name)
+        {
+            bool layer = false, coat = false;
+            foreach (var t in Tokens(name))
+            {
+                foreach (var w in FurLayerKindWords) if (t == w) layer = true;
+                foreach (var w in FurCoatWords) if (t == w) coat = true;
+            }
+            return layer && coat;
+        }
+
+        /// <summary>1.13: any colour property that is not a non-surface one (emission, rim, fresnel, specular, shadow, outline): the last-resort surface colour of a toon shader with oddly named properties.</summary>
         internal static bool IsPlausibleSurfaceColour(string prop)
         {
             if (string.IsNullOrEmpty(prop)) return false;
@@ -613,12 +633,12 @@ namespace WildLens.EditorTools
                 UnpackCompletely(model);
                 model.transform.SetParent(root.transform, false);
                 StripPackComponents(model);
-                // 1.12.2: only the best level of detail is kept (a LODGroup prefab would be measured and drawn with all four copies of the body), and fur shell or
+                // 1.13: only the best level of detail is kept (a LODGroup prefab would be measured and drawn with all four copies of the body), and fur shell or
                 // card layers whose shader URP cannot draw are removed rather than converted into an opaque shell around the animal.
                 string lodNote = "", furNote = "";
                 try { int lodsRemoved = FlattenLods(model); if (lodsRemoved > 0) lodNote = $"{lodsRemoved} lower-detail renderers removed (LOD0 kept)"; }
                 catch (System.Exception e) { lodNote = "level-of-detail clean-up failed: " + e.Message; }
-                try { int furRemoved = RemoveUndrawableFurLayers(model); if (furRemoved > 0) furNote = $"{furRemoved} fur shell/card renderers URP cannot draw were removed"; }
+                try { int furRemoved = RemoveUndrawableFurLayers(model, out string furRefusal); if (furRemoved > 0) furNote = $"{furRemoved} fur shell/card renderers URP cannot draw were removed"; else if (furRefusal != null) furNote = furRefusal; }
                 catch (System.Exception e) { furNote = "fur layer check failed: " + e.Message; }
                 model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * model.transform.localRotation; // keep the file's own axis fix
 
@@ -682,7 +702,7 @@ namespace WildLens.EditorTools
             return prefab;
         }
 
-        /// <summary>1.12.2: keeps the renderers of the first (best) level of a LODGroup, removes the rest and the LODGroup itself. Returns how many renderers went.</summary>
+        /// <summary>1.13: keeps the renderers of the first (best) level of a LODGroup, removes the rest and the LODGroup itself. Returns how many renderers went.</summary>
         internal static int FlattenLods(GameObject model)
         {
             int removed = 0;
@@ -714,25 +734,46 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>
-        /// 1.12.2: under URP, removes every renderer whose materials are ALL fur shell or card layers (by shader, material or object name) that URP cannot draw
-        /// (a pack's own "Fur/Shell" shader). Converted to Lit such a layer would be a solid skin; the plain body underneath keeps the animal. Returns how many went.
+        /// 1.13/1.13: under URP, removes every renderer whose materials are ALL fur shell or card layers (a fur/shell/cards/fins SHADER, or a material or object name with a layer word
+        /// and fur or hair) that URP cannot draw. Converted to Lit such a layer would be a solid skin; the plain body underneath keeps the animal. SAFETY: candidates are collected first and
+        /// NOTHING is removed unless at least one OTHER renderer with a mesh survives (it is drawable, or the conversion that follows makes it so): the shipped Rabbit, Squirrel and Turtle
+        /// can never lose their bodies. The Wild Boar pack's URP/Mobile prefab is one 12454-triangle body (no candidates); its HD variants hold the body plus many shell and card layers
+        /// whose triangles outnumber the body's, which is why the rule asks for a surviving body rather than comparing triangle counts. When the guard refuses, the normal conversion
+        /// runs and <paramref name="refusal"/> says why. Returns how many renderers went.
         /// </summary>
-        internal static int RemoveUndrawableFurLayers(GameObject model)
+        internal static int RemoveUndrawableFurLayers(GameObject model, out string refusal)
         {
+            refusal = null;
             if (model == null || !UrpActive()) return 0;
-            int removed = 0;
+            var candidates = new List<Renderer>();
+            int survivors = 0;
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
                 if (r == null) continue;
                 var mats = r.sharedMaterials;
-                if (mats == null || mats.Length == 0) continue;
-                bool all = true;
-                foreach (var m in mats)
-                {
-                    bool fur = m != null && (IsFurLayerName(m.shader != null ? m.shader.name : "") || IsFurLayerName(m.name) || IsFurLayerName(r.name)) && UrpDrawIssue(m) != null;
-                    if (!fur) { all = false; break; }
-                }
-                if (!all) continue;
+                bool all = mats != null && mats.Length > 0;
+                if (all)
+                    foreach (var m in mats)
+                    {
+                        bool fur = m != null && (IsFurShaderName(m.shader != null ? m.shader.name : "") || IsFurLayerName(m.name) || IsFurLayerName(r.name)) && UrpDrawIssue(m) != null;
+                        if (!fur) { all = false; break; }
+                    }
+                if (all) { candidates.Add(r); continue; }
+                Mesh mesh = null;
+                if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
+                else if (r is MeshRenderer) { var mf = r.GetComponent<MeshFilter>(); if (mf != null) mesh = mf.sharedMesh; }
+                if (mesh != null && mats != null && mats.Length > 0) survivors++;
+            }
+            if (candidates.Count == 0) return 0;
+            if (survivors == 0)
+            {
+                refusal = $"{candidates.Count} fur-layer renderer(s) were found but no other renderer with a mesh would remain, so none were removed (they are converted like any other material)";
+                return 0;
+            }
+            int removed = 0;
+            foreach (var r in candidates)
+            {
+                if (r == null) continue;
                 var mf = r is MeshRenderer ? r.gameObject.GetComponent<MeshFilter>() : null;
                 Object.DestroyImmediate(r);
                 if (mf != null) Object.DestroyImmediate(mf);
@@ -1306,6 +1347,19 @@ namespace WildLens.EditorTools
         private static readonly string[] AlbedoOrder = { "albedo", "diffuse", "basecolor", "base", "main", "color", "colour", "tex" };
         private static readonly string[] NotAlbedo = { "normal", "bump", "mask", "emiss", "occl", "metal", "rough", "spec", "height", "detail", "parallax", "smooth", "gloss", "ao" };
 
+        /// <summary>1.13: whether a texture's importer says it is a normal map (null-safe: a texture with no asset path, or no TextureImporter, is not).</summary>
+        private static bool IsNormalMapTexture(Texture tex)
+        {
+            try
+            {
+                string path = tex != null ? AssetDatabase.GetAssetPath(tex) : null;
+                if (string.IsNullOrEmpty(path)) return false;
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                return importer != null && importer.textureType == TextureImporterType.NormalMap;
+            }
+            catch (System.Exception) { return false; }
+        }
+
         /// <summary>
         /// 1.11.1: finds a 2D texture on a material by scanning ALL of its shader's texture properties by name. For the albedo: names containing
         /// albedo, diffuse, basecolor, base, main, color, colour, tex (in that order), skipping normal, bump, mask, emission, occlusion, metallic, roughness,
@@ -1347,11 +1401,11 @@ namespace WildLens.EditorTools
                     }
                 // 1.11.2: the "first texture with a value" fallback only for a property whose name suggests colour.
                 for (int i = 0; i < names.Count; i++)
-                    if (PropertyNameSuggestsColour(names[i]) && !ContainsAny(names[i].ToLowerInvariant(), NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
-                // 1.12.2: a toon shader may call its texture anything ("_Texture", "_Surface"): the first texture that is not noise (already left out above) and not a normal,
+                    if (PropertyNameSuggestsColour(names[i]) && !ContainsAny(names[i].ToLowerInvariant(), NotAlbedo) && !IsNormalMapTexture(texes[i])) { propName = names[i]; tex = texes[i]; return true; }
+                // 1.13: a toon shader may call its texture anything ("_Texture", "_Surface"): the first texture that is not noise (already left out above) and not a normal,
                 // mask or other helper by name. Better a textured animal than a white one.
                 for (int i = 0; i < names.Count; i++)
-                    if (!ContainsAny(names[i].ToLowerInvariant(), NotAlbedo) && !ContainsAny(texes[i].name.ToLowerInvariant(), NotAlbedo)) { propName = names[i]; tex = texes[i]; return true; }
+                    if (!ContainsAny(names[i].ToLowerInvariant(), NotAlbedo) && !ContainsAny(texes[i].name.ToLowerInvariant(), NotAlbedo) && !IsNormalMapTexture(texes[i])) { propName = names[i]; tex = texes[i]; return true; }
             }
             catch (System.Exception e) { Debug.LogWarning("[WildLens] Material conversion: scanning the textures of '" + src.name + "' failed: " + e.Message); }
             return false;
@@ -1385,7 +1439,7 @@ namespace WildLens.EditorTools
                 listing = parts.Count == 0 ? "none" : string.Join("; ", parts);
                 if (bestRank == int.MaxValue)
                 {
-                    // 1.12.2: nothing names itself the surface colour: the first colour property that is plausibly the surface (not emission, rim, specular...).
+                    // 1.13: nothing names itself the surface colour: the first colour property that is plausibly the surface (not emission, rim, specular...).
                     for (int i = 0; i < n; i++)
                     {
                         if (sh.GetPropertyType(i) != ShaderPropertyType.Color) continue;

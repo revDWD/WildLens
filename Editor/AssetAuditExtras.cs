@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 namespace WildLens.EditorTools
 {
     /// <summary>
-    /// 1.12.2: what the Asset Audit says about packs that are NOT animals, so one pasted report describes them all:
+    /// 1.13: what the Asset Audit says about packs that are NOT animals, so one pasted report describes them all:
     ///   * a pack inventory by file kind (models, prefabs, images, audio, scripts, assembly definitions, scenes), which finds packs with no
     ///     models at all (a sprite pack, a script pack): the model tables never could;
     ///   * "Bridges and built structures": bridges, boardwalks, piers, fences, gates, cabins, benches, signs... with size, long axis, colliders,
@@ -112,6 +112,36 @@ namespace WildLens.EditorTools
             return words;
         }
 
+        /// <summary>1.13: whether a name is a post-processing asset ("PostProcess", "PostProcessing", "Post_Processing_Profile"): its "post" is not a fence post.</summary>
+        private static bool IsPostProcessName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            var sb = new StringBuilder();
+            foreach (char c in name) if (char.IsLetter(c)) sb.Append(char.ToLowerInvariant(c));
+            return sb.ToString().Contains("postprocess");
+        }
+
+        /// <summary>
+        /// 1.13: a texture's pixel size without loading it: the importer's GetSourceTextureWidthAndHeight (Unity 2021.2+, called by reflection so any version compiles), else false
+        /// and the caller loads the texture.
+        /// </summary>
+        private static bool TryImporterSize(string path, out int w, out int h)
+        {
+            w = 0; h = 0;
+            try
+            {
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) return false;
+                var m = typeof(TextureImporter).GetMethod("GetSourceTextureWidthAndHeight", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance, null, new[] { typeof(int).MakeByRefType(), typeof(int).MakeByRefType() }, null);
+                if (m == null) return false;
+                var args = new object[] { 0, 0 };
+                m.Invoke(importer, args);
+                w = (int)args[0]; h = (int)args[1];
+                return w > 0 && h > 0;
+            }
+            catch (System.Exception) { return false; }
+        }
+
         private static bool HasWord(List<string> words, string[] keys)
         {
             foreach (var w in words)
@@ -212,7 +242,11 @@ namespace WildLens.EditorTools
                 string word = null; bool bridgeish = false;
                 foreach (var w in BridgeWords) if (HasWord(nameWords, new[] { w })) { word = w; bridgeish = true; break; }
                 if (word == null) foreach (var w in BridgeWords) if (HasWord(pathWords, new[] { w })) { word = w; bridgeish = true; break; }
-                if (word == null) foreach (var w in OtherStructureWords) if (HasWord(nameWords, new[] { w })) { word = w; break; }
+                if (word == null) foreach (var w in OtherStructureWords)
+                {
+                    if (w == "post" && IsPostProcessName(Path.GetFileNameWithoutExtension(path))) continue; // 1.13: "post" is a fence post, never "PostProcess" or "PostProcessing"
+                    if (HasWord(nameWords, new[] { w })) { word = w; break; }
+                }
                 if (word == null) continue;
                 if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), "lod[1-9]")) continue; // a lower level of detail
                 candidates.Add(new Structure { path = path, pack = AssetAudit.PackOf(path), word = word, bridgeish = bridgeish });
@@ -230,6 +264,7 @@ namespace WildLens.EditorTools
                 rows.Add(c);
                 if (loaded % 100 == 0) EditorUtility.UnloadUnusedAssetsImmediate();
             }
+            if (loaded > 0) EditorUtility.UnloadUnusedAssetsImmediate();
             return rows;
         }
 
@@ -356,6 +391,7 @@ namespace WildLens.EditorTools
         {
             var folders = new SortedDictionary<string, IconFolder>(System.StringComparer.Ordinal);
             total = 0; loaded = 0; capped = false;
+            int fullLoads = 0;
             var paths = new SortedSet<string>(System.StringComparer.Ordinal);
             try
             {
@@ -378,14 +414,21 @@ namespace WildLens.EditorTools
                     if (f.names.Count < FilesPerFolder) f.names.Add(stem);
                     if (loaded >= IconLoadCap) { capped = true; continue; }
                     loaded++;
-                    var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-                    if (tex == null) continue;
+                    int tw, th;
+                    if (!TryImporterSize(path, out tw, out th))
+                    {
+                        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path); // fallback: the cap above bounds how many full textures are ever loaded
+                        if (tex == null) continue;
+                        tw = tex.width; th = tex.height;
+                        if (++fullLoads % 100 == 0) EditorUtility.UnloadUnusedAssetsImmediate();
+                    }
                     f.measured++;
-                    f.minW = Mathf.Min(f.minW, tex.width); f.minH = Mathf.Min(f.minH, tex.height);
-                    f.maxW = Mathf.Max(f.maxW, tex.width); f.maxH = Mathf.Max(f.maxH, tex.height);
+                    f.minW = Mathf.Min(f.minW, tw); f.minH = Mathf.Min(f.minH, th);
+                    f.maxW = Mathf.Max(f.maxW, tw); f.maxH = Mathf.Max(f.maxH, th);
                 }
                 catch (System.Exception) { /* a texture that will not load is still counted by name */ }
             }
+            if (fullLoads > 0) EditorUtility.UnloadUnusedAssetsImmediate();
             return new List<IconFolder>(folders.Values);
         }
 

@@ -21,7 +21,7 @@ namespace WildLens.EditorTools
     /// Rejected, with the reason in the report: the wrong PLACE or THING for an eastern North American woodland (palm, cactus, snow,
     /// autumn, fantasy, voxel and pixel art, pots and vases), dead and bare trees, LOD/billboard/collider parts, and anything whose
     /// shaders URP cannot draw (it would render pink; run the Render Pipeline Converter, or import the pack's URP variant, then scan again).
-    /// Style is NOT a reason (1.12.2, director: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is
+    /// Style is NOT a reason (1.13, director: "keep them, i do not mind a mixed look, of stylized and realistic, whichever model is
     /// better for the situation"): stylised and low-poly packs are eligible, and between candidates for a role the choice is made on
     /// quality signals that do not depend on style (see <see cref="Pick"/>).
     /// The scan only fills empty slots unless asked to replace; review the kit afterwards, it is only a first guess.
@@ -130,7 +130,7 @@ namespace WildLens.EditorTools
             public List<string> tokens;
         }
 
-        // 1.12.2: what is excluded is the wrong PLACE or the wrong THING for an eastern North American woodland reserve, never a style.
+        // 1.13: what is excluded is the wrong PLACE or the wrong THING for an eastern North American woodland reserve, never a style.
         // Removed as style words: stylized, stylised, toon, cartoon, lowpoly (and "low poly"), handpainted ("hand painted"), polygon and synty (a stylised
         // low-poly kit), mobile (only a polycount). Kept: fantasy (glowing, magical or alien-world vegetation is the wrong thing, whatever its style) and
         // voxel and pixel (a different visual language from everything else here: blocks and sprites do not read through a lens).
@@ -153,7 +153,7 @@ namespace WildLens.EditorTools
         private static readonly string[] LogWords = { "log", "deadwood", "driftwood", "fallen", "branch", "branches" };
         private static readonly string[] StumpWords = { "stump" };
         private static readonly string[] DetailWords = { "grass", "flower", "clover", "weed", "dandelion", "daisy", "wildflower", "plant", "lupin", "lupine", "aster", "buttercup", "yarrow", "thistle", "goldenrod", "meadow", "herb", "sedge", "bluebell", "poppy" };
-        // "bare" (1.12.2): "PF Conifer Bare BOTD" is a leafless conifer. The kit has no snag or perch-tree role, so bare and dead trees are skipped.
+        // "bare" (1.13): "PF Conifer Bare BOTD" is a leafless conifer. The kit has no snag or perch-tree role, so bare and dead trees are skipped.
         private static readonly string[] DeadWords = { "dead", "snag", "dry", "bare" };
 
         public static void Scan(EnvironmentKit kit, bool replace)
@@ -343,7 +343,7 @@ namespace WildLens.EditorTools
         }
 
         /// <summary>
-        /// 1.12.2: who fills a role, by quality signals that do not depend on style: the folder of the active pipeline first (a "URP" folder over a "Built-in", "BIRP" or
+        /// 1.13: who fills a role, by quality signals that do not depend on style: the folder of the active pipeline first (a "URP" folder over a "Built-in", "BIRP" or
         /// "HDRP" one), a size that makes sense for the role, a prefab over a raw model, one with a LODGroup, and then more triangles, within reason (nothing over 80,000
         /// ranks on triangles at all). The path breaks the last ties, so the pick is the same on every machine.
         /// </summary>
@@ -355,8 +355,16 @@ namespace WildLens.EditorTools
                  .ThenBy(f => f.hasLod ? 0 : 1)
                  .ThenByDescending(f => f.tris > 80000 ? -1 : f.tris)
                  .ThenBy(f => f.path, System.StringComparer.Ordinal)
-                 .GroupBy(f => Path.GetFileNameWithoutExtension(f.path).ToLowerInvariant()).Select(g => g.First()) // one per name: the Built-in and URP copies of a prefab are one tree
+                 .GroupBy(f => PackFolder(f.path) + "|" + Path.GetFileNameWithoutExtension(f.path).ToLowerInvariant()).Select(g => g.First()) // one per name WITHIN a pack: the Built-in and URP copies of a prefab are one tree, but "Rock_01" in two packs are two rocks
                  .Take(MaxPerRole).Select(f => f.prefab).ToList();
+
+        /// <summary>1.13: the top-level folder an asset sits in under Assets ("Assets/PackA/Prefabs/X.prefab" gives "PackA"), so same-named files are collapsed only inside one pack.</summary>
+        private static string PackFolder(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            var parts = path.Replace('\\', '/').Split('/');
+            return parts.Length > 2 ? parts[1].ToLowerInvariant() : "";
+        }
 
         /// <summary>Whether an asset's size is believable for its role (metres): a "pine" 0.3 m tall or a "shrub" 12 m tall is more likely a prop, a part or a mis-scaled import.</summary>
         private static bool Sensible(Role role, Found f)
@@ -475,7 +483,7 @@ namespace WildLens.EditorTools
             return Regex.Split(s.ToLowerInvariant(), "[^a-z]+").Where(x => x.Length > 1).ToList();
         }
 
-        /// <summary>Wrong-place or wrong-thing art (palm, cactus, snow, autumn, fantasy, voxel, pixel, a pot...). Style is not a reason since 1.12.2 (see <see cref="Excluded"/>).</summary>
+        /// <summary>Wrong-place or wrong-thing art (palm, cactus, snow, autumn, fantasy, voxel, pixel, a pot...). Style is not a reason since 1.13 (see <see cref="Excluded"/>).</summary>
         private static bool Unfit(List<string> t) => Has(t, Excluded);
 
         private static bool Has(List<string> tokens, string[] words)
@@ -535,7 +543,7 @@ namespace WildLens.EditorTools
                                    n.StartsWith("Nature/Tree Creator") || n == "Nature/SpeedTree" || n == "Nature/SpeedTree8" ||
                                    n.StartsWith("Nature/Tree Soft Occlusion");
                     if (pipeline == "URP" && (hdrp || builtin)) return $"shader '{n}' is for another render pipeline";
-                    // 1.12.2: a pack's own shader (a "CTI/LOD Bark", a toon shader) is judged by its passes, not its name: URP draws only passes tagged for it. The same test the
+                    // 1.13: a pack's own shader (a "CTI/LOD Bark", a toon shader) is judged by its passes, not its name: URP draws only passes tagged for it. The same test the
                     // animals use (AnimalPrefabFactory.UrpDrawIssue), so a Built-in prefab of a pack that also ships a URP one is rejected here, not drawn pink.
                     if (pipeline == "URP" && !urp)
                     {
