@@ -286,7 +286,7 @@ namespace WildLens.EditorTools
                 Vector3 n = TerrainUtil.Flat(side.normal);
                 if (n.sqrMagnitude < 0.01f) continue;
                 n.Normalize();
-                Vector3 q = TerrainUtil.Ground(side.point + n * 0.12f);
+                Vector3 q = TerrainUtil.Ground(side.point + n * 0.18f); // 0.18: a round log bulges out above the 8 cm hit, and the clearance test below is at 18 cm
                 if (TerrainUtil.SlopeDegrees(q) > 26f || PathDistance(q) < 1.2f || InKeepOut(q) || CreekDistance(q) < 2.5f || !S14GroundOk(q, 0.12f)) continue;
                 p = q;
                 _s14Face = Vector3.Cross(Vector3.up, n).normalized;

@@ -119,6 +119,9 @@ namespace WildLens.EditorTools
                 // bounds every point of the place: everything is at least 45 m from every path.
                 float pd = PathDistance(p);
                 if (pd < 45f + half + 4f || WaterDistance(p) < 18f + half || InKeepOut(p)) continue;
+                // 1.14 review: WildlifeSpawner.FindHome tests the nearest tree for candidates up to about 67 m from the Meadow Loop, on the
+                // shared stream. Trees are cleared here, so the whole place stays beyond that reach, or older animals could move.
+                if (_trail != null && _trail.DistanceToTrail(p) < 68f + half + 4f) continue;
                 float forest = Forest(p);
                 if (forest < 0.5f || MaxSlope(p, 8f) > 12f) continue;
                 if (NearSite(p, 40f + half) || NearHiddenPlace(p, 50f + half)) continue;
@@ -338,7 +341,7 @@ namespace WildLens.EditorTools
                     }
             }
 
-            // ---- clear what stood there (trees, bushes, rocks, logs), then build
+            // ---- clear what stood there (trees and bushes only: never rocks or logs, which older small life chooses from), then build
             int cleared = R14Clear(p =>
             {
                 if (DistToTrunk(p) < maxR * 1.22f + 1.4f) return true;
@@ -641,7 +644,15 @@ namespace WildLens.EditorTools
                 if (free) break;
             }
             Residence(group, "Nurse log box turtle", turtle, 0.9f, "eastern_box_turtle");
-            Vector3 chip = TerrainUtil.Ground(TerrainUtil.Flat(first.start + dir0 * 1.2f) + side0 * uphill * (first.RadiusAt(1.2f) * 1.1f + 2.2f)); // 2.2 m off the trunk: clear of the root plate
+            Vector3 chip = Vector3.zero; // 2.2 m off the trunk (clear of the root plate), and clear of the smaller log, stumps and stones
+            foreach (float al in new[] { 1.2f, 2.4f, 3.6f })
+            {
+                chip = TerrainUtil.Ground(TerrainUtil.Flat(first.start + dir0 * al) + side0 * uphill * (first.RadiusAt(al) * 1.1f + 2.2f));
+                bool free = DistToCross(chip) > 1.4f;
+                foreach (var q in stumpSpots) if (TerrainUtil.FlatDistance(chip, q) < 1.7f) free = false;
+                foreach (var q in stoneSpots) if (TerrainUtil.FlatDistance(chip, q) < 1.7f) free = false;
+                if (free) break;
+            }
             Residence(group, "Nurse log chipmunk", chip, 0.8f, "eastern_chipmunk");
             AddViewpoint(group, "The Nurse Log", eyeGround + Vector3.up * 1.5f, lookAt);
             Discovery(hidden, TerrainUtil.Ground(pl.centre), "The Nurse Log", "An old giant, fallen long ago; a row of young trees now grows from its back.", pl.length * 0.5f + 3f);

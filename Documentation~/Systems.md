@@ -284,7 +284,7 @@ butterflies and bees; by the pond: ...; by the Meadow Blind: ...; on a Reserve R
   plate 2.9 to 3.3 m across over a bare pit (painted bare through `GeographyBare`); up to 7 seedlings 0.5 to 2.4 m on its back (no
   `EnvironmentFeature`), ferns, moss cushions, a smaller log (4.5 to 6.5 m), two stumps and two boulders (no Rock feature, so older moss
   does not move to them). Mesh functions `FallenTrunk`, `RootPlate` and `RootPlateRim` are appended to `ProceduralMeshes`.
-- **Where:** woods density 0.5 or more, slope under 9 degrees, every part at least 45 m from every path, away from water,
+- **Where:** woods density 0.5 or more, slope under 9 degrees, every part at least 45 m from every path and about 68 m from the Meadow Loop (trees are cleared there, and the spawner tests the nearest tree for older animals out to about 67 m from the loop), away from water,
   destinations and the other hidden places, and at least 8 m from every older rock, log and stump. It deletes **only trees and
   bushes**: an earlier draft also deleted rocks and logs, which would have moved older fungi and moss (`MacroBuilder` lists dead wood
   in hierarchy order); both reviewers caught it.
