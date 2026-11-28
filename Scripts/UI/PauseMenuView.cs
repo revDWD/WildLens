@@ -104,6 +104,7 @@ namespace WildLens.UI
 
             BuildPausePage();
             BuildSettingsPage();
+            P14ApplyPackIcons();
 
             _footer = UIFactory.CreateText("Footer", b, "", 20, Faint(0.7f), TextAnchor.LowerCenter);
             UIFactory.Place(_footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(1200f, 30f));
@@ -220,6 +221,20 @@ namespace WildLens.UI
             var rows = settingsPage ? _settingRows : _pauseRows;
             if (row < 0 || row >= rows.Count) return;
             SetRowIcon(rows[row], sprite);
+        }
+
+        /// <summary>
+        /// 1.14: the cog from the director's icon pack beside the pause page's Settings row (row 2), when the builder found one and stored it in the scene
+        /// (<see cref="PauseIcons"/>). No such object, or an empty slot: nothing changes. Never throws (a card without an icon is fine).
+        /// </summary>
+        private void P14ApplyPackIcons()
+        {
+            try
+            {
+                var icons = SceneQuery.FindOne<PauseIcons>();
+                if (icons != null && icons.settings != null) SetIcon(false, 2, icons.settings);
+            }
+            catch (System.Exception) { }
         }
 
         private static void SetRowIcon(RowView r, Sprite sprite)

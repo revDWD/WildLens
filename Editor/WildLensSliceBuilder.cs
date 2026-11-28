@@ -170,6 +170,7 @@ namespace WildLens.EditorTools
                 Progress("Player & systems", 0.9f);
                 var player = BuildPlayer(root.transform, trail, s);
                 BuildSystems(root.transform, database, trail, player);
+                PackFittings.FitPauseIcons(root.transform); // 1.14: a cog from the user's icon pack for the pause card's Settings row (nothing without a pack)
 
                 Undo.RegisterCreatedObjectUndo(root, "Build WildLens Vertical Slice");
                 Undo.CollapseUndoOperations(undoGroup);

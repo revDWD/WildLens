@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-four of the thirty-three; the other nine are
+// PURE C# (no UnityEngine). The voices of the reserve as data: one recipe per species (twenty-seven of the thirty-eight; the other eleven are
 // silent on purpose), three for small life (frogs). Each is a few lines: the calls as notes (pitch sweep, length, gap, texture) and then
 // when and how far it is heard. Tune a species by editing its entry; nothing else needs to change. Rendering is VoiceSynth, scheduling is
 // VoiceRules, playing is VoiceDirector.
@@ -159,6 +159,24 @@ namespace WildLens.Sound
                 song: C("peet-weet-weet", 22050, S(N(3800, 4300, .10, .09, dec: .3f), N(3600, 4400, .16, .09, dec: .3f), N(3600, 4400, .16, 0, dec: .3f))),
                 songShare: .4f, perMin: 1.2f, period: P(0, 1.5f, 1.5f, 0.6f, 1, .8f), rain: .05f, after: 1.6f, rest: true, flight: true,
                 answer: .3f, minGap: 8, range: 60, near: 3, vol: .45f));
+
+            // 1.14, the Baltimore oriole: a rich, flute-like song of a few slurred whistles (about 1.6 to 2.5 kHz), loud and a little irregular, mostly in the
+            // morning; pure tones with a touch of vibrato (no buzz: it is a whistle). Its call is a two-note "hew-li".
+            Add("baltimore_oriole", "Its song is a rich, flute-like run of a few slurred whistles, loud and a little irregular.", V(
+                song: C("whistles", 22050, S(N(1900, 2300, .16, .07, vib: 7, vibDepth: .01f, dec: .25f), N(2350, 1850, .2, .1, vib: 7, vibDepth: .01f, dec: .25f),
+                    N(1700, 2150, .13, .06, dec: .25f), N(2450, 2050, .24, .14, vib: 6, vibDepth: .012f, dec: .25f), N(2000, 1650, .3, 0, vib: 6, vibDepth: .012f, dec: .35f))),
+                call: C("hew-li", 22050, S(N(2000, 2450, .12, .05, dec: .3f), N(2300, 1900, .15, 0, dec: .3f))),
+                songShare: .75f, perMin: 1.6f, period: P(0, 2.2f, 1.6f, 0.4f, .8f, .5f), rain: .05f, after: 2.0f,
+                alarmChance: 0, answer: .4f, minGap: 7, range: 95, near: 5, vol: .55f));
+
+            // 1.14, the indigo bunting: bright, high paired notes, "sweet-sweet, chew-chew, sweet-sweet", each pair a different pitch (about 4 to 6.5 kHz), two
+            // seconds in all. Its period weights are the point: it sings MOST at midday (1.8), when every other songbird here is at its lowest (0.24 to 0.6).
+            Add("indigo_bunting", "It sings bright, paired notes, sweet-sweet, chew-chew, sweet-sweet, from a high perch, even in the midday heat.", V(
+                song: C("sweet-chew", 22050, S(Rep(2, N(6200, 5600, .09, .06, dec: .3f)), Rep(2, N(4700, 4100, .11, .07, dec: .3f)),
+                    Rep(2, N(5500, 6400, .08, .06, dec: .3f)), N(4600, 3800, .14, 0, buzz: .15f, dec: .3f))),
+                call: C("spit", 22050, N(6400, 5400, .04, 0, noise: .3f, dec: .8f)),
+                songShare: .85f, perMin: 1.8f, period: P(0, 1.0f, 1.1f, 1.8f, 1.0f, .3f), rain: .05f, after: 1.6f,
+                alarmChance: 0, answer: .35f, minGap: 6, range: 75, near: 4, vol: .5f));
         }
 
         private static void Others()
@@ -239,6 +257,16 @@ namespace WildLens.Sound
                 alarm: C("whistle", 22050, S(N(2600, 3050, .42f, .12f, vib: 18, vibDepth: .008f, dec: .3f), N(2700, 3000, .2f, 0, dec: .3f))),
                 songShare: 0, perMin: 0, alarmChance: .6f, alarmCd: 40, range: 60, near: 5, vol: .5f));
 
+            // 1.14, the eastern chipmunk: a sharp, high "chip" repeated over and over (about 3.4 to 4.4 kHz, a short noisy click of a note, two or three a second),
+            // its long bouts the sound of a woodland morning; when it bolts, a quick, bird-like trill of chips. A mammal that calls a lot, from its log.
+            Add("eastern_chipmunk", "Its call is a sharp chip, repeated over and over, and a fleeing chipmunk gives a quick, bird-like trill.", V(
+                call: C("chip-chip", 22050, Rep(8, N(4400, 3400, .045f, .32f, noise: .25f, noiseBw: .3f, dec: .9f))),
+                alarm: C("trill", 22050, Rep(10, N(4900, 3700, .03f, .035f, noise: .3f, noiseBw: .3f, dec: .9f))),
+                songShare: 0, perMin: .6f, period: P(0, 1.2f, 1.5f, .4f, 1.3f, .3f), rain: .05f, after: 1.4f,
+                alarmChance: .7f, alarmCd: 30, answer: .3f, minGap: 12, range: 50, near: 3, vol: .45f));
+
+            // Silent on purpose too (1.14): the turkey vulture and the eastern box turtle. A vulture has no syrinx muscles, so no song and no call (it hisses at
+            // most, and a hiss is a threat); a box turtle makes no sound you would hear on a trail. Silence is how you meet them.
             // Silent on purpose too: the painted turtle, the striped skunk and the garter snake. Turtles and snakes have no call to speak of (a snake's
             // hiss is a threat, and a threat has no place in a game with no failure states), and a skunk's sounds are a warning: silence is how you meet them.
             // Silent on purpose too (1.13): the common muskrat. It squeaks and chatters only quietly, and mostly under water or among the reeds, where nobody would hear

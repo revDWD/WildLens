@@ -308,6 +308,10 @@ namespace WildLens.EditorTools
             { "mallard", 0.58f }, { "painted_turtle", 0.16f }, { "striped_skunk", 0.65f }, { "common_garter_snake", 0.70f },
             { "wild_boar", 1.3f }, // 1.13: nose to tail, the largest axis
             { "common_muskrat", 0.55f }, // 1.13: nose to tail-tip, the largest axis (a cartoon model is measured the same way)
+            // 1.14. The chipmunk: 14 cm of body and 9 cm of tail, nose to tail tip (the squirrel stand-in is scaled from its 0.45 m down to this: about half).
+            // The turkey vulture: beak to tail 0.64 to 0.81 m (a bird: measured along Z, so a model with spread wings is not shrunk; 1.7 m across follows from the model).
+            // The oriole 17 to 22 cm and the indigo bunting 12 to 15 cm, beak to tail. The box turtle: an 11 to 15 cm shell, nose to tail about 0.15 m.
+            { "eastern_chipmunk", 0.25f }, { "turkey_vulture", 0.70f }, { "baltimore_oriole", 0.20f }, { "indigo_bunting", 0.13f }, { "eastern_box_turtle", 0.15f },
         };
 
         /// <summary>Species whose size is the model's standing height (Y), not its length.</summary>
@@ -1988,7 +1992,7 @@ namespace WildLens.EditorTools
         private static readonly Color DarkTintFloor = new Color(0.16f, 0.15f, 0.15f, 1f);
 
         /// <summary>Species that ARE black or near-black: their tint keeps the old rule (only a true black is lifted, to the dark floor).</summary>
-        private static readonly HashSet<string> MeantToBeDark = new HashSet<string> { "american_crow", "red_winged_blackbird", "american_black_bear" };
+        private static readonly HashSet<string> MeantToBeDark = new HashSet<string> { "american_crow", "red_winged_blackbird", "american_black_bear", "turkey_vulture" }; // 1.14: the vulture is brown-black
 
         /// <summary>Lightest a tint may be made darker than, for species that are not meant to be black (1.9.1: the turkey read near-black at dusk).</summary>
         private const float TintLuminanceFloor = 0.16f;

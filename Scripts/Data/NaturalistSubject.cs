@@ -5,10 +5,11 @@ using WildLens.Environment;
 namespace WildLens.Data
 {
     /// <summary>What kind of small subject (append only: serialized as ints).</summary>
-    public enum SubjectGroup { Wildflower, Fungus, Butterfly, Dragonfly, Bee, Beetle, Firefly, Mantis, Frog, Salamander, Moth, Snail, Damselfly, Fern, Moss, Ant, Spider, Caterpillar }
+    public enum SubjectGroup { Wildflower, Fungus, Butterfly, Dragonfly, Bee, Beetle, Firefly, Mantis, Frog, Salamander, Moth, Snail, Damselfly, Fern, Moss, Ant, Spider, Caterpillar, Grasshopper, Cicada }
 
     /// <summary>Where the builder places a small subject that has a model (append only: serialized as ints).</summary>
-    public enum SubjectHabitat { MeadowVerge, Flowers, WaterEdge, WoodlandFloor, DeadWood, Trunk, Rock }
+    /// PathEdge (1.14): bare, sunlit ground at the edge of a path where it runs through the woods (tiger beetles).
+    public enum SubjectHabitat { MeadowVerge, Flowers, WaterEdge, WoodlandFloor, DeadWood, Trunk, Rock, PathEdge }
 
     /// <summary>
     /// How a small subject behaves. 1.5 implements <see cref="Still"/> (plants, fungi, a resting beetle); the others are
@@ -23,8 +24,10 @@ namespace WildLens.Data
     /// FairEvening: a dry, clear evening with no rain that afternoon, from about 18:45 (fireflies, a little later each).
     /// WetNight: evening, night or dawn within about 14 game hours of rain (gray treefrogs).
     /// GloomOrNight (1.11.2): dusk, night and dawn, or an overcast day (wolf spiders hunt in the dark and under grey skies, not in bright sun).
+    /// RainedLately (1.14): it rained today or yesterday, the same rule as the second tier of that name, but for every instance: a plant or
+    /// fungus with this condition is not there at all otherwise (a fairy ring fruits only after rain).
     /// </summary>
-    public enum SubjectCondition { None, Sunshine, Warm, FairEvening, WetNight, GloomOrNight }
+    public enum SubjectCondition { None, Sunshine, Warm, FairEvening, WetNight, GloomOrNight, RainedLately }
 
     /// <summary>
     /// A second tier of a subject's instances that is out only in some conditions (1.9; append only). SunAfterRain: sunshine within
@@ -43,6 +46,8 @@ namespace WildLens.Data
         LeopardFrog, GreenFrog, GrayTreefrog, RedEft, RedBackedSalamander, Snail, HoneyMushroom, YellowFlyAgaric, TurkeyTail,
         OxeyeDaisy, Milkweed, BlackEyedSusan, Violet, HaircapMoss, Cattail, FernScan,
         Ant, Caterpillar, WolfSpider, // 1.11.2
+        TigerBeetle, Grasshopper, AmericanToad, SpottedSalamander, Cicada, MourningCloak, SpringAzure, GreenDarner, Trillium, // 1.14
+        Goldenrod, ArtistsConk, FairyRing, CardinalFlower, GardenSpider,
     }
 
     /// <summary>
@@ -159,7 +164,9 @@ namespace WildLens.Data
 
     /// <summary>
     /// The macro subjects: the two CC0 plant scans of 1.5, the twelve small-life subjects of 1.7, and in 1.9 fifteen more with generated
-    /// models (butterflies, a damselfly, a bee, frogs, a salamander, fungi, wildflowers, a moss, a cattail) and a fern scan.
+    /// models (butterflies, a damselfly, a bee, frogs, a salamander, fungi, wildflowers, a moss, a cattail) and a fern scan; four insect
+    /// subjects in 1.11.2, and in 1.14 fourteen more (a tiger beetle, a grasshopper, a toad, a salamander, a cicada, two butterflies, a darner,
+    /// four wildflowers and fungi, a garden spider): 47 in all.
     /// Existing ids and their order never change; new subjects are appended.
     /// </summary>
     public static class SubjectDefaults
@@ -173,7 +180,23 @@ namespace WildLens.Data
             WoodlandFern(), Milkweed(), BlackEyedSusan(), BlueViolet(), HaircapMoss(), Cattail(),
             // 1.11.2 (insect packs: ant, caterpillar, spider, a yellow lady beetle)
             BlackCarpenterAnt(), CabbageWhiteCaterpillar(), WolfSpider(), FourteenSpottedLadyBeetle(),
+            // 1.14 "Small Wonders"
+            TigerBeetle(), Grasshopper(), AmericanToad(), SpottedSalamander(), Cicada(), MourningCloak(), SpringAzure(), GreenDarner(),
+            Trillium(), Goldenrod(), ArtistsConk(), FairyRing(), CardinalFlower(), GardenSpider(),
         };
+
+        /// <summary>1.14: the fourteen subjects added in 1.14, placed after every earlier one so nothing placed before them moves.</summary>
+        public static bool IsNewIn114(string subjectId)
+        {
+            switch (subjectId)
+            {
+                case "six_spotted_tiger_beetle": case "carolina_grasshopper": case "american_toad": case "spotted_salamander": case "dog_day_cicada":
+                case "mourning_cloak": case "spring_azure": case "common_green_darner": case "white_trillium": case "canada_goldenrod":
+                case "artists_conk": case "fairy_ring_mushroom": case "cardinal_flower": case "yellow_garden_spider":
+                    return true;
+                default: return false;
+            }
+        }
 
         /// <summary>What version 1 shipped as each subject's count (see <see cref="NaturalistSubject.UpgradeToV2"/>); 0 for subjects new in 1.9.</summary>
         public static int V1Count(string subjectId)
@@ -592,6 +615,196 @@ namespace WildLens.Data
                 "Look among the meadow flowers on dry days, hunting the same aphids as the pink-red ones.",
                 0.010f, "meadow flowers and stems", SubjectBehaviour.Still, SubjectHabitat.Flowers, Daytime, 0f, 5);
             s.fillForGrade = new Vector2(0.05f, 0.10f); // 1 cm on a flower about half a metre up: Excellent within 0.56 m, Good within 1.1 m
+            return s;
+        }
+
+        // ------------------------------------------------------------------ 1.14 "Small Wonders"
+
+        // Fill thresholds by the same arithmetic (whole subject: fill = 5.6 * size / d; a named part: fill = 4 * focusPartSize / d, at the 1.7x step).
+        // Ground subjects: Excellent reachable crouched at about a metre; the hoppers from 1.3 m (they are not approached closer than 0.9 m along the
+        // ground); trunk and flower subjects can be nearer. Tall plants and composite subjects (a ring, a web) name the graded part.
+
+        public static NaturalistSubject TigerBeetle()
+        {
+            var s = New("six_spotted_tiger_beetle", "Six-spotted Tiger Beetle", "Cicindela sexguttata", SubjectGroup.Beetle,
+                "Brilliant metallic green, with a few tiny white spots near the tips of its wing cases and long legs for running down ants and flies. " +
+                "It hunts on bare, sunlit ground where a path runs through the woods, and suns itself on fallen logs, from mid-morning on bright days.",
+                0.013f, "sunny paths and logs in the woods", SubjectBehaviour.Still, SubjectHabitat.PathEdge, Daytime, 0f, 8);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Sunshine;
+            s.fillForGrade = new Vector2(0.04f, 0.068f); // 1.3 cm on the ground: Excellent within 1.07 m (crouched, about a metre off), Good within 1.8 m; on a log top, easier
+            s.generatedModel = SmallLifeModel.TigerBeetle;
+            return s;
+        }
+
+        public static NaturalistSubject Grasshopper()
+        {
+            var s = New("carolina_grasshopper", "Carolina Grasshopper", "Dissosteira carolina", SubjectGroup.Grasshopper,
+                "Dusty brown to match bare soil, until it flies: then black hindwings with a pale yellow border flash open, and it lands a few metres on " +
+                "and goes still again. Look on the dry, warm verges of the meadow paths in the heat of the day, and come in slowly.",
+                0.05f, "dry meadow verges, warm days", SubjectBehaviour.Hops, SubjectHabitat.MeadowVerge, Daytime, 0f, 10);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Warm;
+            s.fillForGrade = new Vector2(0.10f, 0.19f); // 5 cm, a hopper: Excellent within 1.47 m (reachable crouched from 1.3 m), Good to the 2.5 m limit
+            s.generatedModel = SmallLifeModel.Grasshopper;
+            return s;
+        }
+
+        public static NaturalistSubject AmericanToad()
+        {
+            var s = New("american_toad", "American Toad", "Anaxyrus americanus", SubjectGroup.Frog,
+                "Warty and brown, with a big swelling behind each eye that oozes a bitter poison. Toads visit water only to breed and spend the rest of " +
+                "the year on the woodland floor, hiding by day and hunting at dusk; after rain many more are out, hopping along in short hops.",
+                0.075f, "woodland floor, away from the water", SubjectBehaviour.Hops, SubjectHabitat.WoodlandFloor, Always, 0f, 8);
+            s.fillForGrade = FrogFill; // 7.5 cm: Excellent within 2.1 m, reachable from 1.3 m
+            s.generatedModel = SmallLifeModel.AmericanToad;
+            s.extraWhen = SubjectExtra.AfterRainOrDusk;
+            s.extraFraction = 0.4f;
+            return s;
+        }
+
+        public static NaturalistSubject SpottedSalamander()
+        {
+            var s = New("spotted_salamander", "Spotted Salamander", "Ambystoma maculatum", SubjectGroup.Salamander,
+                "A big, blue-black salamander with two rows of round yellow spots. It lives underground for most of the year and comes up on wet nights, " +
+                "walking to the ponds to breed: look beside fallen logs after dark, when it has rained.",
+                0.17f, "beside logs on the woodland floor, wet nights", SubjectBehaviour.Still, SubjectHabitat.WoodlandFloor, Evening, 0f, 6);
+            s.condition = SubjectCondition.WetNight;
+            s.fillForGrade = new Vector2(0.40f, 0.62f); // 17 cm: Excellent within 1.54 m, Good within 2.4 m (the default would be Excellent from anywhere)
+            s.generatedModel = SmallLifeModel.SpottedSalamander;
+            return s;
+        }
+
+        public static NaturalistSubject Cicada()
+        {
+            var s = New("dog_day_cicada", "Dog-day Cicada", "Neotibicen canicularis", SubjectGroup.Cicada,
+                "Green and black with clear, green-veined wings, it spent years underground as a nymph sucking sap from roots. The males' long, rising " +
+                "buzz is the sound of a hot afternoon; look for one clinging head-up to the bark of a trunk on warm days.",
+                0.05f, "tree trunks, warm days", SubjectBehaviour.Still, SubjectHabitat.Trunk, Daytime, 0f, 6);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Warm;
+            s.fillForGrade = new Vector2(0.14f, 0.26f); // 5 cm on bark 0.4 to 1.6 m up: Excellent within 1.08 m, Good within 2 m
+            s.generatedModel = SmallLifeModel.Cicada;
+            return s;
+        }
+
+        public static NaturalistSubject MourningCloak()
+        {
+            var s = New("mourning_cloak", "Mourning Cloak", "Nymphalis antiopa", SubjectGroup.Butterfly,
+                "Velvety maroon-brown wings with a ragged cream border and a row of blue spots. It lives about ten months, longer than almost any other " +
+                "butterfly, and drinks tree sap rather than nectar: look for one basking on a sunny trunk, opening and closing its wings.",
+                0.075f, "sunny tree trunks", SubjectBehaviour.Flits, SubjectHabitat.Trunk, Daytime, 0f, 5);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Sunshine;
+            s.fillForGrade = new Vector2(0.18f, 0.35f); // 7.5 cm on bark: Excellent within 1.2 m, Good within 2.3 m
+            s.generatedModel = SmallLifeModel.MourningCloak;
+            return s;
+        }
+
+        public static NaturalistSubject SpringAzure()
+        {
+            var s = New("spring_azure", "Spring Azure", "Celastrina ladon", SubjectGroup.Butterfly,
+                "A tiny butterfly, sky blue above and chalky grey with small dark marks below, that rests with its wings shut. It sips at violets and " +
+                "other low woodland flowers at the edge of the trees on sunny days, and more come out in the sun just after a shower.",
+                0.028f, "low woodland flowers, violets", SubjectBehaviour.Flits, SubjectHabitat.Flowers, Daytime, 0f, 6);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Sunshine;
+            s.extraWhen = SubjectExtra.SunAfterRain;
+            s.extraFraction = 0.4f;
+            s.fillForGrade = new Vector2(0.08f, 0.14f); // 2.8 cm on a violet near the ground: Excellent within 1.12 m, Good within 1.96 m
+            s.generatedModel = SmallLifeModel.SpringAzure;
+            return s;
+        }
+
+        public static NaturalistSubject GreenDarner()
+        {
+            var s = New("common_green_darner", "Common Green Darner", "Anax junius", SubjectGroup.Dragonfly,
+                "A big dragonfly with a green thorax and, in the male, a sky-blue abdomen; some fly south in autumn like birds. It patrols still ponds on " +
+                "warm days and rests on a reed stem at the margin, never by running water.",
+                0.075f, "pond margins, warm days", SubjectBehaviour.Perches, SubjectHabitat.WaterEdge, Daytime, 0f, 5);
+            s.hidesInRain = true;
+            s.condition = SubjectCondition.Warm;
+            s.generatedModel = SmallLifeModel.GreenDarner; // default fill (0.18, 0.35): Excellent within 1.2 m of its perch
+            return s;
+        }
+
+        public static NaturalistSubject Trillium()
+        {
+            var s = New("white_trillium", "White Trillium", "Trillium grandiflorum", SubjectGroup.Wildflower,
+                "Everything in threes: three broad leaves, three green sepals and three white petals that turn pink as they age. Ants carry its seeds " +
+                "away, so it spreads slowly in loose colonies; look on the floor of the old woods.",
+                0.30f, "old woodland floor, in colonies", SubjectBehaviour.Still, SubjectHabitat.WoodlandFloor, Light, 0f, 16);
+            // Graded on the 7 cm flower (the model's focus point), not the 30 cm plant: fill = 0.28 / d, so Good within 2.15 m and Excellent within 1.27 m.
+            s.focusPartSize = 0.07f;
+            s.fillForGrade = new Vector2(0.13f, 0.22f);
+            s.generatedModel = SmallLifeModel.Trillium;
+            return s;
+        }
+
+        public static NaturalistSubject Goldenrod()
+        {
+            var s = New("canada_goldenrod", "Canada Goldenrod", "Solidago canadensis", SubjectGroup.Wildflower,
+                "Tall stems in clumps topped by arching plumes of tiny yellow flowers, late in the summer. It is blamed for hay fever but its pollen is " +
+                "too heavy to blow about: bees carry it. Look along the meadow verges, and watch the plumes for bees.",
+                0.70f, "meadow verges, in clumps", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Daytime, 0f, 12);
+            // Graded on a 12 cm plume (the model's focus point): fill = 0.48 / d, so Good within 2.4 m and Excellent within 1.41 m.
+            s.focusPartSize = 0.12f;
+            s.fillForGrade = new Vector2(0.20f, 0.34f);
+            s.generatedModel = SmallLifeModel.Goldenrod;
+            return s;
+        }
+
+        public static NaturalistSubject ArtistsConk()
+        {
+            var s = New("artists_conk", "Artist's Conk", "Ganoderma applanatum", SubjectGroup.Fungus,
+                "A hard, flat bracket, brown above and white below, that grows a new layer every year on the trunks of old or dying trees. Scratch the " +
+                "white underside and the line turns brown and stays: artists draw on it. Look low on the trunks in the woods.",
+                0.14f, "low on old trunks", SubjectBehaviour.Still, SubjectHabitat.Trunk, Always, 0f, 6);
+            s.name = "Subject_ArtistsConk"; // no apostrophe in the asset's file name
+            // Graded on an 8 cm part of the shelf (the model's focus point): fill = 0.32 / d, so Good within 1.78 m and Excellent within 1.0 m.
+            s.focusPartSize = 0.08f;
+            s.fillForGrade = new Vector2(0.18f, 0.32f);
+            s.generatedModel = SmallLifeModel.ArtistsConk;
+            return s;
+        }
+
+        public static NaturalistSubject FairyRing()
+        {
+            var s = New("fairy_ring_mushroom", "Fairy Ring Mushroom", "Marasmius oreades", SubjectGroup.Fungus,
+                "Small buff caps in a ring on short grass: the fungus grows outward from where it began, a little every year, and fruits at the ring's " +
+                "edge. Old stories said fairies danced there. It comes up only after rain, the day it falls and the day after.",
+                0.9f, "short grass by the meadow paths, after rain", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Always, 0f, 4);
+            s.condition = SubjectCondition.RainedLately; // the whole ring, not a share: not there at all on a dry day
+            // A ring is one instance, graded on one 4.5 cm cap (the model's focus point): fill = 0.18 / d, so Good within 2.0 m and Excellent within 1.2 m.
+            s.focusPartSize = 0.045f;
+            s.fillForGrade = new Vector2(0.09f, 0.15f);
+            s.generatedModel = SmallLifeModel.FairyRing;
+            return s;
+        }
+
+        public static NaturalistSubject CardinalFlower()
+        {
+            var s = New("cardinal_flower", "Cardinal Flower", "Lobelia cardinalis", SubjectGroup.Wildflower,
+                "A spike of tubular flowers of the deepest red, on wet banks in late summer. Few insects can reach the nectar; ruby-throated hummingbirds " +
+                "pollinate it. Look along the creek banks and the pond's margin.",
+                0.6f, "creek banks and the pond margin", SubjectBehaviour.Still, SubjectHabitat.WaterEdge, Daytime, 0f, 8);
+            // Graded on the 10 cm head of the spike (the model's focus point): fill = 0.4 / d, so Good within 2.0 m and Excellent within 1.25 m.
+            s.focusPartSize = 0.10f;
+            s.fillForGrade = new Vector2(0.20f, 0.32f);
+            s.generatedModel = SmallLifeModel.CardinalFlower;
+            return s;
+        }
+
+        public static NaturalistSubject GardenSpider()
+        {
+            var s = New("yellow_garden_spider", "Yellow Garden Spider", "Argiope aurantia", SubjectGroup.Spider,
+                "A big black-and-yellow orb weaver that hangs head-down at the centre of its web, often beside a thick zigzag of silk. It eats much of " +
+                "the web each evening and spins it again; look among the tall meadow plants beside the paths.",
+                0.35f, "tall meadow growth beside the paths", SubjectBehaviour.Still, SubjectHabitat.MeadowVerge, Light, 0f, 6);
+            // The web is the model; the grade is taken on the 5 cm spider (the model's focus point): fill = 0.2 / d, so Good within 2.0 m and Excellent within 1.11 m.
+            s.focusPartSize = 0.05f;
+            s.fillForGrade = new Vector2(0.10f, 0.18f);
+            s.generatedModel = SmallLifeModel.GardenSpider;
             return s;
         }
 

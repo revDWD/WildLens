@@ -50,6 +50,7 @@ namespace WildLens.Photography
         private System.Random _rng;
         private SubjectGroup _group;
         private Transform _camT;
+        private bool _onBark; // 1.14: a Flits subject placed against a trunk (a mourning cloak basking): it stays on the bark and only works its wings
 
         // Wings
         private Transform[] _wings;
@@ -79,6 +80,7 @@ namespace WildLens.Photography
             _nextEvent = Time.time + Range(2f, 8f); // the first flutter is not at the same moment everywhere
             _nextFlash = Time.time + Range(0.5f, 5f);
             _wasVisible = _macro.Visible;
+            _onBark = behaviour == SubjectBehaviour.Flits && Vector3.Dot(_move.up, Vector3.up) < 0.7f; // the builder turns a trunk subject's up to the bark's normal
             if (hingedWings) CollectWings();
             if (_wings != null)
             {
@@ -256,6 +258,13 @@ namespace WildLens.Photography
 
         private void UpdateFlits(float now)
         {
+            if (_onBark)
+            {
+                // 1.14: basking on a trunk. A flutter would carry it into the bark or off into the air with its saved orientation lost, so it never
+                // leaves: the wings open flat against the bark and close again over its back, the photograph worth waiting for.
+                if (_group == SubjectGroup.Butterfly || _group == SubjectGroup.Moth) UpdateRestingWings(now, Time.deltaTime);
+                return;
+            }
             if (_moving)
             {
                 _t += Time.deltaTime / _dur;

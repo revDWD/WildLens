@@ -5,7 +5,7 @@ using WildLens.Sound;
 namespace WildLens.Data
 {
     /// <summary>
-    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, and the 1.13 boar and muskrat: thirty-three in all). The editor builder writes these out as assets,
+    /// Tuned default values for the reserve's species (the five originals, the 1.1 expansion, the 1.4 and 1.5 additions, the six residents of the trailhead, glades, meadow and deep woods, the three birds of the 1.9 places, the four of 1.10's pond banks, rock and clearing, the 1.13 boar and muskrat, and the 1.14 chipmunk, vulture, oriole, bunting and box turtle: thirty-eight in all). The editor builder writes these out as assets,
     /// and the game falls back to them at runtime if no database asset is assigned. Tune the assets, not this file.
     /// </summary>
     public static class SpeciesDefaults
@@ -50,6 +50,9 @@ namespace WildLens.Data
                 WildBoar(),
                 // 1.13: the muskrat of the pond banks (the user's Quirky Series pack has one). Appended after the boar.
                 CommonMuskrat(),
+                // 1.14: five telephoto species, each where it would live (residents only; their own third set of late streams in WildlifeSpawner).
+                // Appended LAST, in this order, never reordered.
+                EasternChipmunk(), TurkeyVulture(), BaltimoreOriole(), IndigoBunting(), EasternBoxTurtle(),
             };
         }
 
@@ -903,6 +906,195 @@ namespace WildLens.Data
             s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
             s.weatherHabits = Habits(null, true); // rain does not move it; just after rain it feeds the most
             Hint(s, "Look along the bank at dawn and dusk: it feeds on the cattails then, and dozes in the middle of the day.");
+            return s;
+        }
+
+        // ------------------------------------------------------------------ 1.14 telephoto species
+        // Residents only (groupCount 0): each lives where a WildlifeResidence names it (ReserveBuilder: the grove, the ridge, the pond's far trees, the
+        // blind meadow's brush; HiddenPlacesBuilder: the hidden places). All reuse existing brains and existing habit fields: no new system. Real sizes
+        // are in AnimalPrefabFactory.RealSize; models are stand-ins named in WildlifePackSetup (tinted, each species its own prefab).
+
+        /// <summary>1.14: the eastern chipmunk of the rocks and logs. The squirrel model stands in, smaller and russet (WildlifePackSetup).</summary>
+        public static SpeciesDefinition EasternChipmunk()
+        {
+            var s = New("eastern_chipmunk", "Eastern Chipmunk", "Tamias striatus",
+                "A small ground squirrel, warm russet with dark and pale stripes down its back and across its face. It lives where its burrow is, among rocks, " +
+                "logs and roots, and forages in quick dashes, stuffing seeds and nuts into its cheek pouches until its face bulges, then sits up to look round. " +
+                "Quick to bolt, and quick to come back: wait by the log and it returns.",
+                PlaceholderBody.Generic);
+            // About 14 cm of body and 9 cm of tail (the real size, 0.25 m nose to tail tip, is AnimalPrefabFactory.RealSize). The generic quadruped's back is never
+            // lower than 8 cm, so the placeholder is a little tall; a model is scaled to the real size.
+            s.bodyPlan = new BodyPlan
+            {
+                archetype = BodyArchetype.Quadruped, length = 0.14f, height = 0.09f, legLength = 0.03f, neckLength = 0.02f,
+                headSize = 0.045f, snoutLength = 0.015f, earSize = 0.012f, tailLength = 0.09f, tailThickness = 0.025f,
+            };
+            s.primaryColor = new Color(0.66f, 0.42f, 0.24f);   // warm russet
+            s.secondaryColor = new Color(0.86f, 0.74f, 0.56f); // the buff flanks and face stripes
+            s.accentColor = new Color(0.2f, 0.14f, 0.1f);      // the dark stripes
+            s.habitat = HabitatPreference.ForestEdge;
+            s.groupCount = 0; s.groupSize = new Vector2Int(1, 2); // one or two to a residence (residents only)
+            s.spawnDistanceFromTrail = new Vector2(3f, 15f);
+            s.preferredHotspots = HotspotType.BrushPile | HotspotType.MatureTree; s.hotspotAffinity = 0.7f;
+            s.gait = GaitStyle.Bursty;
+            s.walkSpeed = 1.4f; s.runSpeed = 4.5f; s.turnSpeed = 360f; s.gaitFrequency = 4.5f;
+            s.wanderRadius = 6f; s.behaviorChance = 0.85f; s.runLegChance = 0f; s.maxSlope = 45f;
+            // The squirrel's circle (12 / 7 / 3.5) a little wider and twitchier, but with a fast decay and a short flight: it bolts, and is soon back.
+            Awareness(s, aware: 14f, alert: 8f, flee: 4f, gain: 1.1f, decay: 0.3f, patience: 2f, startle: 1.3f);
+            s.fleeDistanceRange = new Vector2(3f, 6f);
+            // 0.25 m: it fills 0.25 / (0.1037 d) = 2.41 / d of the 16x frame width and Excellent needs 0.25 x 0.5 = 0.125, so it holds to 19 m: the 10 m clear
+            // distance (outside its 8 m alert radius) is what binds.
+            s.photoSizeScale = 0.5f; s.clearPhotoDistance = 10f; s.observationTime = 1f;
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Foraging, 5f, 2f, 5f));      // dashing and stuffing its cheeks
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Sitting, 2.5f, 2f, 5f));     // sitting up on a log
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.LookingAround, 2f, 1f, 3f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Grooming, 1f, 2f, 3f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Resting, 0.8f, 6f, 14f));   // the midday bias lengthens this
+            // Home (its log and rocks) all day: the clock moves it through its behaviour weights only (busy at dawn and golden hour, resting at midday).
+            s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
+            s.weatherHabits = Habits(RhythmPlace.Home, true); // it sits tight by its burrow in rain, and forages hardest just after
+            Hint(s, "It is busiest in the morning and late afternoon, and lies low through the middle of the day.");
+            return s;
+        }
+
+        /// <summary>
+        /// 1.14: the turkey vulture, on the red-tailed hawk's soaring brain and model (tinted near-black, the second material reddish). Out only on fair days
+        /// from 10:00 to the end of midday (thermals), by the 1.10 "away unless fair" data: otherwise it is on its roost, out of sight. Silent on purpose (VoiceBank).
+        /// </summary>
+        public static SpeciesDefinition TurkeyVulture()
+        {
+            var s = New("turkey_vulture", "Turkey Vulture", "Cathartes aura",
+                "A big, dark soaring bird, nearly two metres across the wings, with a small, bare red head and silvery flight feathers under its long wings. " +
+                "It holds them in a shallow V and rocks from side to side as it glides, hardly ever flapping, and finds its food by smell, low over open ground. " +
+                "It has no song and no call: vultures lack the voice box other birds sing with.",
+                PlaceholderBody.Generic);
+            // The placeholder: the flying body (built at 0.42, scaled by length / 0.42) with a small red head; a model is scaled to the real 0.70 m (RealSize).
+            s.bodyPlan = new BodyPlan { archetype = BodyArchetype.PerchingBird, length = 0.5f, headSize = 0.07f, tailLength = 0.25f, headColor = new Color(0.66f, 0.24f, 0.2f) };
+            s.primaryColor = new Color(0.17f, 0.14f, 0.12f);   // brown-black (AnimalPrefabFactory.MeantToBeDark keeps it dark)
+            s.secondaryColor = new Color(0.58f, 0.26f, 0.21f); // the bare reddish head (a dull red, as it may also cover the tail on a stand-in)
+            s.accentColor = new Color(0.86f, 0.8f, 0.68f);     // the ivory bill
+            s.habitat = HabitatPreference.Sky;
+            s.locomotion = LocomotionType.Flying;
+            s.groupCount = 0; s.groupSize = new Vector2Int(1, 2); // one or two over the ridge (a residence places them)
+            s.spawnDistanceFromTrail = new Vector2(0f, 60f);
+            s.preferredHotspots = HotspotType.Perch; s.hotspotAffinity = 0.6f;
+            s.gait = GaitStyle.Fly;
+            // Slower and wider than the hawk (8 m/s, 45 deg/s): it rides the air, few wingbeats, broad circles high up.
+            s.walkSpeed = 7f; s.runSpeed = 12f; s.turnSpeed = 35f; s.gaitFrequency = 1.6f;
+            s.wanderRadius = 120f;
+            s.flightAltitude = new Vector2(22f, 45f); s.circleRadius = new Vector2(22f, 42f);
+            // Awareness applies while perched only (in the air it is sheltered): a little warier than the hawk (40 / 26 / 14).
+            Awareness(s, aware: 45f, alert: 30f, flee: 16f, gain: 0.8f, decay: 0.08f, patience: 3.5f, startle: 0.9f);
+            // 0.70 m long and 1.7 m across: high overhead it is a long-lens bird, like the hawk (0.8 / 45 m).
+            s.photoSizeScale = 0.85f; s.clearPhotoDistance = 50f; s.observationTime = 1.5f;
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Flying, 5f, 25f, 50f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Perched, 1.2f, 10f, 25f));
+            // Over the ridge in the morning, over open ground (the nearest meadow) at midday; on a snag otherwise. WHETHER it is there at all is the habit below.
+            s.rhythm = new DailyRhythm(RhythmPlace.Perch, RhythmPlace.Perch, RhythmPlace.Ridge, RhythmPlace.Meadow, RhythmPlace.Perch, RhythmPlace.Perch);
+            s.weatherHabits = Habits(RhythmPlace.Perch, false);
+            // Thermals: out only in the morning and midday periods (to 15:30) of a fair day, and not before 10:00 (the ground has to warm); otherwise
+            // away on its roost (AnimalRetreat), exactly like the basking turtle and snake. Never because of the player.
+            s.weatherHabits.fairOnlyPeriods = WeatherHabits.PeriodMask(2, 3);
+            s.weatherHabits.foulPlace = RhythmPlace.Perch;
+            s.weatherHabits.awayUnlessFair = true;
+            s.weatherHabits.fairFromHour = 10f;
+            Hint(s, "It needs the rising air of a fair day: look for it over the ridge from late morning to mid afternoon; on grey or wet days it stays on its roost.");
+            return s;
+        }
+
+        /// <summary>1.14: the Baltimore oriole, high in the tall trees by the water. The Living Birds robin stands in, tinted orange (its dark head and back stay dark).</summary>
+        public static SpeciesDefinition BaltimoreOriole()
+        {
+            var s = Songbird("baltimore_oriole", "Baltimore Oriole", "Icterus galbula",
+                "A slim relative of the blackbirds; the male is flame-orange with a black hood, back and wings and a white bar on each wing. It feeds high in tall " +
+                "trees, often by water, and hangs its woven, sock-shaped nest from the tip of a drooping branch. Look up, and listen for the whistling.",
+                0.09f, 0.024f, new Color(0.95f, 0.5f, 0.08f), new Color(0.08f, 0.07f, 0.06f), new Color(0.9f, 0.86f, 0.78f),
+                HotspotType.MatureTree, 0, new Vector2Int(1, 2));
+            s.bodyPlan.headColor = new Color(0.08f, 0.07f, 0.06f); // the black hood (placeholder)
+            s.bodyPlan.tailLength = 0.08f;
+            s.walkSpeed = 4.5f; s.gaitFrequency = 8f;
+            s.wanderRadius = 18f;
+            s.flightAltitude = new Vector2(7f, 12f); s.circleRadius = new Vector2(4f, 9f); // high: the canopy, not the brush
+            // A little warier than the default songbird (16 / 9 / 4.5): a canopy bird that keeps its distance.
+            Awareness(s, aware: 18f, alert: 10f, flee: 5f, gain: 1f, decay: 0.25f, patience: 3f, startle: 1.2f);
+            s.photoSizeScale = 0.4f; s.clearPhotoDistance = 13f; s.observationTime = 1f;
+            s.behaviors.Clear();
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Perched, 7f, 10f, 24f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Flying, 2f, 3f, 7f));
+            s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
+            s.weatherHabits = Habits(RhythmPlace.Home, true); // it sits out the rain in its trees and sings after it
+            Hint(s, "It sings most in the early morning, high in the trees by the water.");
+            return s;
+        }
+
+        /// <summary>
+        /// 1.14: the indigo bunting of the brushy meadow edge, the one songbird that keeps singing through the heat of midday (its voice's period weights in
+        /// VoiceBank: highest at midday, where every other songbird is lowest). The Living Birds sparrow stands in, tinted blue.
+        /// </summary>
+        public static SpeciesDefinition IndigoBunting()
+        {
+            var s = Songbird("indigo_bunting", "Indigo Bunting", "Passerina cyanea",
+                "A small finch-like bird; the male is a deep, even blue all over, almost black in shade and shining in the sun (the blue is in the structure of the " +
+                "feathers, not a pigment). It sings from the top of a sapling or a tall weed at the brushy edge of a meadow, over and over, all day long.",
+                0.06f, 0.019f, new Color(0.12f, 0.24f, 0.78f), new Color(0.1f, 0.18f, 0.55f), new Color(0.22f, 0.22f, 0.25f),
+                HotspotType.BrushPile, 0, new Vector2Int(1, 1));
+            s.bodyPlan.tailLength = 0.06f;
+            s.walkSpeed = 4.2f; s.gaitFrequency = 10f;
+            s.wanderRadius = 16f;
+            s.flightAltitude = new Vector2(3.5f, 6f); s.circleRadius = new Vector2(3f, 7f);
+            Awareness(s, aware: 15f, alert: 8f, flee: 4f, gain: 1f, decay: 0.28f, patience: 3.5f, startle: 1.1f);
+            s.photoSizeScale = 0.37f; s.clearPhotoDistance = 10f; s.observationTime = 1f;
+            s.behaviors.Clear();
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Perched, 7.5f, 12f, 30f)); // long on its song perch
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Flying, 1.8f, 3f, 6f));
+            s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
+            s.weatherHabits = Habits(RhythmPlace.Home, true);
+            Hint(s, "It keeps singing from its high perch through the heat of midday, when the other birds have gone quiet.");
+            return s;
+        }
+
+        /// <summary>
+        /// 1.14: the eastern box turtle, a land turtle of the woodland floor (the painted turtle's model stands in, tinted brown). The opposite of the basking
+        /// painted turtle: it walks in the morning and AFTER RAIN. Expressed with existing data only: activeAfterRain (more foraging, less resting) over a
+        /// six-hour after-rain stage whose place is Home (so it does not travel, only the window lengthens), and the general midday bias (resting x4) for
+        /// the heat of the day. There is no "hot and dry" rule and it is never away: at midday it keeps still where it is. Silent on purpose (VoiceBank).
+        /// </summary>
+        public static SpeciesDefinition EasternBoxTurtle()
+        {
+            var s = New("eastern_box_turtle", "Eastern Box Turtle", "Terrapene carolina",
+                "A land turtle of the woodland floor, its high-domed brown shell blotched with orange and yellow. A hinge in the lower shell lets it close itself in " +
+                "completely, like a box, so it has no need to run. It walks the leaf litter slowly, eating worms, berries and mushrooms, and may live longer than a person.",
+                PlaceholderBody.Generic);
+            // Higher-domed than the painted turtle (the generic body's back is never lower than 8 cm, which suits a box turtle better than a flat one).
+            s.bodyPlan = new BodyPlan
+            {
+                archetype = BodyArchetype.Quadruped, length = 0.13f, height = 0.1f, legLength = 0.015f, neckLength = 0.02f,
+                headSize = 0.035f, snoutLength = 0.01f, earSize = 0.001f, tailLength = 0.02f, tailThickness = 0.01f,
+                headColor = new Color(0.45f, 0.32f, 0.15f),
+            };
+            s.primaryColor = new Color(0.4f, 0.27f, 0.12f);    // the brown shell (a stand-in with one material shows this alone)
+            s.secondaryColor = new Color(0.85f, 0.6f, 0.18f);  // the orange-yellow blotches
+            s.accentColor = new Color(0.2f, 0.14f, 0.08f);
+            s.habitat = HabitatPreference.ForestEdge;
+            s.groupCount = 0; s.groupSize = new Vector2Int(1, 1); // one to a residence
+            s.spawnDistanceFromTrail = new Vector2(2f, 15f);
+            s.preferredHotspots = HotspotType.None; s.hotspotAffinity = 0f; // Home only
+            s.gait = GaitStyle.Walk;
+            s.walkSpeed = 0.12f; s.runSpeed = 0.25f; s.turnSpeed = 50f; s.gaitFrequency = 1f;
+            s.wanderRadius = 4f; s.behaviorChance = 0.9f; s.runLegChance = 0f; s.maxSlope = 25f;
+            // The painted turtle's tiny circle (9 / 4.5 / 1.8) and long patience, but a smaller startle and the shortest flight of all: it closes up, it never bolts far.
+            Awareness(s, aware: 8f, alert: 4f, flee: 1.5f, gain: 0.8f, decay: 0.3f, patience: 7f, startle: 1f);
+            s.fleeDistanceRange = new Vector2(0.5f, 1.5f);
+            // 0.15 m: it fills 1.45 / d of the 16x frame width; with 0.45 Excellent needs 0.1125, so it holds to 12.9 m: the 10 m clear distance binds.
+            s.photoSizeScale = 0.45f; s.clearPhotoDistance = 10f; s.observationTime = 1.2f;
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Foraging, 4f, 5f, 12f));      // walking the leaf litter
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Resting, 3f, 20f, 45f));      // the midday bias lengthens this
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.Sitting, 2.5f, 15f, 30f));
+            s.behaviors.Add(new BehaviorOption(AnimalActivity.LookingAround, 1f, 3f, 6f));
+            s.rhythm = new DailyRhythm(RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home, RhythmPlace.Home);
+            // Rain does not move it (no rain place); for six hours after rain it is out walking and feeding (activeAfterRain), at home where it is.
+            s.weatherHabits = Habits(null, true, After(RhythmPlace.Home, 6f));
+            Hint(s, "Look for it walking the woodland floor in the morning and in the hours after rain; in the heat of midday it keeps still in the shade.");
             return s;
         }
 

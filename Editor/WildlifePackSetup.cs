@@ -32,7 +32,7 @@ namespace WildLens.EditorTools
             { "red_fox", (new[] { "fox" }, new[] { "shiba", "fennec", "jackal", "dog" }) }, // a dog is the last resort: the coyote takes a wolf first
             { "coyote", (new[] { "coyote" }, new[] { "wolf", "dingo", "dhole", "jackal", "husky", "shepherd", "dog" }) },
             { "eastern_cottontail", (new[] { "cottontail", "rabbit", "bunny", "hare" }, new string[0]) },
-            { "eastern_gray_squirrel", (new[] { "squirrel", "squirel" }, new[] { "chipmunk" }) },
+            { "eastern_gray_squirrel", (new[] { "squirrel", "squirel" }, new string[0]) }, // 1.14: "chipmunk" moved to the chipmunk (it was this species' only stand-in word)
             { "raccoon", (new[] { "raccoon", "racoon" }, new[] { "badger", "redpanda", "coati" }) },
             { "virginia_opossum", (new[] { "opossum", "possum" }, new[] { "rat", "mouse" }) },
             { "groundhog", (new[] { "groundhog", "woodchuck", "marmot" }, new[] { "beaver", "gopher", "prairiedog", "capybara", "hamster", "guineapig", "muskrat" }) }, // 1.13: the muskrat is the muskrat's own (exact below) and only a last-choice stand-in here
@@ -71,13 +71,27 @@ namespace WildLens.EditorTools
             // 1.13: the muskrat of Cattail Pond. Exact on its own word only; a "Muskrat" model is also a (last, "owned") stand-in for the groundhog.
             { "common_muskrat", (new[] { "muskrat" }, new string[0]) },
             { "wild_boar", (new[] { "wildboar", "boar", "feralhog", "hog=", "razorback" }, new[] { "pig", "swine", "warthog", "peccary", "javelina" }) },
+            // 1.14: five telephoto species with no model of their own in the packs seen so far; each takes a tinted stand-in that is another species' model (its
+            // own prefab and tint files, so the owner is untouched). The stand-in lists are deliberately short and have no generic "bird": an unowned model
+            // ranks ahead of an owned one, so a vague word would let some unrelated model beat the intended stand-in.
+            // The chipmunk: the gray squirrel's model, smaller and russet. A "Rat" (unowned) must not beat it, so only squirrel words stand in.
+            { "eastern_chipmunk", (new[] { "chipmunk", "tamias" }, new[] { "squirrel", "squirel" }) },
+            // The turkey vulture: the hawk's stand-in (the shipped Eagle, which no species owns) before a model that is the hawk's own. "buzzard" is the American
+            // word for it, but in a pack it is as likely the Eurasian buzzard (a hawk), so it is the closest stand-in here, never an exact match.
+            { "turkey_vulture", (new[] { "turkeyvulture", "vulture", "condor", "cathartes" }, new[] { "buzzard", "eagle", "hawk", "buteo", "kite", "harrier", "raptor" }) },
+            // The Baltimore oriole: the Living Birds robin (its dark head and back and orange breast take an orange tint well).
+            { "baltimore_oriole", (new[] { "oriole", "icterus" }, new[] { "robin", "thrush" }) },
+            // The indigo bunting: the Living Birds sparrow (a brown-grey texture takes a blue tint; the goldfinch's yellow would turn olive under blue).
+            { "indigo_bunting", (new[] { "bunting", "passerina" }, new[] { "sparrow", "finch", "goldfinch" }) },
+            // The eastern box turtle: the painted turtle's model (the shipped Turtle), tinted brown. "boxturtle" is the squashed "Box_Turtle".
+            { "eastern_box_turtle", (new[] { "boxturtle", "terrapene" }, new[] { "turtle=", "tortoise", "terrapin" }) },
         };
 
         /// <summary>Words that rule a model out for ONE species only ("polar" is not a black bear, "red panda" is still a raccoon stand-in). "=" means whole word.</summary>
         public static readonly Dictionary<string, string[]> SpeciesNever = new Dictionary<string, string[]>
         {
             { "american_black_bear", new[] { "polar=", "panda=", "teddy=", "koala=" } },
-            { "painted_turtle", new[] { "sea=", "marine=", "ninja=", "leatherback" } }, // a sea turtle's flippers are not a pond turtle's legs
+            { "painted_turtle", new[] { "sea=", "marine=", "ninja=", "leatherback", "box=" } }, // a sea turtle's flippers are not a pond turtle's legs; 1.14: a "Box_Turtle" is the box turtle's
             // 1.10: things named after a new species that are not the animal. These were global NeverAnimals words, which would also have ruled out a real
             // "Deer_Skin" or a "Skins" folder of animals in some other pack; here they apply to these four species only. ("toy" is global already.)
             { "mallard", new[] { "rubber=", "plush=" } },                     // "Rubber_Duck", "Plush_Duck"
@@ -86,6 +100,11 @@ namespace WildLens.EditorTools
             { "common_muskrat", new[] { "plush=", "ball=" } }, // "Plush_Muskrat"
             { "virginia_opossum", new[] { "muskrat" } }, // 1.13: "Musk_Rat" / "MuskRat" must never become the opossum through its "rat" stand-in word (the squashed name has "muskrat")
             { "wild_boar", new[] { "pork=", "bacon=", "ham=", "roast=", "piggybank", "bank=", "guinea=", "plush=", "piggy=" } }, // food, toys and "Guinea_Pig" are not boars
+            // 1.14: names that carry another species' word. A "Turkey_Vulture" is not a turkey; a "Box_Turtle" or "Sea_Turtle" is not a box turtle stand-in it should not be.
+            { "wild_turkey", new[] { "vulture" } },
+            { "eastern_box_turtle", new[] { "sea=", "marine=", "ninja=", "leatherback", "plush=" } },
+            { "eastern_chipmunk", new[] { "plush=", "flying=" } }, // "Flying_Squirrel" is not a chipmunk stand-in
+            { "indigo_bunting", new[] { "snow=", "plush=" } },     // a "Snow_Bunting" is white and black, not blue
         };
 
         /// <summary>
@@ -300,6 +319,7 @@ namespace WildLens.EditorTools
         {
             "northern_cardinal", "blue_jay", "red_winged_blackbird", "belted_kingfisher", "eastern_phoebe", "american_crow", "american_robin",
             "black_capped_chickadee", "american_goldfinch", "song_sparrow", "eastern_bluebird", "tufted_titmouse", "louisiana_waterthrush",
+            "baltimore_oriole", "indigo_bunting", // 1.14: so the cartoon Quirky Sparrow never outranks the Living Birds sparrow for the bunting
         };
 
         /// <summary>A path in a cartoon pack ("Quirky Series Ultimate"): fine for animals nothing else covers, never over the realistic songbirds that are proven.</summary>

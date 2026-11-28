@@ -166,6 +166,8 @@ namespace WildLens.EditorTools
             f.Append(BridgesSection(structures, structureMatches, structuresCapped, false));
             f.Append(IconsSection(icons, iconFilesTotal, iconsLoaded, iconsCapped, false));
             f.Append(UiSection(ui, sniffed, sniffCapped, false));
+            string fittings = PackFittings.AuditSection(); // 1.14: what the hanging footbridge and the cog icon fittings find, and what the open scene wears
+            f.Append(fittings);
             full = f.ToString();
 
             var b = new StringBuilder();
@@ -173,6 +175,7 @@ namespace WildLens.EditorTools
             b.Append(BridgesSection(structures, structureMatches, structuresCapped, true));
             b.Append(IconsSection(icons, iconFilesTotal, iconsLoaded, iconsCapped, true));
             b.Append(UiSection(ui, sniffed, sniffCapped, true));
+            b.Append(fittings);
             brief = b.ToString();
         }
 

@@ -835,16 +835,25 @@ namespace WildLens.EditorTools
             float deck = Mathf.Max(hA, hB) + 0.1f;
             Clear(at, 6f);
             var bridge = PropBuilder.Group("Footbridge", parent, new Vector3(at.x, deck, at.z), Quaternion.LookRotation(dir));
-            PropBuilder.Box("Deck", bridge, new Vector3(0f, -0.05f, 0f), new Vector3(width, 0.1f, len), wood);
-            for (float z = -len * 0.5f + 0.4f; z < len * 0.5f; z += 0.9f)
-                PropBuilder.Box("Plank Gap", bridge, new Vector3(0f, 0.003f, z), new Vector3(width, 0.005f, 0.04f), post);
-            PropBuilder.Box("Stringer L", bridge, new Vector3(-width * 0.5f + 0.1f, -0.22f, 0f), new Vector3(0.15f, 0.25f, len), post);
-            PropBuilder.Box("Stringer R", bridge, new Vector3(width * 0.5f - 0.1f, -0.22f, 0f), new Vector3(0.15f, 0.25f, len), post);
+            // 1.14: the director's hanging bridge, where one is in the project and suits this span, is the LOOK only: the generated
+            // planks, stringers and rails are then not built (no hidden mesh left to cast a shadow); every collider below is kept as it was.
+            bool packLook = P14DressFootbridge(bridge, len, width);
+            if (!packLook)
+            {
+                PropBuilder.Box("Deck", bridge, new Vector3(0f, -0.05f, 0f), new Vector3(width, 0.1f, len), wood);
+                for (float z = -len * 0.5f + 0.4f; z < len * 0.5f; z += 0.9f)
+                    PropBuilder.Box("Plank Gap", bridge, new Vector3(0f, 0.003f, z), new Vector3(width, 0.005f, 0.04f), post);
+                PropBuilder.Box("Stringer L", bridge, new Vector3(-width * 0.5f + 0.1f, -0.22f, 0f), new Vector3(0.15f, 0.25f, len), post);
+                PropBuilder.Box("Stringer R", bridge, new Vector3(width * 0.5f - 0.1f, -0.22f, 0f), new Vector3(0.15f, 0.25f, len), post);
+            }
             foreach (float x in new[] { -width * 0.5f, width * 0.5f })
             {
-                for (float z = -len * 0.5f + 1f; z <= len * 0.5f - 0.9f; z += 2.5f)
-                    PropBuilder.Box("Rail Post", bridge, new Vector3(x, 0.5f, z), new Vector3(0.1f, 1f, 0.1f), post);
-                PropBuilder.Box("Rail", bridge, new Vector3(x, 0.98f, 0f), new Vector3(0.08f, 0.08f, len - 1.6f), wood);
+                if (!packLook)
+                {
+                    for (float z = -len * 0.5f + 1f; z <= len * 0.5f - 0.9f; z += 2.5f)
+                        PropBuilder.Box("Rail Post", bridge, new Vector3(x, 0.5f, z), new Vector3(0.1f, 1f, 0.1f), post);
+                    PropBuilder.Box("Rail", bridge, new Vector3(x, 0.98f, 0f), new Vector3(0.08f, 0.08f, len - 1.6f), wood);
+                }
                 PropBuilder.AddCollider(bridge, new Vector3(x, 0.5f, 0f), new Vector3(0.1f, 1f, len - 1.6f));
             }
             // The deck is a separate collider the bike rides on.

@@ -126,6 +126,7 @@ namespace WildLens.Photography
                 case SubjectCondition.FairEvening: return FairEvening(stagger);
                 case SubjectCondition.WetNight: return WetNight;
                 case SubjectCondition.GloomOrNight: return GloomOrNight;
+                case SubjectCondition.RainedLately: return RainedTodayOrYesterday; // 1.14: a fairy ring, all of it, only after rain
                 default: return true;
             }
         }

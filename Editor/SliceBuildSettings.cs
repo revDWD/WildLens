@@ -176,5 +176,11 @@ namespace WildLens.EditorTools
 
         [Header("Fallback terrain (only if the scene has none)")]
         public Vector3 fallbackTerrainSize = new Vector3(400f, 40f, 400f);
+
+        [Header("Pack fittings (1.14)")]
+        [Tooltip("1.14: where a hanging-bridge model from your packs (named like 'BridgeHanging') is in the project, footbridges whose span and width " +
+                 "suit it wear it instead of the generated planks and rails. The walkable deck stays exactly as before. One Console line " +
+                 "'[WildLens] Footbridge: ...' says what was measured and used. Untick if it looks wrong.")]
+        public bool usePackFootbridge = true;
     }
 }

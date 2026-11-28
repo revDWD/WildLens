@@ -28,8 +28,10 @@ namespace WildLens.EditorTools
             { "common_whitetail", (new[] { "dragonfly" }, new string[0]) },   // "damselfly" belongs to the jewelwing only
             { "bumble_bee", (new[] { "bumblebee", "bee" }, new[] { "wasp" }) },
             { "ladybird_beetle", (new[] { "ladybug", "ladybird", "ladybeetle" }, new[] { "beetle", "bug" }) },
-            { "praying_mantis", (new[] { "mantis" }, new[] { "grasshopper", "cricket", "stickinsect" }) },
-            { "northern_leopard_frog", (new[] { "frog" }, new[] { "toad" }) },
+            // 1.14: "grasshopper" and "toad" now belong to the grasshopper and the toad. A subject keeps whatever model it was given (assignments are never
+            // revisited), so this changes nothing a project already has: only a mantis or leopard frog still without a model no longer takes one as a stand-in.
+            { "praying_mantis", (new[] { "mantis" }, new[] { "cricket", "stickinsect" }) },
+            { "northern_leopard_frog", (new[] { "frog" }, new string[0]) },
             { "red_spotted_newt", (new[] { "newt", "salamander", "eft" }, new[] { "lizard", "gecko" }) },
             { "woodland_snail", (new[] { "snail" }, new[] { "slug" }) },
             { "firefly", (new[] { "firefly", "lightningbug" }, new string[0]) },
@@ -60,6 +62,22 @@ namespace WildLens.EditorTools
             { "wolf_spider", (new[] { "wolfspider", "hogna", "lycosa", "spider" }, new[] { "tarantula" }) },
             // The yellow lady beetle: only a model that says yellow AND ladybug/ladybird (the squashed name too: "LadybugYellow"), never a recoloured red one.
             { "fourteen_spotted_lady_beetle", (new[] { "ladybugyellow", "ladybirdyellow", "yellowladybug", "yellowladybird", "yellowladybeetle", "ladybeetleyellow", "propylea", "fourteenspotted" }, new string[0]) },
+            // 1.14: as strict as 1.9. A generic "butterfly" stays with the monarch, "beetle" with the lady beetle (a stand-in), "salamander" with the newt,
+            // "dragonfly" with the whitetail, "spider" with the wolf spider, "mushroom" with the honey mushroom: these match only a model that names the real thing.
+            { "six_spotted_tiger_beetle", (new[] { "tigerbeetle", "cicindela" }, new string[0]) },
+            { "carolina_grasshopper", (new[] { "grasshopper", "dissosteira", "locust" }, new[] { "cricket" }) },
+            { "american_toad", (new[] { "toad", "anaxyrus", "bufo" }, new string[0]) },
+            { "spotted_salamander", (new[] { "spottedsalamander", "ambystoma" }, new string[0]) },
+            { "dog_day_cicada", (new[] { "cicada", "tibicen", "neotibicen" }, new string[0]) },
+            { "mourning_cloak", (new[] { "mourningcloak", "nymphalis", "antiopa" }, new string[0]) },
+            { "spring_azure", (new[] { "springazure", "celastrina" }, new string[0]) },
+            { "common_green_darner", (new[] { "greendarner", "darner", "anax" }, new string[0]) },
+            { "white_trillium", (new[] { "trillium" }, new string[0]) },
+            { "canada_goldenrod", (new[] { "goldenrod", "solidago" }, new string[0]) },
+            { "artists_conk", (new[] { "artistsconk", "artistconk", "ganoderma", "conk" }, new[] { "bracketfungus", "shelffungus" }) },
+            { "fairy_ring_mushroom", (new[] { "fairyring", "marasmius" }, new string[0]) },
+            { "cardinal_flower", (new[] { "cardinalflower", "lobelia" }, new string[0]) },
+            { "yellow_garden_spider", (new[] { "gardenspider", "argiope", "orbweaver" }, new string[0]) },
         };
 
         /// <summary>
@@ -68,10 +86,14 @@ namespace WildLens.EditorTools
         /// </summary>
         public static readonly Dictionary<string, string[]> SubjectNever = new Dictionary<string, string[]>
         {
-            { "ladybird_beetle", new[] { "yellow" } },
-            { "wolf_spider", new[] { "web=", "spiderweb", "cobweb", "spiderman", "spiderlily", "lily=", "plant=", "robot=", "bite=" } },
+            { "ladybird_beetle", new[] { "yellow", "tigerbeetle", "cicindela" } },   // 1.14: a tiger beetle is its own subject
+            { "wolf_spider", new[] { "web=", "spiderweb", "cobweb", "spiderman", "spiderlily", "lily=", "plant=", "robot=", "bite=", "gardenspider", "argiope", "orbweaver" } },
             { "black_carpenter_ant", new[] { "antler", "antenna", "hill=", "hole=", "farm=", "elephant", "plant=" } },
             { "cabbage_white_caterpillar", new[] { "cocoon=", "chrysalis", "tractor=", "track=", "tracks=", "treads=" } },
+            // 1.14: a "Toad_Stool" is a mushroom, never the toad; a garden spider's web alone is not the spider; a fairy ring that is jewellery is not a fungus.
+            { "american_toad", new[] { "stool=", "toadstool", "mushroom", "shroom", "fungus", "fungi" } },
+            { "yellow_garden_spider", new[] { "web=", "spiderweb", "cobweb", "spiderman", "spiderlily", "lily=", "plant=", "robot=" } },
+            { "fairy_ring_mushroom", new[] { "jewel=", "jewelry", "jewellery", "gold=", "silver=", "diamond" } },
         };
 
         /// <summary>
